@@ -245,7 +245,7 @@
     root.hidden = false;
     const fn = document.querySelector('[data-faq-num]'); if (fn) fn.textContent = '04';
     const cn = document.querySelector('[data-contact-num]'); if (cn) cn.textContent = '05';
-    document.querySelectorAll('.nav__cta').forEach((a) => a.setAttribute('href', '#agendar'));
+    document.querySelectorAll('.nav__cta, [data-cta-book]').forEach((a) => a.setAttribute('href', '#agendar'));
     if ('ResizeObserver' in window) { let t; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(relayout, 150); }).observe(root); }
 
     // Recuperar uma marcação em curso (p. ex. depois de cancelar o pagamento)

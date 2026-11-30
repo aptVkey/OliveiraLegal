@@ -13,7 +13,7 @@
 <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/cormorant-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/vendor/silktide/silktide-consent-manager.css">
-<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/style.css?v=18">
 <script>
 /* Google Consent Mode v2 — tudo negado por defeito; o gestor de cookies atualiza conforme a escolha */
 window.dataLayer=window.dataLayer||[];
@@ -89,7 +89,7 @@ function gtag(){dataLayer.push(arguments)}
   <section class="hero" id="inicio">
     <div class="hero__sticky">
       <div class="hero__content" data-lines>
-        <p class="eyebrow hero__eyebrow"><span>Advogada</span><i></i><span>Albufeira, Algarve</span></p>
+        <p class="eyebrow hero__eyebrow"><span>Margarida A. Oliveira</span><i></i><span>Advogada · Albufeira</span></p>
         <h1 class="hero__title">
           <span class="line"><span>Aconselhamento</span></span>
           <span class="line"><span>jurídico com rigor,</span></span>
@@ -97,18 +97,27 @@ function gtag(){dataLayer.push(arguments)}
         </h1>
         <div class="hero__foot">
           <p class="hero__lead">Acompanhamos pessoas e empresas em cada decisão que importa, com a atenção de quem conhece cada caso pelo nome.</p>
-          <a class="scrollcue" href="#servicos"><span class="scrollcue__label">Descobrir</span><span class="scrollcue__line"></span></a>
+          <div class="hero__actions">
+            <a class="hero__btn hero__btn--solid" href="#contactos" data-cta-book>Marcar consulta<svg aria-hidden="true"><use href="#arrow"/></svg></a>
+            <a class="hero__btn" href="#contactos">Falar connosco</a>
+          </div>
+          <ul class="hero__trust" aria-label="Garantias">
+            <li><svg aria-hidden="true"><use href="#i-lock"/></svg>Sigilo profissional</li>
+            <li><svg aria-hidden="true"><use href="#i-video"/></svg>Online ou presencial</li>
+            <li><svg aria-hidden="true"><use href="#i-local"/></svg>Albufeira, Algarve</li>
+          </ul>
         </div>
       </div>
       <div class="hero__veil" data-tone="dark" aria-hidden="true"></div>
       <div class="hero__arch" data-tone="dark" aria-hidden="true">
         <div class="hero__arch-inner">
-          <svg class="hero__arcs" viewBox="0 0 250 350" preserveAspectRatio="none">
-            <path pathLength="1" d="M16 350V125A109 109 0 0 1 234 125V350"/>
-            <path pathLength="1" d="M32 350V125A93 93 0 0 1 218 125V350"/>
-          </svg>
-          <svg class="hero__mono"><use href="#mono"/></svg>
-          <span class="hero__coords">37°05′N — 8°15′W</span>
+          <span class="hero__outline" aria-hidden="true"></span>
+          <img class="hero__photo" src="assets/img/margarida-hero-900.webp" srcset="assets/img/margarida-hero-560.webp 560w, assets/img/margarida-hero-900.webp 900w" sizes="(max-width:760px) 52vw, 27vw" alt="" width="900" height="1125" fetchpriority="high" decoding="async">
+          <div class="hero__card">
+            <svg class="hero__card-mono"><use href="#mono"/></svg>
+            <div><p class="hero__card-eyebrow">Advocacia em Albufeira</p><p class="hero__card-text"><b>+10</b> anos de experiência.</p></div>
+          </div>
+          <span class="hero__side" aria-hidden="true">Margarida A. Oliveira · Albufeira</span>
         </div>
       </div>
     </div>
