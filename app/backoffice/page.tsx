@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { requireMember } from '@/lib/auth'
 import { CAN } from '@/lib/roles'
 import { createClient } from '@/lib/supabase/server'
@@ -41,8 +40,7 @@ export default async function Painel() {
 
   return (
     <>
-      <PageHead eyebrow="Painel" title={<>{greeting}, <em>{first}.</em></>}
-        actions={<><Link className="btn btn--ghost btn--sm" href="/backoffice/tempo">Iniciar cronómetro</Link><Link className="btn btn--sm" href="/backoffice/leads/novo">Nova lead</Link></>} />
+      <PageHead eyebrow="Painel" title={<>{greeting}, <em>{first}.</em></>} />
       <section className="grid" aria-label="Indicadores">
         <Stat label="Leads em aberto" value={openLeads.length} hint={`${eur(pipeline)} em pipeline`} href="/backoffice/leads" />
         <Stat label="Casos ativos" value={cases.count ?? 0} hint="Dos casos a que tem acesso" href="/backoffice/casos" />
