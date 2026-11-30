@@ -31,7 +31,7 @@ function fold(line: string): string {
 export function buildIcs(e: CalEvent): string {
   const lines = [
     'BEGIN:VCALENDAR',
-    'PRODID:-//Oliveira Legal//Agendamentos//PT',
+    'PRODID:-//Margarida A. Oliveira//Agendamentos//PT',
     'VERSION:2.0',
     'CALSCALE:GREGORIAN',
     `METHOD:${e.method}`,
@@ -43,7 +43,7 @@ export function buildIcs(e: CalEvent): string {
     `SUMMARY:${esc(e.title)}`,
     `DESCRIPTION:${esc(e.description)}`,
     ...(e.location ? [`LOCATION:${esc(e.location)}`] : []),
-    ...(e.organizerEmail ? [`ORGANIZER;CN=Oliveira Legal:mailto:${e.organizerEmail}`] : []),
+    ...(e.organizerEmail ? [`ORGANIZER;CN=Margarida A. Oliveira:mailto:${e.organizerEmail}`] : []),
     ...(e.attendee ? [`ATTENDEE;CN="${clean(e.attendee.name)}";ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:${e.attendee.email}`] : []),
     'STATUS:CONFIRMED',
     'SEQUENCE:0',

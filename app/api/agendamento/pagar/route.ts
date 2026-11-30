@@ -42,7 +42,7 @@ export async function POST(req: Request) {
         price_data: {
           currency: b.currency,
           unit_amount: b.amount_cents,
-          product_data: { name: label, description: `Oliveira Legal · Referência ${b.reference}` },
+          product_data: { name: label, description: `Margarida A. Oliveira · Referência ${b.reference}` },
         },
       }],
       expires_at: Math.floor(Date.now() / 1000) + 30 * 60, // a reserva do horário dura 40 min

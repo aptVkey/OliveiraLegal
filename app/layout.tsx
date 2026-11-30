@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: { default: 'Backoffice · Oliveira Legal', template: '%s · Oliveira Legal' },
+  title: { default: 'Backoffice · Margarida A. Oliveira', template: '%s · Margarida A. Oliveira' },
   robots: { index: false, follow: false },
   icons: { icon: '/assets/brand/favicon.svg' },
 }

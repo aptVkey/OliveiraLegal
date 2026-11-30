@@ -39,16 +39,16 @@ function shell(opts: { title: string; preheader: string; body: string; footer: s
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.ivory}"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
 <tr><td style="background:${C.olive};border-radius:20px 20px 0 0;padding:34px 36px 30px" align="center">
-<img src="${SITE}/assets/brand/email-logo.png" width="220" height="63" alt="Oliveira Legal" style="display:block;border:0;outline:none;height:auto;max-width:220px">
+<img src="${SITE}/assets/brand/email-logo.png" width="220" height="63" alt="Margarida A. Oliveira" style="display:block;border:0;outline:none;height:auto;max-width:220px">
 </td></tr>
 <tr><td style="background:${C.paper};padding:38px 36px 8px;border-left:1px solid ${C.rule};border-right:1px solid ${C.rule}">
-<div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:${C.muted}">Oliveira Legal · Albufeira</div>
+<div style="font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:${C.muted}">Margarida A. Oliveira · Advogada · Albufeira</div>
 <h1 style="margin:10px 0 0;font:400 30px/1.15 ${SERIF};color:${C.olive};letter-spacing:-.01em">${h(title)}</h1>
 </td></tr>
 <tr><td style="background:${C.paper};padding:18px 36px 36px;font-size:15px;line-height:1.7;border-left:1px solid ${C.rule};border-right:1px solid ${C.rule}">${body}</td></tr>
 <tr><td style="background:${C.ivory};padding:22px 36px 26px;border:1px solid ${C.rule};border-top:1px solid ${C.rule};border-radius:0 0 20px 20px;font-size:12px;line-height:1.7;color:${C.muted}">${footer}</td></tr>
 </table>
-<p style="margin:18px 0 0;font-size:11px;color:${C.muted}">Oliveira Legal · Sociedade de Advogados · Albufeira, Algarve</p>
+<p style="margin:18px 0 0;font-size:11px;color:${C.muted}">Margarida A. Oliveira · Advogada · Albufeira, Algarve</p>
 </td></tr></table></body></html>`
 }
 
@@ -89,7 +89,7 @@ export async function sendBookingEmails(c: EmailContext): Promise<{ client: bool
   if (!isEmailConfigured) return { client: false, office: false }
   const start = new Date(c.startsAt), end = new Date(c.endsAt)
   const when = `${cap(longDate(start))}, ${hour(start)}–${hour(end)}`
-  const where = c.mode === 'presencial' ? (c.address || 'Escritório Oliveira Legal, Albufeira') : 'Reunião online'
+  const where = c.mode === 'presencial' ? (c.address || 'Escritório Margarida A. Oliveira, Albufeira') : 'Reunião online'
   const online = c.mode === 'online' ? (c.onlineInstructions || 'Enviaremos o link da reunião antes da hora marcada.') : ''
   const meetUrl = firstUrl(online)
   const office = c.notifyEmail || fromEmail()
@@ -99,7 +99,7 @@ export async function sendBookingEmails(c: EmailContext): Promise<{ client: bool
 
   const clientEvent: CalEvent = {
     uid: `${c.id}@oliveiralegal`, start, end, method: 'REQUEST',
-    title: `Consulta jurídica · Oliveira Legal (${MODE_LABEL[c.mode]})`,
+    title: `Consulta jurídica · Margarida A. Oliveira (${MODE_LABEL[c.mode]})`,
     description: [`Referência: ${c.reference}`, c.area && `Área: ${c.area}`, online && `Acesso: ${online}`,
       c.mode === 'presencial' && `Morada: ${where}`].filter(Boolean).join('\n'),
     location: c.mode === 'presencial' ? where : (meetUrl ?? 'Online'),
@@ -162,8 +162,8 @@ export async function sendBookingEmails(c: EmailContext): Promise<{ client: bool
   })
 
   const clientText = conflict
-    ? `Olá ${first},\n\nRecebemos o seu pagamento, mas o horário escolhido foi ocupado enquanto o pagamento era processado. Vamos contactá-lo nas próximas horas para acertar uma nova data. Não terá de pagar novamente.\n\nReferência: ${c.reference}\n\nOliveira Legal`
-    : `Olá ${first},\n\nA sua consulta está confirmada.\n\nQuando: ${when}\nFormato: ${MODE_LABEL[c.mode]}\n${c.mode === 'presencial' ? `Local: ${where}` : `Acesso: ${online}`}\nValor pago: ${money(c.amountCents, c.currency)}\nReferência: ${c.reference}\n\nO convite (.ics) segue em anexo.\nPara alterar a data, responda a este e-mail.\n\nOliveira Legal · Albufeira`
+    ? `Olá ${first},\n\nRecebemos o seu pagamento, mas o horário escolhido foi ocupado enquanto o pagamento era processado. Vamos contactá-lo nas próximas horas para acertar uma nova data. Não terá de pagar novamente.\n\nReferência: ${c.reference}\n\nMargarida A. Oliveira`
+    : `Olá ${first},\n\nA sua consulta está confirmada.\n\nQuando: ${when}\nFormato: ${MODE_LABEL[c.mode]}\n${c.mode === 'presencial' ? `Local: ${where}` : `Acesso: ${online}`}\nValor pago: ${money(c.amountCents, c.currency)}\nReferência: ${c.reference}\n\nO convite (.ics) segue em anexo.\nPara alterar a data, responda a este e-mail.\n\nMargarida A. Oliveira · Advogada · Albufeira`
 
   const [client, officeOk] = await Promise.all([
     send({
@@ -217,10 +217,10 @@ export async function sendContactEmails(c: { name: string; email: string; subjec
       Os seus dados são tratados com confidencialidade e apenas para responder a este pedido.`,
   })
 
-  const clientText = `Olá ${first},\n\nObrigado por nos contactar. Recebemos a sua mensagem e responderemos com a brevidade possível.\n\nA sua mensagem (${subj}):\n${c.message}\n\nOliveira Legal · Albufeira`
+  const clientText = `Olá ${first},\n\nObrigado por nos contactar. Recebemos a sua mensagem e responderemos com a brevidade possível.\n\nA sua mensagem (${subj}):\n${c.message}\n\nMargarida A. Oliveira · Advogada · Albufeira`
 
   const [client, office] = await Promise.all([
-    send({ from, to: [c.email], reply_to: CONTACT_TO, subject: 'Recebemos a sua mensagem · Oliveira Legal', html: clientHtml, text: clientText }),
+    send({ from, to: [c.email], reply_to: CONTACT_TO, subject: 'Recebemos a sua mensagem · Margarida A. Oliveira', html: clientHtml, text: clientText }),
     send({ from, to: [CONTACT_TO], reply_to: c.email, subject: `Novo contacto · ${c.name} · ${subj}`, html: officeHtml }),
   ])
   return { client, office }
