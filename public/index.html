@@ -238,115 +238,79 @@ function gtag(){dataLayer.push(arguments)}
   <section class="book" id="agendar" aria-labelledby="book-title" data-tone="dark" hidden>
     <div class="wrap">
       <p class="eyebrow" data-reveal><span class="num">03</span>Agendar</p>
-      <div class="book__head">
-        <h2 class="display display--sm" id="book-title" data-lines>
-          <span class="line"><span data-bk-title1>Marque a sua</span></span>
-          <span class="line"><span><em data-bk-title2>consulta.</em></span></span>
-        </h2>
-        <p class="book__intro" data-reveal data-bk-intro>Escolha o dia, a hora e o formato que lhe for mais conveniente. A consulta fica confirmada logo após o pagamento, e recebe o convite para o seu calendário por e-mail.</p>
-      </div>
 
       <div class="bk" data-reveal data-bk>
-        <!-- Progresso -->
-        <ol class="bk__steps" aria-label="Passos da marcação">
-          <li class="is-current" data-bk-stepnav="1"><span class="bk__num">i.</span><span class="bk__label">Contactos</span></li>
-          <li data-bk-stepnav="2"><span class="bk__num">ii.</span><span class="bk__label">Data e hora</span></li>
-          <li data-bk-stepnav="3"><span class="bk__num">iii.</span><span class="bk__label">Detalhes</span></li>
-          <li data-bk-stepnav="4"><span class="bk__num">iv.</span><span class="bk__label">Pagamento</span></li>
-        </ol>
-        <div class="bk__progress" aria-hidden="true"><i data-bk-bar></i></div>
+        <div class="bk__card">
 
-        <div class="bk__grid">
-          <div class="bk__stage" aria-live="polite">
+          <!-- Coluna 1 · Informação -->
+          <aside class="bk__info">
+            <svg class="bk__mono" aria-hidden="true"><use href="#mono"/></svg>
+            <p class="bk__kicker">Um primeiro encontro</p>
+            <h2 class="bk__h" id="book-title">Consulta jurídica</h2>
+            <p class="bk__lead" data-bk-intro>Um espaço para compreender a sua situação e definir os próximos passos.</p>
+            <ul class="bk__facts">
+              <li><svg aria-hidden="true"><use href="#i-cal"/></svg><span data-bk-duration>60 minutos</span></li>
+              <li><svg aria-hidden="true"><use href="#i-video"/></svg><span>Online ou presencial</span></li>
+              <li><svg aria-hidden="true"><use href="#i-local"/></svg><span>Horário de Lisboa</span></li>
+            </ul>
+            <div class="bk__price">
+              <strong data-bk-sum="total">—</strong>
+              <small>Pagamento seguro. Condições confirmadas pelo escritório.</small>
+            </div>
+          </aside>
 
-            <!-- 1 · Contactos -->
-            <form class="bk__step is-active" data-bk-step="1" novalidate>
-              <h3 class="bk__title">Os seus contactos</h3>
-              <p class="bk__hint">Usamos estes dados apenas para confirmar e preparar a consulta.</p>
-              <div class="bk__fields">
-                <div class="field"><label for="bk-name">Nome completo</label><input id="bk-name" name="name" type="text" autocomplete="name" maxlength="120" required></div>
-                <div class="field"><label for="bk-email">E-mail</label><input id="bk-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="200" required></div>
-                <div class="field"><label for="bk-phone">Telefone <span class="bk__opt">(opcional)</span></label><input id="bk-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40"></div>
-                <div class="bk__trap" aria-hidden="true"><label for="bk-website">Website</label><input id="bk-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-              </div>
-              <label class="consent">
-                <input type="checkbox" name="consent" required>
-                <span class="consent__box" aria-hidden="true"></span>
-                <span>Autorizo o tratamento dos meus dados pela Oliveira Legal para a marcação e preparação desta consulta.</span>
-              </label>
-              <div class="bk__foot">
-                <span></span>
-                <button class="btn" type="submit"><span class="btn__label">Continuar</span><span class="btn__icon"><svg aria-hidden="true"><use href="#arrow"/></svg></span></button>
-              </div>
-            </form>
+          <!-- Coluna 2 · Dados (capta a lead) -->
+          <form class="bk__form" data-bk-step="1" novalidate>
+            <h3 class="bk__title">Os seus dados</h3>
+            <div class="bk__modes" role="radiogroup" aria-label="Formato da reunião" data-bk-modes></div>
+            <div class="bk__fields">
+              <div class="field"><label for="bk-name">Nome completo</label><input id="bk-name" name="name" type="text" autocomplete="name" maxlength="120" required></div>
+              <div class="field"><label for="bk-email">E-mail</label><input id="bk-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="200" required></div>
+              <div class="field"><label for="bk-phone">Telefone <span class="bk__opt">(opcional)</span></label><input id="bk-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="40"></div>
+              <div class="field"><label for="bk-area">Assunto</label>
+                <select id="bk-area" name="area" data-bk-areas><option value="">Selecionar área</option></select></div>
+              <div class="bk__trap" aria-hidden="true"><label for="bk-website">Website</label><input id="bk-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+            </div>
+            <label class="consent">
+              <input type="checkbox" name="consent" required>
+              <span class="consent__box" aria-hidden="true"></span>
+              <span>Autorizo o contacto para gerir esta consulta.</span>
+            </label>
+            <button class="bk__btn" type="submit" data-bk-continue><span data-bk-continue-label>Continuar</span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+            <p class="bk__note">A consulta está sujeita a confirmação pelo escritório.</p>
+            <p class="bk__error" role="alert" data-bk-error></p>
+          </form>
 
-            <!-- 2 · Data e hora -->
-            <div class="bk__step" data-bk-step="2">
-              <h3 class="bk__title">Escolha o dia e a hora</h3>
-              <p class="bk__hint">Horários em hora de Portugal continental. <span data-bk-duration></span></p>
-              <div class="bk__daysbar">
+          <!-- Coluna 3 · Data e hora (só depois de guardar os dados) -->
+          <section class="bk__sched is-locked" data-bk-sched aria-live="polite" aria-label="Data e hora">
+            <div class="bk__lock" data-bk-lock>
+              <svg aria-hidden="true"><use href="#i-cal"/></svg>
+              <p><strong>Data e hora</strong>Preencha os seus dados e clique em continuar para escolher o dia da consulta.</p>
+            </div>
+            <div class="bk__pick" data-bk-pick hidden>
+              <div class="bk__calhead">
                 <p class="bk__month" data-bk-month></p>
                 <div class="bk__arrows">
-                  <button type="button" class="bk__arrow" data-bk-scroll="-1" aria-label="Dias anteriores"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
-                  <button type="button" class="bk__arrow" data-bk-scroll="1" aria-label="Dias seguintes"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+                  <button type="button" class="bk__arrow" data-bk-mon="-1" aria-label="Mês anterior"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+                  <button type="button" class="bk__arrow" data-bk-mon="1" aria-label="Mês seguinte"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
                 </div>
               </div>
-              <div class="bk__days" role="listbox" aria-label="Dias disponíveis" data-bk-days></div>
+              <div class="bk__dow" aria-hidden="true"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span></div>
+              <div class="bk__cal" role="listbox" aria-label="Dias disponíveis" data-bk-days></div>
+              <p class="bk__slotshead" data-bk-slotshead>Selecione o dia da consulta</p>
               <div class="bk__slots" role="listbox" aria-label="Horas disponíveis" data-bk-slots></div>
-              <div class="bk__foot">
-                <button type="button" class="bk__back" data-bk-back>Voltar</button>
-                <button class="btn" type="button" data-bk-next="3" disabled><span class="btn__label">Continuar</span><span class="btn__icon"><svg aria-hidden="true"><use href="#arrow"/></svg></span></button>
-              </div>
-            </div>
-
-            <!-- 3 · Detalhes -->
-            <form class="bk__step" data-bk-step="3" novalidate>
-              <h3 class="bk__title">Como prefere reunir?</h3>
-              <div class="bk__modes" role="radiogroup" aria-label="Formato da reunião" data-bk-modes></div>
-              <div class="bk__fields">
-                <div class="field"><label for="bk-area">Área</label>
-                  <select id="bk-area" name="area" data-bk-areas><option value="">Selecionar área</option></select></div>
-                <div class="field"><label for="bk-topic">Em poucas linhas, qual é o assunto?</label>
-                  <textarea id="bk-topic" name="topic" rows="3" maxlength="1500" placeholder="Opcional — ajuda-nos a preparar a reunião."></textarea></div>
-              </div>
-              <div class="bk__foot">
-                <button type="button" class="bk__back" data-bk-back>Voltar</button>
-                <button class="btn" type="submit"><span class="btn__label">Rever e pagar</span><span class="btn__icon"><svg aria-hidden="true"><use href="#arrow"/></svg></span></button>
-              </div>
-            </form>
-
-            <!-- 4 · Pagamento -->
-            <div class="bk__step" data-bk-step="4">
-              <h3 class="bk__title">Confirme e pague</h3>
-              <dl class="bk__review" data-bk-review></dl>
+              <button class="bk__btn" type="button" data-bk-pay disabled><span>Pagar <span data-bk-total></span></span><svg aria-hidden="true"><use href="#arrow"/></svg></button>
               <p class="bk__secure"><svg aria-hidden="true"><use href="#i-lock"/></svg>Pagamento seguro processado pelo Stripe. O horário fica reservado durante o pagamento.</p>
-              <div class="bk__foot">
-                <button type="button" class="bk__back" data-bk-back>Voltar</button>
-                <button class="btn" type="button" data-bk-pay><span class="btn__label">Pagar <span data-bk-total></span></span><span class="btn__icon"><svg aria-hidden="true"><use href="#arrow"/></svg></span></button>
-              </div>
             </div>
+          </section>
+        </div>
 
-            <!-- Resultado -->
-            <div class="bk__step bk__done" data-bk-step="done">
-              <svg class="bk__done-mono" aria-hidden="true"><use href="#mono"/></svg>
-              <h3 class="bk__title" data-bk-done-title>A confirmar o pagamento…</h3>
-              <p class="bk__hint" data-bk-done-text>Um momento, por favor.</p>
-              <div class="bk__foot bk__foot--center"><button type="button" class="bk__back" data-bk-restart hidden>Fazer outra marcação</button></div>
-            </div>
-
-            <p class="bk__error" role="alert" data-bk-error></p>
-          </div>
-
-          <!-- Resumo -->
-          <aside class="bk__summary" aria-label="Resumo da marcação">
-            <p class="eyebrow">Resumo</p>
-            <dl>
-              <div><dt>Data</dt><dd data-bk-sum="date">—</dd></div>
-              <div><dt>Hora</dt><dd data-bk-sum="time">—</dd></div>
-              <div><dt>Formato</dt><dd data-bk-sum="mode">—</dd></div>
-            </dl>
-            <div class="bk__total"><span>Total</span><strong data-bk-sum="total">—</strong></div>
-          </aside>
+        <!-- Resultado -->
+        <div class="bk__done" data-bk-done hidden>
+          <svg class="bk__done-mono" aria-hidden="true"><use href="#mono"/></svg>
+          <h3 class="bk__title" data-bk-done-title>A confirmar o pagamento…</h3>
+          <p class="bk__lead" data-bk-done-text>Um momento, por favor.</p>
+          <button type="button" class="bk__link" data-bk-restart hidden>Fazer outra marcação</button>
         </div>
       </div>
     </div>
