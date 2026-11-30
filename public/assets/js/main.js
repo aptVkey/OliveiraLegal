@@ -26,6 +26,7 @@
   const track = marquee && $('.marquee__track', marquee);
   const footerWrap = $('.footer-wrap');
   const footer = $('.footer');
+  const services = $('.services');
 
   /* ── Preparação do DOM ──────────────────────────────────────────────── */
   // Palavras da declaração (revelação ligada ao scroll)
@@ -54,11 +55,19 @@
   /* ── Medidas ────────────────────────────────────────────────────────── */
   let scrubEls = [];
   let vw = 0, vh = 0, heroRange = 1, slot = null, zones = [], parallax = [], inners = [];
-  let stTop = 0, stH = 1, trackW = 1, marqueeTop = 0;
+  let stTop = 0, stH = 1, trackW = 1, marqueeTop = 0, small = false;
 
   function measure() {
     vw = html.clientWidth; vh = window.innerHeight;
-    const small = matchMedia('(max-width:47.5em)').matches;
+    const wasSmall = small;
+    small = matchMedia('(max-width:47.5em)').matches;
+    if (small !== wasSmall) {
+      // Ao mudar de disposição (ex.: rodar o telemóvel) limpa o que o scroll tinha aplicado
+      if (veil) veil.style.clipPath = '';
+      if (archInner) { archInner.style.opacity = ''; archInner.style.transform = ''; }
+      if (heroContent) { heroContent.style.opacity = ''; heroContent.style.transform = ''; }
+      if (services) services.style.removeProperty('--arc');
+    }
 
     if (hero) {
       heroRange = Math.max(1, hero.offsetHeight - sticky.offsetHeight * (reduce ? 1 : 2));
@@ -97,7 +106,8 @@
     const dt = Math.min(0.1, Math.max(0, now - prev) / 1000); prev = now;
     const k = r => 1 - Math.exp(-dt * r);
     target = window.scrollY;
-    sy = reduce ? target : lerp(sy, target, k(6.5));
+    // Em ecrãs tácteis o scroll já é suavizado pelo sistema: seguir o valor real evita atrasos e saltos
+    sy = (reduce || small) ? target : lerp(sy, target, k(6.5));
     if (Math.abs(target - sy) < 0.05) sy = target;
 
     let introTick = false;
@@ -107,7 +117,7 @@
     if (moving) {
       // Hero: o arco abre até ocupar o ecrã
       let p = 0;
-      if (hero && veil && !reduce && slot) {
+      if (hero && veil && !reduce && slot && !small) {
         p = clamp(sy / heroRange);
         if (sy < heroRange + vh) {
           const e = easeInOut(p), eh = easeInOut(clamp(p / 0.82));
@@ -125,6 +135,12 @@
         }
       }
 
+      // Telemóvel: a secção verde sobe com o topo em arco, que vai achatando até ocupar o ecrã
+      if (small && services && !reduce) {
+        const top = services.getBoundingClientRect().top;
+        services.style.setProperty('--arc', clamp(top / (vh * 0.8)).toFixed(3));
+      }
+
       // Serviços: texto surge à medida do scroll
       if (scrubEls.length) {
         const q0 = heroRange * 0.92, span = vh * 0.3;
@@ -137,7 +153,7 @@
 
       // Tom da navegação (claro sobre oliva)
       const probe = sy + 34;
-      let dark = hero && !reduce && sy < heroRange + vh ? p > 0.78 : false;
+      let dark = hero && !reduce && !small && sy < heroRange + vh ? p > 0.78 : false;
       if (!dark) for (const z of zones) if (probe >= z[0] && probe < z[1]) { dark = true; break; }
       if (dark !== navDark) { navDark = dark; nav.classList.toggle('is-dark', dark); }
 
@@ -342,7 +358,13 @@
   }
 
   let rt;
-  window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { measure(); last = -1; }, 120); });
+  let lastW = window.innerWidth;
+  window.addEventListener('resize', () => {
+    // Nos telemóveis a barra do browser muda a altura ao fazer scroll: só medir de novo se a largura mudar
+    if (small && window.innerWidth === lastW) return;
+    lastW = window.innerWidth;
+    clearTimeout(rt); rt = setTimeout(() => { measure(); last = -1; }, 120);
+  });
   window.addEventListener('load', () => { measure(); last = -1; });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); last = -1; });
 

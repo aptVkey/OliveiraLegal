@@ -148,6 +148,7 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 .hero__btn:not(.hero__btn--solid):hover{background:var(--olive);color:var(--ivory)}
 .hero__trust{display:flex;flex-wrap:wrap;gap:.6rem 1.75rem;padding-top:1.25rem;border-top:.0625rem solid var(--rule);font-size:.75rem;letter-spacing:.03em}
 .hero__trust li{display:flex;align-items:center;gap:.55rem}
+.hero__trust-xp{display:none!important}
 .hero__trust svg{width:1rem;height:1rem;opacity:.8}
 .hero__eyebrow{flex-wrap:wrap;row-gap:.35rem}
 @media (max-height:47.5em) and (min-width:47.5625em){.hero__trust{display:none}.hero__foot{margin-top:1.5rem}}
@@ -463,9 +464,16 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
   .hero__card-text b{font-size:1.35rem}
 }
 
-/* Telemóveis baixos: o texto do Hero cede espaço ao arco */
-@media (max-width:47.5em) and (max-height:50em){.hero__trust{display:none}.hero__arch{width:min(52vw,calc(32svh * .7143))}}
-@media (max-width:47.5em) and (max-height:40em){.hero__lead{display:none}.hero__foot{margin-top:1rem}.hero__eyebrow{margin-bottom:1rem}}
+/* Telemóveis: sem a foto no arco. A secção verde sobe com o topo em arco (ver main.js) */
+@media (max-width:47.5em){
+  .js .hero{height:auto}
+  .hero__sticky{position:relative;height:100vh;height:100svh}
+  .hero__arch,.js .hero__veil{display:none}
+  .hero__content{justify-content:flex-end;padding-top:clamp(5rem,13svh,8.5rem);padding-bottom:clamp(4.75rem,11svh,6rem)}
+  .hero__trust-xp{display:flex!important}
+  .js .services{--arc:1;margin-top:0;background:var(--olive);border-radius:calc(var(--arc) * 50%) calc(var(--arc) * 50%) 0 0 / calc(var(--arc) * 14svh) calc(var(--arc) * 14svh) 0 0}
+}
+@media (max-width:47.5em) and (max-height:40em){.hero__trust{display:none}}
 
 /* ── Footer ─────────────────────────────────────────────────────────────── */
 .footer-wrap{position:relative;z-index:1}
@@ -503,7 +511,6 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
   .nav__toggle{display:block}
   .menu-open .nav{color:var(--ivory)}
 
-  .hero__content{justify-content:flex-start;padding-top:clamp(5rem,13svh,8.5rem);padding-bottom:0}
   .hero__title{font-size:clamp(2rem,min(10.2vw,6.6svh),3.75rem)}
   .hero__foot{margin-top:1.5rem;gap:1.1rem}
   .hero__eyebrow i{display:none}
