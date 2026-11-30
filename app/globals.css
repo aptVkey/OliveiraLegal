@@ -189,6 +189,7 @@ details.card[open] summary::after{content:" −"}
 .lead-card__link{display:block}
 .lead-card strong{display:block;font:400 1.25rem/1.25 var(--serif);color:var(--olive)}
 .lead-card p{margin-top:.35rem;font-size:.8125rem;color:var(--muted)}
+.lead-card__tag{display:inline-block;margin-top:.7rem;padding:.2rem .65rem;border-radius:999px;background:rgba(98,106,67,.12);color:var(--olive-deep);font-size:.6875rem;line-height:1.4;letter-spacing:.02em}
 .lead-card__foot{display:flex;justify-content:space-between;align-items:center;margin-top:1rem;font-size:.875rem}
 .lead-card__owner{display:inline-grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;background:rgba(98,106,67,.12);color:var(--olive-deep);font-size:.6875rem;letter-spacing:.04em}
 .lead-card__move{position:absolute;top:.55rem;right:.55rem;opacity:0;transition:opacity .2s}

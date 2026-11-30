@@ -14,7 +14,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
   const { q = '' } = await searchParams
   const db = await createClient()
   let query = db.from('leads')
-    .select('id, name, company, stage, estimated_value, created_at, area:practice_areas(name), owner:profiles!leads_owner_id_fkey(full_name)')
+    .select('id, name, company, stage, tag, estimated_value, created_at, area:practice_areas(name), owner:profiles!leads_owner_id_fkey(full_name)')
     .order('created_at', { ascending: false })
   if (q) query = query.or(`name.ilike.%${q.replace(/[%,()]/g, '')}%,company.ilike.%${q.replace(/[%,()]/g, '')}%`)
   const { data: leads } = await query
@@ -35,7 +35,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<{ 
       </div>
       <p className="small muted" style={{ marginBottom: '1rem' }}>Arraste os cartões entre colunas para mudar de fase.</p>
       <Kanban leads={(leads ?? []).map(l => ({
-        id: l.id, name: l.name, company: l.company, stage: l.stage,
+        id: l.id, name: l.name, company: l.company, stage: l.stage, tag: l.tag,
         estimated_value: l.estimated_value, area: (l.area as any)?.name ?? null, owner: (l.owner as any)?.full_name ?? null,
       }))} />
     </>

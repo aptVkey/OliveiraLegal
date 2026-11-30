@@ -7,7 +7,7 @@ import { eur } from '@/lib/format'
 import { moveLead } from './actions'
 
 export type KanbanLead = {
-  id: string; name: string; company: string | null; stage: string
+  id: string; name: string; company: string | null; stage: string; tag: string | null
   estimated_value: number | null; area: string | null; owner: string | null
 }
 
@@ -65,6 +65,7 @@ export function Kanban({ leads }: { leads: KanbanLead[] }) {
                     <Link href={`/backoffice/leads/${l.id}`} draggable={false} className="lead-card__link">
                       <strong>{l.name}</strong>
                       {(l.company || l.area) && <p>{[l.company, l.area].filter(Boolean).join(' · ')}</p>}
+                      {l.tag && <span className="lead-card__tag">{l.tag}</span>}
                     </Link>
                     <div className="lead-card__foot">
                       <span className="lead-card__owner" title={l.owner ?? 'Sem responsável'}>
