@@ -138,7 +138,9 @@
       // Telemóvel: a secção verde sobe com o topo em arco, que vai achatando até ocupar o ecrã
       if (small && services && !reduce) {
         const top = services.getBoundingClientRect().top;
-        services.style.setProperty('--arc', clamp(top / (vh * 0.8)).toFixed(3));
+        // 1 com a secção a espreitar em baixo (em repouso) → 0 quando ocupa o ecrã todo
+        const peek = vh - hero.offsetHeight;
+        services.style.setProperty('--arc', clamp(top / Math.max(1, vh - peek)).toFixed(3));
       }
 
       // Serviços: texto surge à medida do scroll

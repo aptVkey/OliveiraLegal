@@ -466,13 +466,18 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 
 /* Telemóveis: sem a foto no arco. A secção verde sobe com o topo em arco (ver main.js) */
 @media (max-width:47.5em){
+  :root{--peek:clamp(6.5rem,16svh,9rem)}
   .js .hero{height:auto}
-  .hero__sticky{position:relative;height:100vh;height:100svh}
+  .hero__sticky{position:relative;height:calc(100vh - var(--peek));height:calc(100svh - var(--peek))}
   .hero__arch,.js .hero__veil{display:none}
-  .hero__content{justify-content:flex-end;padding-top:clamp(5rem,13svh,8.5rem);padding-bottom:clamp(4.75rem,11svh,6rem)}
+  .hero__content{justify-content:flex-end;padding-top:clamp(5rem,13svh,8.5rem);padding-bottom:clamp(1.5rem,4svh,2.5rem)}
   .hero__trust-xp{display:flex!important}
-  .js .services{--arc:1;margin-top:0;background:var(--olive);border-radius:calc(var(--arc) * 50%) calc(var(--arc) * 50%) 0 0 / calc(var(--arc) * 14svh) calc(var(--arc) * 14svh) 0 0}
+  .js .services{--arc:1;margin-top:0;background:var(--olive);border-radius:calc(var(--arc) * 50%) calc(var(--arc) * 50%) 0 0 / calc(var(--arc) * var(--peek)) calc(var(--arc) * var(--peek)) 0 0}
 }
+.svc-cue{display:none;position:absolute;z-index:2;top:calc(var(--peek,7rem) * .34);left:50%;transform:translateX(-50%);flex-direction:column;align-items:center;gap:.35rem;color:var(--ivory);font-size:.5625rem;letter-spacing:.22em;text-transform:uppercase;opacity:var(--arc,1);pointer-events:none}
+.svc-cue svg{width:1.1rem;height:1.1rem;transform:rotate(90deg);animation:cueDown 1.9s var(--ease-io) infinite}
+@media (max-width:47.5em){.svc-cue{display:flex}}
+@keyframes cueDown{0%{transform:rotate(90deg) translateX(-.2rem);opacity:.25}55%{transform:rotate(90deg) translateX(.35rem);opacity:1}100%{transform:rotate(90deg) translateX(.35rem);opacity:0}}
 @media (max-width:47.5em) and (max-height:40em){.hero__trust{display:none}}
 
 /* ── Footer ─────────────────────────────────────────────────────────────── */
