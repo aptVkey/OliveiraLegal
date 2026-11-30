@@ -109,7 +109,7 @@
       const first = !st.unlocked;
       unlock();
       if (first || !dayList.length) await loadSlots();
-      if (window.innerWidth <= 760) sched.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (window.matchMedia('(max-width:47.5em)').matches) sched.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (ex) { err(ex.message); } finally { busy(btn, false); }
   });
 
@@ -196,7 +196,7 @@
       busy(payBtn, false); summary();
       if (ex.status === 409 && /horário/i.test(ex.message)) { st.slot = null; save(); loadSlots(); }
       err(ex.message);
-      if (window.innerWidth <= 760) $('[data-bk-error]').scrollIntoView({ block: 'center' });
+      if (window.matchMedia('(max-width:47.5em)').matches) $('[data-bk-error]').scrollIntoView({ block: 'center' });
     }
   });
   areaEl.addEventListener('change', () => { st.areaId = areaEl.value || null; save(); });

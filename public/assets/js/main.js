@@ -58,7 +58,7 @@
 
   function measure() {
     vw = html.clientWidth; vh = window.innerHeight;
-    const small = vw < 760;
+    const small = matchMedia('(max-width:47.5em)').matches;
 
     if (hero) {
       heroRange = Math.max(1, hero.offsetHeight - sticky.offsetHeight * (reduce ? 1 : 2));
