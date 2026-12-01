@@ -23,9 +23,6 @@ const COLUMNS = [
   { key: 'estado', label: 'Estado' },
 ]
 
-const SORTS = ['ref', 'assunto', 'cliente', 'responsavel', 'tarefas', 'estado'] as const
-type Sort = typeof SORTS[number]
-const STATUS_ORDER: Record<string, number> = { aberto: 0, em_curso: 1, suspenso: 2, fechado: 3 }
 
 type Row = {
   id: string; reference: string; client_seq: number; title: string; status: string; opened_at: string; opposing_party: string | null
@@ -33,12 +30,11 @@ type Row = {
 }
 
 export default async function Casos({ searchParams }: {
-  searchParams: Promise<{ q?: string; estado?: string; ordem?: string; dir?: string }>
+  searchParams: Promise<{ q?: string; estado?: string; dir?: string }>
 }) {
   const me = await requireMember()
-  const { q = '', estado = 'ativos', ordem, dir: dirParam } = await searchParams
-  const sort: Sort = (SORTS as readonly string[]).includes(ordem ?? '') ? ordem as Sort : 'ref'
-  const dir = dirParam === 'desc' ? 'desc' : 'asc'
+  const { q = '', estado = 'ativos', dir: dirParam } = await searchParams
+  const dir = dirParam === 'desc' ? 'desc' : 'asc' // só a Ref. ordena: crescente ou decrescente
   const db = await createClient()
 
   let query = db.from('cases')
@@ -76,32 +72,21 @@ export default async function Casos({ searchParams }: {
     tasks.set(t.case_id!, c)
   }
 
-  // Ordenação (feita aqui: inclui colunas calculadas, como as tarefas)
-  const txt = (a: string | null | undefined, b: string | null | undefined) => (a ?? '').localeCompare(b ?? '', 'pt', { sensitivity: 'base' })
+  // Ordem pela Ref.: nº do cliente e depois nº do caso nesse cliente
   const byRef = (a: Row, b: Row) => (a.client?.number ?? 0) - (b.client?.number ?? 0) || a.client_seq - b.client_seq
-  const cmp: Record<Sort, (a: Row, b: Row) => number> = {
-    ref: byRef,
-    assunto: (a, b) => txt(a.title, b.title),
-    cliente: (a, b) => txt(a.client?.name, b.client?.name) || byRef(a, b),
-    responsavel: (a, b) => txt(a.responsible?.full_name, b.responsible?.full_name) || byRef(a, b),
-    tarefas: (a, b) => (tasks.get(a.id)?.open ?? 0) - (tasks.get(b.id)?.open ?? 0) || (tasks.get(a.id)?.total ?? 0) - (tasks.get(b.id)?.total ?? 0) || byRef(a, b),
-    estado: (a, b) => (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9) || byRef(a, b),
-  }
-  cases.sort((a, b) => (dir === 'asc' ? 1 : -1) * cmp[sort](a, b))
+  cases.sort((a, b) => (dir === 'asc' ? 1 : -1) * byRef(a, b))
 
   const show = (k: string) => !hidden.has(k)
   const href = (extra: Record<string, string | undefined>) => {
     const p = new URLSearchParams()
     if (q) p.set('q', q)
     if (estado !== 'ativos') p.set('estado', estado)
-    if (sort !== 'ref') p.set('ordem', sort)
     if (dir !== 'asc') p.set('dir', dir)
     for (const [k, v] of Object.entries(extra)) v ? p.set(k, v) : p.delete(k)
     const s = p.toString()
     return `/backoffice/casos${s ? `?${s}` : ''}`
   }
-  const sortHref = (s: string, d: 'asc' | 'desc') => href({ ordem: s === 'ref' ? undefined : s, dir: d === 'asc' ? undefined : d })
-  const th = { sort, dir, href: sortHref } as const
+  const th = { sort: 'ref', dir, href: (_: string, d: 'asc' | 'desc') => href({ dir: d === 'asc' ? undefined : d }) } as const
   const canCreate = ['socio', 'advogado', 'associado'].includes(me.role)
 
   return (
@@ -126,11 +111,11 @@ export default async function Casos({ searchParams }: {
           <table className="table">
             <thead><tr>
               {show('ref') && <SortTh col="ref" {...th}>Ref.</SortTh>}
-              <SortTh col="assunto" primary {...th}>Assunto</SortTh>
-              {show('cliente') && <SortTh col="cliente" {...th}>Cliente</SortTh>}
-              {show('responsavel') && <SortTh col="responsavel" {...th}>Responsável</SortTh>}
-              {show('tarefas') && <SortTh col="tarefas" className="num" title="Por terminar / total" {...th}>Tarefas</SortTh>}
-              {show('estado') && <SortTh col="estado" {...th}>Estado</SortTh>}
+              <th data-primary>Assunto</th>
+              {show('cliente') && <th>Cliente</th>}
+              {show('responsavel') && <th>Responsável</th>}
+              {show('tarefas') && <th className="num" title="Por terminar / total">Tarefas</th>}
+              {show('estado') && <th>Estado</th>}
             </tr></thead>
             <tbody>
               {cases.map(k => {
