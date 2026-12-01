@@ -29,7 +29,7 @@ export default async function EditarCliente({ params }: { params: Promise<{ id: 
         <ActionForm action={updateClientRecord} className="form">
           <input type="hidden" name="id" value={client.id} />
           <input type="hidden" name="back" value="lista" />
-          <ClientFields client={client} members={members} />
+          <ClientFields client={client} members={members} canEditNumber={me.role === 'socio'} />
           <div className="form__actions"><SubmitButton>Guardar alterações</SubmitButton></div>
         </ActionForm>
       </div>

@@ -21,26 +21,40 @@ function clientFields(fd: FormData) {
   }
 }
 
+// Nº de cliente: só um sócio o define; vazio = automático (ao criar) ou sem alteração (ao editar)
+function clientNumber(fd: FormData, isSocio: boolean): { value?: number; error?: string } {
+  const raw = str(fd, 'number')
+  if (!isSocio || !raw) return {}
+  if (!/^\d{1,9}$/.test(raw) || Number(raw) < 1) return { error: 'O nº de cliente tem de ser um número inteiro positivo.' }
+  return { value: Number(raw) }
+}
+
+function numberTaken(error: { code?: string; message?: string }) {
+  return error.code === '23505' && /number/.test(error.message ?? '')
+}
+
 function validNif(nif: string | null) {
   return !nif || /^[0-9A-Z]{6,14}$/i.test(nif.replace(/\s/g, ''))
 }
 
 export async function createClientRecord(_: FormState, fd: FormData): Promise<FormState> {
-  await requireMember()
+  const me = await requireMember()
   const f = clientFields(fd)
   if (!f.name) return { error: 'Indique o nome do cliente.' }
   if (!validNif(f.nif)) return { error: 'O NIF parece inválido.' }
+  const num = clientNumber(fd, me.role === 'socio')
+  if (num.error) return { error: num.error }
   const db = await createClient()
   const { data, error } = await db.from('clients')
-    .insert({ ...f, consent_at: f.rgpd_consent ? new Date().toISOString() : null })
+    .insert({ ...f, ...(num.value ? { number: num.value } : {}), consent_at: f.rgpd_consent ? new Date().toISOString() : null })
     .select('id').single()
-  if (error) return { error: dbError(error) }
+  if (error) return { error: numberTaken(error) ? `Já existe um cliente com o nº ${num.value}.` : dbError(error) }
   revalidatePath('/backoffice/clientes')
   redirect(`/backoffice/clientes/${data.id}`)
 }
 
 export async function updateClientRecord(_: FormState, fd: FormData): Promise<FormState> {
-  await requireMember()
+  const me = await requireMember()
   const id = str(fd, 'id')
   const f = clientFields(fd)
   if (!id || !f.name) return { error: 'Indique o nome do cliente.' }
@@ -49,8 +63,11 @@ export async function updateClientRecord(_: FormState, fd: FormData): Promise<Fo
   const { data: prev } = await db.from('clients').select('rgpd_consent').eq('id', id).single()
   const consent_at = f.rgpd_consent && !prev?.rgpd_consent ? new Date().toISOString()
     : !f.rgpd_consent ? null : undefined
-  const { error } = await db.from('clients').update({ ...f, ...(consent_at !== undefined ? { consent_at } : {}) }).eq('id', id)
-  if (error) return { error: dbError(error) }
+  const num = clientNumber(fd, me.role === 'socio')
+  if (num.error) return { error: num.error }
+  const { error } = await db.from('clients')
+    .update({ ...f, ...(num.value ? { number: num.value } : {}), ...(consent_at !== undefined ? { consent_at } : {}) }).eq('id', id)
+  if (error) return { error: numberTaken(error) ? `Já existe um cliente com o nº ${num.value}.` : dbError(error) }
   revalidatePath('/backoffice/clientes')
   revalidatePath(`/backoffice/clientes/${id}`)
   if (str(fd, 'back') === 'lista') redirect(`/backoffice/clientes?editado=${encodeURIComponent(f.name)}`)

@@ -1,12 +1,18 @@
 import { CLIENT_KIND } from '@/lib/labels'
 import { Options } from '@/components/ui'
 
-export function ClientFields({ client, members, meId }: {
-  client: Record<string, any> | null; members: { id: string; full_name: string }[]; meId?: string
+export function ClientFields({ client, members, meId, canEditNumber = false }: {
+  client: Record<string, any> | null; members: { id: string; full_name: string }[]; meId?: string; canEditNumber?: boolean
 }) {
   const v = (k: string) => client?.[k] ?? ''
   return (
     <>
+      {(client || canEditNumber) && (
+        <div className="field"><label htmlFor="number">Nº de cliente</label>
+          <input id="number" name="number" inputMode="numeric" pattern="[0-9]*" maxLength={9}
+            defaultValue={client?.number ?? ''} placeholder={client ? undefined : 'Automático'}
+            disabled={!canEditNumber} title={canEditNumber ? undefined : 'Só um sócio pode alterar o nº de cliente'} /></div>
+      )}
       <div className="field"><label htmlFor="kind">Tipo</label>
         <select id="kind" name="kind" defaultValue={v('kind') || 'particular'}><Options map={CLIENT_KIND} /></select></div>
       <div className="field"><label htmlFor="name">Nome ou denominação *</label><input id="name" name="name" required defaultValue={v('name')} /></div>

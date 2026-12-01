@@ -18,7 +18,7 @@ export default async function NovoCliente() {
       <PageHead eyebrow="Escritório" title={<>Novo <em>cliente</em></>} />
       <div className="card">
         <ActionForm action={createClientRecord} className="form">
-          <ClientFields client={null} members={members} meId={me.id} />
+          <ClientFields client={null} members={members} meId={me.id} canEditNumber={me.role === 'socio'} />
           <div className="form__actions"><SubmitButton>Criar cliente</SubmitButton></div>
         </ActionForm>
       </div>
