@@ -7,6 +7,8 @@ import { createClient } from '@/lib/supabase/server'
 import { CLIENT_KIND, label } from '@/lib/labels'
 import { eur, fmtMinutes } from '@/lib/format'
 import { Badge, Empty, PageHead } from '@/components/ui'
+import { ColumnPicker } from '@/components/column-picker'
+import { getHiddenColumns } from '@/lib/queries'
 
 export const metadata: Metadata = { title: 'Clientes' }
 
@@ -14,6 +16,20 @@ type Totals = {
   cases_total: number; cases_open: number; billable_minutes: number; nonbillable_minutes: number
   amount: number; cost: number; unbilled: number
 }
+
+const COLUMNS = [
+  { key: 'numero', label: 'Nº' },
+  { key: 'telemovel', label: 'Telemóvel' },
+  { key: 'email', label: 'E-mail' },
+  { key: 'responsavel', label: 'Responsável' },
+  { key: 'casos', label: 'Casos' },
+  { key: 'horas', label: 'Horas' },
+  { key: 'cobrado', label: 'Cobrado', manager: true },
+  { key: 'por_faturar', label: 'Por faturar', manager: true },
+  { key: 'total', label: 'Valor total' },
+  { key: 'custo', label: 'Custo', manager: true },
+  { key: 'rgpd', label: 'RGPD' },
+]
 
 const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`
 
@@ -33,7 +49,9 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
     query = query.or(`name.ilike.%${term}%,nif.ilike.%${term}%,email.ilike.%${term}%,phone.ilike.%${term}%${n}`)
   }
   // Lista e totais em paralelo (os totais são poucos e filtrados aqui para os clientes listados)
-  const [{ data: clients }, { data: totalsRows }] = await Promise.all([query, db.from('client_totals').select('*')])
+  const [{ data: clients }, { data: totalsRows }, hidden] = await Promise.all([query, db.from('client_totals').select('*'), getHiddenColumns('clientes')])
+  const columns = COLUMNS.filter(c => !c.manager || manager)
+  const show = (k: string) => columns.some(c => c.key === k) && !hidden.has(k)
 
   const ids = new Set((clients ?? []).map(c => c.id))
   const totals = new Map<string, Totals>((totalsRows ?? []).filter(t => ids.has(t.client_id)).map(t => [t.client_id, t]))
@@ -74,6 +92,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
           <Link href={qs({ arquivo: undefined })} aria-current={!archived ? 'page' : undefined}>Ativos</Link>
           <Link href={qs({ arquivo: '1' })} aria-current={archived ? 'page' : undefined}>Arquivados</Link>
         </nav>
+        <ColumnPicker table="clientes" columns={columns.map(({ key, label }) => ({ key, label }))} hidden={[...hidden]} note="O nome do cliente aparece sempre." />
       </div>
 
       {!clients?.length ? (
@@ -84,17 +103,21 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
         <div className="card table-wrap">
           <table className="table table--dense">
             <thead><tr>
-              <th className="num">
+              {show('numero') && <th className="num">
                 <Link className="th-sort" href={qs({ ordem: desc ? undefined : 'desc' })}
                   title={desc ? 'Ordenar por ordem crescente' : 'Ordenar por ordem decrescente'}>Nº <span aria-hidden="true">{desc ? '↓' : '↑'}</span></Link>
-              </th>
-              <th data-primary>Cliente</th><th>Telemóvel</th><th>E-mail</th><th>Responsável</th>
-              <th className="num" title="Ativos / total">Casos</th><th className="num">Horas</th>
-              {manager && <th className="num" title="Já faturado (pré-faturas)">Cobrado</th>}
-              {manager && <th className="num">Por faturar</th>}
-              <th className="num">Valor total</th>
-              {manager && <th className="num" title="Custo interno do escritório com este cliente">Custo</th>}
-              <th>RGPD</th>
+              </th>}
+              <th data-primary>Cliente</th>
+              {show('telemovel') && <th>Telemóvel</th>}
+              {show('email') && <th>E-mail</th>}
+              {show('responsavel') && <th>Responsável</th>}
+              {show('casos') && <th className="num" title="Ativos / total">Casos</th>}
+              {show('horas') && <th className="num">Horas</th>}
+              {show('cobrado') && <th className="num" title="Já faturado (pré-faturas)">Cobrado</th>}
+              {show('por_faturar') && <th className="num">Por faturar</th>}
+              {show('total') && <th className="num">Valor total</th>}
+              {show('custo') && <th className="num" title="Custo interno do escritório com este cliente">Custo</th>}
+              {show('rgpd') && <th>RGPD</th>}
             </tr></thead>
             <tbody>
               {clients.map(c => {
@@ -102,24 +125,24 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                 const amount = Number(t?.amount ?? 0), unbilled = Number(t?.unbilled ?? 0)
                 return (
                   <tr key={c.id}>
-                    <td className="num muted card-hide">{c.number}</td>
+                    {show('numero') && <td className="num muted card-hide">{c.number}</td>}
                     <td>
                       <Link className="row-link" href={`/backoffice/clientes/${c.id}`}>{c.name}</Link>
                       <div className="small muted">{[`Nº ${c.number}`, label(CLIENT_KIND, c.kind), c.nif && `NIF ${c.nif}`].filter(Boolean).join(' · ')}</div>
                     </td>
-                    <td className="small nowrap">{c.phone ? <a href={tel(c.phone)}>{c.phone}</a> : <span className="muted">—</span>}</td>
-                    <td className="small">{c.email ? <a className="cell-clip" href={`mailto:${c.email}`} title={c.email}>{c.email}</a> : <span className="muted">—</span>}</td>
-                    <td className="small nowrap">{(c.responsible as any)?.full_name ?? <span className="muted">—</span>}</td>
-                    <td className="num cases-count"><b>{t?.cases_open ?? 0}</b><span className="muted small"> / {t?.cases_total ?? 0}</span></td>
-                    <td className="num">
+                    {show('telemovel') && <td className="small nowrap">{c.phone ? <a href={tel(c.phone)}>{c.phone}</a> : <span className="muted">—</span>}</td>}
+                    {show('email') && <td className="small">{c.email ? <a className="cell-clip" href={`mailto:${c.email}`} title={c.email}>{c.email}</a> : <span className="muted">—</span>}</td>}
+                    {show('responsavel') && <td className="small nowrap">{(c.responsible as any)?.full_name ?? <span className="muted">—</span>}</td>}
+                    {show('casos') && <td className="num cases-count"><b>{t?.cases_open ?? 0}</b><span className="muted small"> / {t?.cases_total ?? 0}</span></td>}
+                    {show('horas') && <td className="num">
                       {fmtMinutes(t?.billable_minutes ?? 0)}
                       {!!t?.nonbillable_minutes && <div className="small muted">+{fmtMinutes(t.nonbillable_minutes)} n/ fat.</div>}
-                    </td>
-                    {manager && <td className="num">{eur(amount - unbilled)}</td>}
-                    {manager && <td className="num">{eur(unbilled)}</td>}
-                    <td className="num"><strong style={{ fontWeight: 500 }}>{eur(amount)}</strong></td>
-                    {manager && <td className="num">{eur(t?.cost ?? 0)}</td>}
-                    <td>{c.rgpd_consent ? <Badge tone="ok">Sim</Badge> : <Badge tone="warn">Em falta</Badge>}</td>
+                    </td>}
+                    {show('cobrado') && <td className="num">{eur(amount - unbilled)}</td>}
+                    {show('por_faturar') && <td className="num">{eur(unbilled)}</td>}
+                    {show('total') && <td className="num"><strong style={{ fontWeight: 500 }}>{eur(amount)}</strong></td>}
+                    {show('custo') && <td className="num">{eur(t?.cost ?? 0)}</td>}
+                    {show('rgpd') && <td>{c.rgpd_consent ? <Badge tone="ok">Sim</Badge> : <Badge tone="warn">Em falta</Badge>}</td>}
                   </tr>
                 )
               })}

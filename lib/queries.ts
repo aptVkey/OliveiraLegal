@@ -24,3 +24,10 @@ export async function getOpenCasesLite() {
   const { data } = await db.from('cases').select('id, reference, title').neq('status', 'fechado').order('reference', { ascending: false })
   return (data ?? []) as { id: string; reference: string; title: string }[]
 }
+
+// Colunas que o utilizador escondeu numa tabela (preferência guardada na conta)
+export async function getHiddenColumns(table: string): Promise<Set<string>> {
+  const db = await createClient()
+  const { data } = await db.from('table_prefs').select('hidden').eq('table_key', table).maybeSingle()
+  return new Set((data?.hidden as string[] | undefined) ?? [])
+}
