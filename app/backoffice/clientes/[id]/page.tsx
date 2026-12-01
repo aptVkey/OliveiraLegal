@@ -47,7 +47,7 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
     <>
       <BackLink href="/backoffice/clientes">Clientes</BackLink>
       <PageHead
-        eyebrow={`Cliente · ${label(CLIENT_KIND, client.kind)}${client.archived ? ' · Arquivado' : ''}`}
+        eyebrow={`Cliente nº ${client.number} · ${label(CLIENT_KIND, client.kind)}${client.archived ? ' · Arquivado' : ''}`}
         title={client.name}
         desc={[client.nif && `NIF ${client.nif}`, client.email, client.phone].filter(Boolean).join(' · ') || undefined}
         actions={<Link className="btn btn--sm" href={`/backoffice/casos/novo?cliente=${client.id}`}>Novo caso</Link>}
@@ -103,7 +103,7 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
             <summary>Editar dados do cliente</summary>
             <ActionForm action={updateClientRecord} className="form">
               <input type="hidden" name="id" value={client.id} />
-              <ClientFields client={client} />
+              <ClientFields client={client} members={members} />
               <div className="form__actions"><SubmitButton>Guardar</SubmitButton></div>
             </ActionForm>
           </details>

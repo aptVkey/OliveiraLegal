@@ -7,8 +7,10 @@ import { useEffect } from 'react'
 function label(root: ParentNode) {
   root.querySelectorAll<HTMLTableElement>('table.table').forEach(table => {
     const heads: string[] = []
+    let primaryCol = -1 // <th data-primary> escolhe a coluna principal do cartão; senão é a primeira com nome
     table.querySelectorAll('thead tr:first-child th').forEach(th => {
       const span = (th as HTMLTableCellElement).colSpan || 1
+      if (th.hasAttribute('data-primary') && primaryCol < 0) primaryCol = heads.length
       for (let i = 0; i < span; i++) heads.push(th.textContent?.trim() ?? '')
     })
     table.querySelectorAll<HTMLTableRowElement>('tbody tr, tfoot tr').forEach(tr => {
@@ -16,7 +18,7 @@ function label(root: ParentNode) {
       for (const td of Array.from(tr.cells)) {
         const text = heads[col] ?? ''
         if (td.dataset.label !== text) td.dataset.label = text
-        const isPrimary = !primary && text !== ''
+        const isPrimary = primaryCol >= 0 ? col === primaryCol : !primary && text !== ''
         if (isPrimary) primary = true
         if (isPrimary !== td.hasAttribute('data-primary')) td.toggleAttribute('data-primary', isPrimary)
         col += td.colSpan || 1

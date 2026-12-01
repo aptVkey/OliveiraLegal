@@ -17,6 +17,7 @@ function clientFields(fd: FormData) {
     address: str(fd, 'address'),
     notes: str(fd, 'notes'),
     rgpd_consent: consent,
+    responsible_id: str(fd, 'responsible_id'),
   }
 }
 

@@ -1,7 +1,9 @@
 import { CLIENT_KIND } from '@/lib/labels'
 import { Options } from '@/components/ui'
 
-export function ClientFields({ client }: { client: Record<string, any> | null }) {
+export function ClientFields({ client, members, meId }: {
+  client: Record<string, any> | null; members: { id: string; full_name: string }[]; meId?: string
+}) {
   const v = (k: string) => client?.[k] ?? ''
   return (
     <>
@@ -11,6 +13,11 @@ export function ClientFields({ client }: { client: Record<string, any> | null })
       <div className="field"><label htmlFor="nif">NIF</label><input id="nif" name="nif" inputMode="numeric" defaultValue={v('nif')} /></div>
       <div className="field"><label htmlFor="email">E-mail</label><input id="email" name="email" type="email" defaultValue={v('email')} /></div>
       <div className="field"><label htmlFor="phone">Telefone</label><input id="phone" name="phone" type="tel" defaultValue={v('phone')} /></div>
+      <div className="field"><label htmlFor="responsible_id">Responsável</label>
+        <select id="responsible_id" name="responsible_id" defaultValue={client ? v('responsible_id') : meId ?? ''}>
+          <option value="">— Sem responsável —</option>
+          {members.map(m => <option key={m.id} value={m.id}>{m.full_name || '—'}</option>)}
+        </select></div>
       <div className="field"><label htmlFor="address">Morada</label><input id="address" name="address" defaultValue={v('address')} /></div>
       <div className="field full"><label htmlFor="notes">Notas</label><textarea id="notes" name="notes" defaultValue={v('notes')} /></div>
       <label className="check full"><input type="checkbox" name="rgpd_consent" defaultChecked={!!client?.rgpd_consent} />
