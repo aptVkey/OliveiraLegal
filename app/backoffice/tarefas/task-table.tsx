@@ -46,7 +46,7 @@ export function TaskTable({ tasks, showCase = true, totals, meId, showCost = fal
                   {t.status === 'em_curso' && <> <Badge>{label(TASK_STATUS, t.status)}</Badge></>}
                   {runningTaskId === t.id && <> <Badge tone="ok"><span className="dot-live" />A contar</Badge></>}
                 </td>
-                {showCase && <td className="small">{t.case ? <Link className="row-link" href={`/backoffice/casos/${t.case.id}`}><span className="ref">{t.case.reference}</span> {t.case.title}</Link> : <span className="muted">Interna</span>}</td>}
+                {showCase && <td className="small">{t.case ? <Link className="row-link" data-aside href={`/backoffice/casos/${t.case.id}`}><span className="ref">{t.case.reference}</span> {t.case.title}</Link> : <span className="muted">Interna</span>}</td>}
                 <td className="small">{t.assignee?.full_name ?? '—'}</td>
                 <td className="small">{late ? <Badge tone="danger">{fmtDate(t.due_date)}</Badge> : fmtDate(t.due_date)}</td>
                 <td><Badge tone={t.priority === 'alta' ? 'warn' : t.priority === 'baixa' ? 'off' : undefined}>{label(PRIORITY, t.priority)}</Badge></td>

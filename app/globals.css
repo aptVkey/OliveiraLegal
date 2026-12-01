@@ -162,6 +162,8 @@ details.card[open] summary::after{content:" −"}
 .table tr.is-done .task-title{text-decoration:line-through}
 .table a.row-link{color:var(--olive)}
 .table a.row-link:hover{text-decoration:underline}
+.table tbody tr:has(a.row-link:not([data-aside])){cursor:pointer;transition:background-color .2s}
+.table tbody tr:has(a.row-link:not([data-aside])):hover{background:rgba(98,106,67,.05)}
 .table tfoot td{font-weight:400;border-bottom:0;color:var(--olive)}
 .ref{font-size:.75rem;letter-spacing:.06em;color:var(--muted);white-space:nowrap}
 .icon-btn{display:inline-grid;place-items:center;width:1.6rem;height:1.6rem;border:1px solid var(--rule);border-radius:50%;background:var(--paper);cursor:pointer;color:var(--olive);font-size:.75rem;transition:background .3s}

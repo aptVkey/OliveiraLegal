@@ -1,6 +1,7 @@
 import { requireMember } from '@/lib/auth'
 import { ROLES } from '@/lib/roles'
 import { createClient } from '@/lib/supabase/server'
+import { RowClick } from '@/components/row-click'
 import { Sidebar } from './sidebar'
 
 export default async function BackofficeLayout({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,7 @@ export default async function BackofficeLayout({ children }: { children: React.R
       roleLabel={ROLES[member.role]}
       running={running ? { started_at: running.started_at, label: [(running.case as any)?.reference, (running.task as any)?.title ?? running.description].filter(Boolean).join(' · ') || 'Tempo interno' } : null}
     >
+      <RowClick />
       {children}
     </Sidebar>
   )

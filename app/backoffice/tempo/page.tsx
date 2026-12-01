@@ -140,7 +140,7 @@ export default async function Tempo({ searchParams }: { searchParams: Promise<{ 
               <tr key={e.id}>
                 <td className="small">{fmtDate(e.started_at)}</td>
                 {manager && <td className="small">{(e.member as any)?.full_name ?? '—'}</td>}
-                <td className="small">{(e.case as any) ? <Link className="row-link" href={`/backoffice/casos/${(e.case as any).id}`}><span className="ref">{(e.case as any).reference}</span></Link> : <span className="muted">Interno</span>}</td>
+                <td className="small">{(e.case as any) ? <Link className="row-link" data-aside href={`/backoffice/casos/${(e.case as any).id}`}><span className="ref">{(e.case as any).reference}</span></Link> : <span className="muted">Interno</span>}</td>
                 <td className="small">{(e.task as any)?.title && <strong style={{ fontWeight: 400 }}>{(e.task as any).title}</strong>}{e.description && e.description !== (e.task as any)?.title ? <>{(e.task as any)?.title ? ' — ' : ''}{e.description}</> : !(e.task as any)?.title ? '—' : null}{!e.billable && <> <Badge tone="off">Não faturável</Badge></>}</td>
                 <td className="num">{fmtMinutes(e.minutes)}</td>
                 <td className="num small">{e.billable ? eur(e.rate) : '—'}</td>
