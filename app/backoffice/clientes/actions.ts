@@ -53,6 +53,7 @@ export async function updateClientRecord(_: FormState, fd: FormData): Promise<Fo
   if (error) return { error: dbError(error) }
   revalidatePath('/backoffice/clientes')
   revalidatePath(`/backoffice/clientes/${id}`)
+  if (str(fd, 'back') === 'lista') redirect(`/backoffice/clientes?editado=${encodeURIComponent(f.name)}`)
   return { ok: true, message: 'Cliente atualizado.' }
 }
 
@@ -89,4 +90,29 @@ export async function removeClientMember(_: FormState, fd: FormData): Promise<Fo
   revalidatePath(`/backoffice/clientes/${client_id}`)
   revalidatePath('/backoffice/clientes')
   return { ok: true }
+}
+
+// Só sócios apagam clientes (a base de dados aplica a mesma regra).
+// Clientes com casos ou pré-faturas não podem ser apagados: o histórico tem de ficar — arquive-os.
+export async function deleteClientRecord(_: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireMember()
+  if (me.role !== 'socio') return { error: 'Só um sócio pode apagar clientes.' }
+  const id = str(fd, 'id')
+  if (!id) return { error: 'Cliente em falta.' }
+  const db = await createClient()
+  const [{ data: client }, { count: cases }, { count: invoices }] = await Promise.all([
+    db.from('clients').select('name').eq('id', id).maybeSingle(),
+    db.from('cases').select('id', { count: 'exact', head: true }).eq('client_id', id),
+    db.from('invoices').select('id', { count: 'exact', head: true }).eq('client_id', id),
+  ])
+  if (!client) return { error: 'Cliente não encontrado.' }
+  if (cases || invoices) {
+    const what = [cases ? `${cases} ${cases === 1 ? 'caso' : 'casos'}` : '', invoices ? `${invoices} ${invoices === 1 ? 'pré-fatura' : 'pré-faturas'}` : '']
+      .filter(Boolean).join(' e ')
+    return { error: `Não é possível apagar: o cliente tem ${what}. Arquive-o em vez disso.` }
+  }
+  const { error } = await db.from('clients').delete().eq('id', id)
+  if (error) return { error: dbError(error) }
+  revalidatePath('/backoffice/clientes')
+  redirect(`/backoffice/clientes?apagado=${encodeURIComponent(client.name)}`)
 }

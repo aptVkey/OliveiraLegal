@@ -7,6 +7,9 @@ import { createClient } from '@/lib/supabase/server'
 import { CLIENT_KIND, label } from '@/lib/labels'
 import { eur, fmtMinutes } from '@/lib/format'
 import { Badge, Empty, PageHead } from '@/components/ui'
+import { ActionForm } from '@/components/action-form'
+import { SubmitButton } from '@/components/submit-button'
+import { deleteClientRecord } from './actions'
 import { ColumnPicker } from '@/components/column-picker'
 import { getHiddenColumns } from '@/lib/queries'
 
@@ -31,12 +34,19 @@ const COLUMNS = [
   { key: 'rgpd', label: 'RGPD' },
 ]
 
+const PENCIL = 'M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4'
+const TRASH = 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6'
+const Icon = ({ d }: { d: string }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+)
+
 const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`
 
-export default async function Clientes({ searchParams }: { searchParams: Promise<{ q?: string; arquivo?: string; ordem?: string }> }) {
+export default async function Clientes({ searchParams }: { searchParams: Promise<{ q?: string; arquivo?: string; ordem?: string; apagado?: string; editado?: string }> }) {
   const me = await requireMember()
   const manager = CAN.billing(me.role)
-  const { q = '', arquivo, ordem } = await searchParams
+  const { q = '', arquivo, ordem, apagado, editado } = await searchParams
+  const admin = me.role === 'socio'
   const archived = arquivo === '1'
   const desc = ordem === 'desc'
   const db = await createClient()
@@ -85,6 +95,9 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
         actions={<Link className="btn btn--sm" href="/backoffice/clientes/novo">Novo cliente</Link>}
       />
 
+      {apagado && <p className="alert alert--info" role="status" style={{ marginBottom: '1.25rem' }}>Cliente <strong>{apagado}</strong> apagado.</p>}
+      {editado && <p className="alert alert--info" role="status" style={{ marginBottom: '1.25rem' }}>Dados de <strong>{editado}</strong> guardados.</p>}
+
       {!!clients?.length && (
         <div className="totals">
           <div><p>Casos ativos</p><p>{sum('cases_open')}</p></div>
@@ -128,6 +141,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
               {show('total') && <th className="num">Valor total</th>}
               {show('custo') && <th className="num" title="Custo interno do escritório com este cliente">Custo</th>}
               {show('rgpd') && <th>RGPD</th>}
+              {admin && <th className="num"><span className="sr-only">Ações</span></th>}
             </tr></thead>
             <tbody>
               {clients.map(c => {
@@ -153,6 +167,18 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                     {show('total') && <td className="num"><strong style={{ fontWeight: 500 }}>{eur(amount)}</strong></td>}
                     {show('custo') && <td className="num">{eur(t?.cost ?? 0)}</td>}
                     {show('rgpd') && <td>{c.rgpd_consent ? <Badge tone="ok">Sim</Badge> : <Badge tone="warn">Em falta</Badge>}</td>}
+                    {admin && (
+                      <td className="num cell-actions">
+                        <div className="row-actions">
+                          <Link className="icon-btn" href={`/backoffice/clientes/${c.id}/editar`} title={`Editar ${c.name}`} aria-label={`Editar ${c.name}`}><Icon d={PENCIL} /></Link>
+                          <ActionForm action={deleteClientRecord}>
+                            <input type="hidden" name="id" value={c.id} />
+                            <SubmitButton className="icon-btn icon-btn--danger" pendingText="…"
+                              confirm={`Apagar definitivamente o cliente "${c.name}"? Esta ação não pode ser desfeita.`}><Icon d={TRASH} /><span className="sr-only">Apagar {c.name}</span></SubmitButton>
+                          </ActionForm>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 )
               })}
