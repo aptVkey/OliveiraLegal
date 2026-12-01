@@ -11,6 +11,7 @@ import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { deleteClientRecord } from './actions'
 import { ColumnPicker } from '@/components/column-picker'
+import { MemberAvatar } from '@/components/avatars'
 import { getHiddenColumns } from '@/lib/queries'
 
 export const metadata: Metadata = { title: 'Clientes' }
@@ -156,7 +157,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                     </td>
                     {show('telemovel') && <td className="small nowrap">{c.phone ? <a href={tel(c.phone)}>{c.phone}</a> : <span className="muted">—</span>}</td>}
                     {show('email') && <td className="small">{c.email ? <a className="cell-clip" href={`mailto:${c.email}`} title={c.email}>{c.email}</a> : <span className="muted">—</span>}</td>}
-                    {show('responsavel') && <td className="small nowrap">{(c.responsible as any)?.full_name ?? <span className="muted">—</span>}</td>}
+                    {show('responsavel') && <td className="small"><MemberAvatar name={(c.responsible as any)?.full_name} /></td>}
                     {show('casos') && <td className="num cases-count"><b>{t?.cases_open ?? 0}</b><span className="muted small"> / {t?.cases_total ?? 0}</span></td>}
                     {show('horas') && <td className="num">
                       {fmtMinutes(t?.billable_minutes ?? 0)}

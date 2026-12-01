@@ -11,3 +11,14 @@ export function Avatars({ names, max = 4 }: { names: string[]; max?: number }) {
     </span>
   )
 }
+
+// Um só membro: iniciais com o nome em tooltip ao passar o rato (no telemóvel o nome aparece ao lado)
+export function MemberAvatar({ name }: { name: string | null | undefined }) {
+  if (!name) return <span className="muted small">—</span>
+  return (
+    <span className="member" tabIndex={0} aria-label={name} data-tip={name}>
+      <span className="avatar" aria-hidden="true">{initials(name)}</span>
+      <span className="member__name" aria-hidden="true">{name}</span>
+    </span>
+  )
+}

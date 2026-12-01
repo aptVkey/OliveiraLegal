@@ -285,6 +285,12 @@ fieldset.mode .check input{margin-top:.2rem}
 .avatar{display:inline-grid;place-items:center;width:1.75rem;height:1.75rem;margin-left:-.35rem;border:2px solid var(--paper);border-radius:50%;background:rgba(98,106,67,.16);color:var(--olive-deep);font-size:.625rem;letter-spacing:.04em}
 .avatar:first-child{margin-left:0}
 .avatar--more{background:var(--soft);color:var(--muted)}
+.member{position:relative;display:inline-flex;align-items:center;gap:.5rem;vertical-align:middle;outline:0;cursor:default}
+.member .avatar{width:2rem;height:2rem;margin:0;font-size:.6875rem;transition:background .2s}
+.member:hover .avatar,.member:focus-visible .avatar{background:rgba(98,106,67,.28)}
+.member__name{display:none}
+.member::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + .45rem);z-index:5;padding:.3rem .6rem;border-radius:6px;background:var(--ink);color:var(--ivory);font-size:.75rem;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,.25rem);transition:opacity .15s,transform .15s}
+.member:hover::after,.member:focus-visible::after{opacity:1;transform:translate(-50%,0)}
 .chip form{display:inline}
 .task-cost{font-size:.75rem;color:var(--muted);white-space:nowrap}
 
@@ -438,6 +444,8 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
   .table .row-actions{display:flex;justify-content:flex-end}
   .table .form-msg{text-align:left}
   .table .card-hide{display:none}
+  .table .member__name{display:inline}
+  .table .member::after{content:none}
   .table .cell-actions{width:100%}
   .table .cell-actions .form-msg{position:static;width:auto;margin-top:.5rem;box-shadow:none}
   .table .cell-actions .row-actions{flex-wrap:wrap}
