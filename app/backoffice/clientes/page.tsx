@@ -13,6 +13,7 @@ import { deleteClientRecord } from './actions'
 import { ColumnPicker } from '@/components/column-picker'
 import { MemberAvatar } from '@/components/avatars'
 import { getHiddenColumns } from '@/lib/queries'
+import { SortTh } from '@/components/sort-th'
 
 export const metadata: Metadata = { title: 'Clientes' }
 
@@ -41,19 +42,24 @@ const Icon = ({ d }: { d: string }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
 )
 
+const SORTS = ['numero', 'cliente', 'telemovel', 'email', 'responsavel', 'casos', 'horas', 'cobrado', 'por_faturar', 'total', 'custo', 'rgpd'] as const
+type Sort = typeof SORTS[number]
+
 const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`
 
-export default async function Clientes({ searchParams }: { searchParams: Promise<{ q?: string; arquivo?: string; ordem?: string; apagado?: string; editado?: string }> }) {
+export default async function Clientes({ searchParams }: { searchParams: Promise<{ q?: string; arquivo?: string; ordem?: string; dir?: string; apagado?: string; editado?: string }> }) {
   const me = await requireMember()
   const manager = CAN.billing(me.role)
-  const { q = '', arquivo, ordem, apagado, editado } = await searchParams
+  const { q = '', arquivo, ordem, dir: dirParam, apagado, editado } = await searchParams
   const admin = me.role === 'socio'
   const archived = arquivo === '1'
-  const desc = ordem === 'desc'
+  // Ordenação: ?ordem=<coluna>&dir=desc (o antigo ?ordem=desc continua a significar Nº decrescente)
+  const sort: Sort = (SORTS as readonly string[]).includes(ordem ?? '') ? ordem as Sort : 'numero'
+  const dir: 'asc' | 'desc' = dirParam === 'desc' || ordem === 'desc' ? 'desc' : 'asc'
   const db = await createClient()
   let query = db.from('clients')
     .select('id, number, kind, name, nif, email, phone, rgpd_consent, responsible:profiles!clients_responsible_id_fkey(full_name)')
-    .eq('archived', archived).order('number', { ascending: !desc })
+    .eq('archived', archived).order('number')
   // Pesquisa por nº de cliente, nome, NIF, telemóvel ou e-mail.
   // Telemóvel e NIF ignoram espaços e outros separadores ("912345678" encontra "912 345 678").
   const term = q.replace(/[%,()"\\:]/g, ' ').trim()
@@ -76,16 +82,40 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
 
   const ids = new Set((clients ?? []).map(c => c.id))
   const totals = new Map<string, Totals>((totalsRows ?? []).filter(t => ids.has(t.client_id)).map(t => [t.client_id, t]))
+  type C = NonNullable<typeof clients>[number]
+  const tot = (c: C, k: keyof Totals) => Number(totals.get(c.id)?.[k] ?? 0)
+  const txt = (a: string | null | undefined, b: string | null | undefined) => {
+    if (!a !== !b) return a ? -1 : 1 // vazios no fim
+    return (a ?? '').localeCompare(b ?? '', 'pt', { sensitivity: 'base', numeric: true })
+  }
+  const cmp: Record<Sort, (a: C, b: C) => number> = {
+    numero: (a, b) => a.number - b.number,
+    cliente: (a, b) => txt(a.name, b.name),
+    telemovel: (a, b) => txt(a.phone?.replace(/\D/g, ''), b.phone?.replace(/\D/g, '')),
+    email: (a, b) => txt(a.email, b.email),
+    responsavel: (a, b) => txt((a.responsible as any)?.full_name, (b.responsible as any)?.full_name),
+    casos: (a, b) => tot(a, 'cases_open') - tot(b, 'cases_open') || tot(a, 'cases_total') - tot(b, 'cases_total'),
+    horas: (a, b) => tot(a, 'billable_minutes') - tot(b, 'billable_minutes'),
+    cobrado: (a, b) => (tot(a, 'amount') - tot(a, 'unbilled')) - (tot(b, 'amount') - tot(b, 'unbilled')),
+    por_faturar: (a, b) => tot(a, 'unbilled') - tot(b, 'unbilled'),
+    total: (a, b) => tot(a, 'amount') - tot(b, 'amount'),
+    custo: (a, b) => tot(a, 'cost') - tot(b, 'cost'),
+    rgpd: (a, b) => Number(a.rgpd_consent) - Number(b.rgpd_consent),
+  }
+  clients?.sort((a, b) => (dir === 'asc' ? 1 : -1) * (cmp[sort](a, b) || a.number - b.number))
+
   const sum = (k: keyof Totals) => [...totals.values()].reduce((s, t) => s + Number(t[k] ?? 0), 0)
   const qs = (extra: Record<string, string | undefined>) => {
     const p = new URLSearchParams()
     if (q) p.set('q', q)
     if (archived) p.set('arquivo', '1')
-    if (desc) p.set('ordem', 'desc')
+    if (sort !== 'numero') p.set('ordem', sort)
+    if (dir !== 'asc') p.set('dir', dir)
     for (const [k, v] of Object.entries(extra)) v ? p.set(k, v) : p.delete(k)
     const s = p.toString()
     return `/backoffice/clientes${s ? `?${s}` : ''}`
   }
+  const th = { sort, dir, href: (c: string, d: 'asc' | 'desc') => qs({ ordem: c === 'numero' ? undefined : c, dir: d === 'asc' ? undefined : d }) } as const
 
   return (
     <>
@@ -127,21 +157,18 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
         <div className="card table-wrap">
           <table className="table table--dense">
             <thead><tr>
-              {show('numero') && <th className="num">
-                <Link className="th-sort" href={qs({ ordem: desc ? undefined : 'desc' })}
-                  title={desc ? 'Ordenar por ordem crescente' : 'Ordenar por ordem decrescente'}>Nº <span aria-hidden="true">{desc ? '↓' : '↑'}</span></Link>
-              </th>}
-              <th data-primary>Cliente</th>
-              {show('telemovel') && <th>Telemóvel</th>}
-              {show('email') && <th>E-mail</th>}
-              {show('responsavel') && <th>Responsável</th>}
-              {show('casos') && <th className="num" title="Ativos / total">Casos</th>}
-              {show('horas') && <th className="num">Horas</th>}
-              {show('cobrado') && <th className="num" title="Já faturado (pré-faturas)">Cobrado</th>}
-              {show('por_faturar') && <th className="num">Por faturar</th>}
-              {show('total') && <th className="num">Valor total</th>}
-              {show('custo') && <th className="num" title="Custo interno do escritório com este cliente">Custo</th>}
-              {show('rgpd') && <th>RGPD</th>}
+              {show('numero') && <SortTh col="numero" className="num" {...th}>Nº</SortTh>}
+              <SortTh col="cliente" primary {...th}>Cliente</SortTh>
+              {show('telemovel') && <SortTh col="telemovel" {...th}>Telemóvel</SortTh>}
+              {show('email') && <SortTh col="email" {...th}>E-mail</SortTh>}
+              {show('responsavel') && <SortTh col="responsavel" {...th}>Responsável</SortTh>}
+              {show('casos') && <SortTh col="casos" className="num" title="Ativos / total" {...th}>Casos</SortTh>}
+              {show('horas') && <SortTh col="horas" className="num" {...th}>Horas</SortTh>}
+              {show('cobrado') && <SortTh col="cobrado" className="num" title="Já faturado (pré-faturas)" {...th}>Cobrado</SortTh>}
+              {show('por_faturar') && <SortTh col="por_faturar" className="num" {...th}>Por faturar</SortTh>}
+              {show('total') && <SortTh col="total" className="num" {...th}>Valor total</SortTh>}
+              {show('custo') && <SortTh col="custo" className="num" title="Custo interno do escritório com este cliente" {...th}>Custo</SortTh>}
+              {show('rgpd') && <SortTh col="rgpd" {...th}>RGPD</SortTh>}
               {admin && <th className="num"><span className="sr-only">Ações</span></th>}
             </tr></thead>
             <tbody>
