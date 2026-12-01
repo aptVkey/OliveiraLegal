@@ -43,10 +43,20 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
   let query = db.from('clients')
     .select('id, number, kind, name, nif, email, phone, rgpd_consent, responsible:profiles!clients_responsible_id_fkey(full_name)')
     .eq('archived', archived).order('number', { ascending: !desc })
-  const term = q.replace(/[%,()]/g, '')
+  // Pesquisa por nº de cliente, nome, NIF, telemóvel ou e-mail.
+  // Telemóvel e NIF ignoram espaços e outros separadores ("912345678" encontra "912 345 678").
+  const term = q.replace(/[%,()"\\:]/g, ' ').trim()
   if (term) {
-    const n = /^\d+$/.test(term) ? `,number.eq.${term}` : ''
-    query = query.or(`name.ilike.%${term}%,nif.ilike.%${term}%,email.ilike.%${term}%,phone.ilike.%${term}%${n}`)
+    const like = `"%${term}%"`
+    const or = [`name.ilike.${like}`, `email.ilike.${like}`, `nif.ilike.${like}`, `phone.ilike.${like}`]
+    const num = term.match(/^(?:n[º°o.]?\s*|#)?(\d{1,9})$/i)
+    if (num) or.push(`number.eq.${Number(num[1])}`)
+    const digits = term.replace(/\D/g, '')
+    if (digits.length >= 3 && digits.length === term.replace(/[\s.+\-\/]/g, '').length) {
+      const loose = digits.split('').join('[^0-9]*')
+      or.push(`phone.imatch."${loose}"`, `nif.imatch."${loose}"`)
+    }
+    query = query.or(or.join(','))
   }
   // Lista e totais em paralelo (os totais são poucos e filtrados aqui para os clientes listados)
   const [{ data: clients }, { data: totalsRows }, hidden] = await Promise.all([query, db.from('client_totals').select('*'), getHiddenColumns('clientes')])
@@ -128,7 +138,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                     {show('numero') && <td className="num muted card-hide">{c.number}</td>}
                     <td>
                       <Link className="row-link" href={`/backoffice/clientes/${c.id}`}>{c.name}</Link>
-                      <div className="small muted">{[`Nº ${c.number}`, label(CLIENT_KIND, c.kind), c.nif && `NIF ${c.nif}`].filter(Boolean).join(' · ')}</div>
+                      <div className="small muted">{[label(CLIENT_KIND, c.kind), c.nif && `NIF ${c.nif}`].filter(Boolean).join(' · ')}</div>
                     </td>
                     {show('telemovel') && <td className="small nowrap">{c.phone ? <a href={tel(c.phone)}>{c.phone}</a> : <span className="muted">—</span>}</td>}
                     {show('email') && <td className="small">{c.email ? <a className="cell-clip" href={`mailto:${c.email}`} title={c.email}>{c.email}</a> : <span className="muted">—</span>}</td>}
