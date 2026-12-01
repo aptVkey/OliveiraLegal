@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { fmtDate, todayISO } from '@/lib/format'
@@ -23,8 +22,6 @@ export default async function DefinicoesAgenda() {
     db.from('booking_hours').select('id, weekday, start_time, end_time').order('weekday').order('start_time'),
     db.from('booking_blocked').select('day, reason').gte('day', todayISO()).order('day'),
   ])
-  const h = await headers()
-  const site = process.env.SITE_URL?.replace(/\/$/, '') || `https://${h.get('x-forwarded-host') ?? h.get('host')}`
   const eur = (c?: number | null) => (c == null ? '' : (c / 100).toFixed(2).replace('.', ','))
   const hhmm = (t: string) => t.slice(0, 5)
   const dis = !isSocio
@@ -81,12 +78,6 @@ export default async function DefinicoesAgenda() {
                 </li>
               ))}
             </ul>
-            <p className="small muted" style={{ marginTop: '1rem' }}>
-              As chaves ficam apenas no servidor (Vercel → Settings → Environment Variables) e nunca são guardadas aqui.
-              No Stripe, crie um webhook para <code>{site}/api/stripe/webhook</code> com os eventos
-              {' '}<code>checkout.session.completed</code>, <code>checkout.session.async_payment_succeeded</code>,
-              {' '}<code>checkout.session.async_payment_failed</code> e <code>checkout.session.expired</code>.
-            </p>
           </div>
 
           <div className="card">
