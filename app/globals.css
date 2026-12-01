@@ -104,7 +104,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .menu-toggle{display:none}
 @media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:860px){
-  .bo{grid-template-columns:1fr}
+  .bo{grid-template-columns:minmax(0,1fr)}
   .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:1rem;padding:1rem 1.25rem}
   .side__nav,.side__foot{display:none;width:100%}
   .bo.is-open .side__nav,.bo.is-open .side__foot{display:flex}
@@ -139,8 +139,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .toolbar input,.toolbar select{height:2.5rem;padding:0 .9rem;border:1px solid var(--rule);border-radius:999px;background:var(--paper);font-size:.8125rem;outline:0}
 .toolbar input:focus,.toolbar select:focus{border-color:var(--olive)}
 .toolbar input[type=search]{min-width:15rem}
-.tabs{display:inline-flex;padding:.25rem;border:1px solid var(--rule);border-radius:999px;background:var(--paper)}
-.tabs a{padding:.4rem 1rem;border-radius:999px;font-size:.8125rem;color:var(--muted)}
+.tabs{display:inline-flex;max-width:100%;overflow-x:auto;scrollbar-width:none;padding:.25rem;border:1px solid var(--rule);border-radius:999px;background:var(--paper)}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;white-space:nowrap;padding:.4rem 1rem;border-radius:999px;font-size:.8125rem;color:var(--muted)}
 .tabs a[aria-current="page"]{background:var(--olive);color:var(--ivory)}
 
 .cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:1.25rem;align-items:start}
@@ -173,7 +174,7 @@ details.card[open] summary::after{content:" −"}
 .badge--ok{background:rgba(98,106,67,.16);color:var(--olive-deep)}
 .badge--danger{background:rgba(155,59,46,.1);color:var(--danger)}
 
-.kanban{display:grid;grid-template-columns:repeat(6,minmax(20rem,1fr));gap:1.1rem;overflow-x:auto;padding-bottom:1rem;align-items:start;scroll-snap-type:x proximity}
+.kanban{display:grid;grid-template-columns:repeat(6,minmax(min(20rem,82vw),1fr));gap:1.1rem;overflow-x:auto;padding-bottom:1rem;align-items:start;scroll-snap-type:x proximity}
 .kanban__col{display:flex;flex-direction:column;min-width:0;min-height:calc(100vh - 20rem);min-height:calc(100svh - 20rem);padding:1.25rem 1rem 1rem;border-radius:var(--radius);background:rgba(98,106,67,.055);border:1px solid transparent;transition:background .25s,border-color .25s;scroll-snap-align:start}
 .kanban__col--ok{background:rgba(98,106,67,.1)}
 .kanban__col--off{background:rgba(60,65,41,.035)}
@@ -216,7 +217,7 @@ details.card[open] summary::after{content:" −"}
 .totals div p:first-child{font-size:.6875rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .totals div p:last-child{font:400 1.6rem/1.2 var(--serif);color:var(--olive)}
 .list{display:flex;flex-direction:column}
-.list__item{display:flex;justify-content:space-between;gap:1rem;padding:.8rem 0;border-bottom:1px solid var(--rule);font-size:.875rem}
+.list__item{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1rem;padding:.8rem 0;border-bottom:1px solid var(--rule);font-size:.875rem}
 .list__item:last-child{border-bottom:0}
 .chips{display:flex;flex-wrap:wrap;gap:.5rem}
 .chip{display:inline-flex;align-items:center;gap:.45rem;padding:.3rem .5rem .3rem .8rem;border:1px solid var(--rule);border-radius:999px;font-size:.8125rem;background:var(--paper)}
@@ -240,7 +241,7 @@ details.card[open] summary::after{content:" −"}
 }
 
 /* Equipa */
-.row-actions{display:inline-flex;gap:.4rem;justify-content:flex-end}
+.row-actions{display:inline-flex;flex-wrap:wrap;gap:.4rem;justify-content:flex-end}
 .row-actions form{display:inline}
 .card--danger{border-color:rgba(155,59,46,.25)}
 .card--danger h2{color:var(--danger)}
@@ -344,4 +345,46 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
   .cal__day{min-width:2.2rem;height:2.2rem;font-size:.9375rem;margin-right:.5rem}
   .cal__ev{flex:1 1 calc(100% - 3rem);margin-left:0}
   .cal__ev+.cal__ev{margin-left:2.7rem}
+}
+
+/* ── Telemóvel: tabelas em cartões, espaçamentos compactos ───────────── */
+@media (max-width:47.5em){
+  .main{padding:1.5rem 1rem 3rem}
+  .page-head{gap:1rem;margin-bottom:1.5rem}
+  .page-head__actions{width:100%}
+  .card{padding:1.1rem 1.1rem}
+  .totals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 1.25rem}
+  .totals div p:last-child{font-size:1.35rem}
+  .stat__value{font-size:1.8rem}
+  .toolbar{align-items:stretch}
+  .toolbar > *{max-width:100%}
+  .toolbar select{flex:1 1 auto}
+  .timer__time{font-size:2.1rem}
+  .section-title{margin-top:2rem}
+  .note--system{padding-left:0}
+
+}
+
+/* Tabelas: viram cartões quando o espaço disponível (não o ecrã) é estreito — p. ex. telemóvel ou tablet com menu lateral */
+.table-wrap{container-type:inline-size;overflow-x:auto}
+.table th{white-space:nowrap}
+.table td[data-primary]{min-width:11rem}
+@container (max-width:44rem){
+  .table,.table tbody,.table tfoot,.table tr,.table td{display:block;width:100%}
+  .table thead{display:none}
+  .table tbody tr,.table tfoot tr{position:relative;padding:.9rem 0;border-bottom:1px solid var(--rule)}
+  .table tbody tr:first-child{padding-top:0}
+  .table tbody tr:last-child{border-bottom:0}
+  .table tfoot tr{border-top:1px solid var(--olive);border-bottom:0}
+  .table td{display:flow-root;max-width:none!important;padding:.3rem 0;border:0;text-align:right;overflow-wrap:anywhere}
+  .table td::before{content:attr(data-label);float:left;margin-right:1rem;padding-top:.15rem;font-size:.625rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-align:left}
+  .table td[data-label=""]::before,.table td[data-primary]::before{content:none}
+  .table td[data-primary]{padding:0 2.5rem .45rem 0;text-align:left;font-size:.9375rem}
+  .table td:empty{display:none}
+  .table td.num{white-space:normal}
+  /* Botão redondo da 1.ª coluna (ex.: concluir tarefa) fica no canto do cartão */
+  .table tr > td:first-child:not([data-primary]):has(.icon-btn){position:absolute;top:.9rem;right:0;width:auto;padding:0}
+  .table tbody tr:first-child > td:first-child:not([data-primary]):has(.icon-btn){top:0}
+  .table .row-actions{display:flex;justify-content:flex-end}
+  .table .form-msg{text-align:left}
 }
