@@ -13,6 +13,7 @@ export async function signOut() {
 
 // Guarda as colunas escondidas de uma tabela na conta do utilizador
 const TABLES: Record<string, string[]> = {
+  casos: ['ref', 'cliente', 'responsavel', 'tarefas', 'estado'],
   clientes: ['numero', 'telemovel', 'email', 'responsavel', 'casos', 'horas', 'cobrado', 'por_faturar', 'total', 'custo', 'rgpd'],
 }
 

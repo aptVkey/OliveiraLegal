@@ -395,7 +395,9 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 .table th{white-space:nowrap}
 .table td[data-primary]{min-width:11rem}
 .th-sort{display:inline-flex;align-items:center;gap:.3rem;color:inherit;text-decoration:none}
-.th-sort:hover{color:var(--olive)}
+.th-sort:hover,.th-sort.is-active{color:var(--olive)}
+.th-sort__arrow{font-size:.75rem;letter-spacing:0;opacity:.35;transition:opacity .2s}
+.th-sort:hover .th-sort__arrow,.th-sort.is-active .th-sort__arrow{opacity:1}
 .cell-clip{display:inline-block;max-width:12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
 .table--dense th{padding:.75rem .6rem;letter-spacing:.1em}
 .table--dense td{padding:.9rem .6rem}

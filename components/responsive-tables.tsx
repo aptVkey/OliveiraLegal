@@ -11,7 +11,8 @@ function label(root: ParentNode) {
     table.querySelectorAll('thead tr:first-child th').forEach(th => {
       const span = (th as HTMLTableCellElement).colSpan || 1
       if (th.hasAttribute('data-primary') && primaryCol < 0) primaryCol = heads.length
-      for (let i = 0; i < span; i++) heads.push(th.textContent?.trim() ?? '')
+      const text = (th as HTMLElement).dataset.label ?? th.textContent?.trim() ?? ''
+      for (let i = 0; i < span; i++) heads.push(text)
     })
     table.querySelectorAll<HTMLTableRowElement>('tbody tr, tfoot tr').forEach(tr => {
       let col = 0, primary = false
