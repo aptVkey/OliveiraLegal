@@ -45,7 +45,29 @@ export async function updateCase(_: FormState, fd: FormData): Promise<FormState>
   if (error) return { error: dbError(error) }
   revalidatePath('/backoffice/casos')
   revalidatePath(`/backoffice/casos/${id}`)
+  if (str(fd, 'back') === 'lista') redirect(`/backoffice/casos?editado=${encodeURIComponent(f.title)}`)
   return { ok: true, message: 'Caso atualizado.' }
+}
+
+// Só o sócio apaga. As tarefas e a equipa do caso vão junto; com tempo registado não se apaga (fecha-se).
+export async function deleteCase(_: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireMember()
+  if (me.role !== 'socio') return { error: 'Só um sócio pode apagar casos.' }
+  const id = str(fd, 'id')
+  if (!id) return { error: 'Caso em falta.' }
+  const db = await createClient()
+  const [{ data: k }, { count: entries }] = await Promise.all([
+    db.from('cases').select('reference, title').eq('id', id).maybeSingle(),
+    db.from('time_entries').select('id', { count: 'exact', head: true }).eq('case_id', id),
+  ])
+  if (!k) return { error: 'Caso não encontrado.' }
+  const blocked = (n?: number | null) =>
+    `Não é possível apagar: o caso tem ${n ? `${n} ${n === 1 ? 'registo' : 'registos'} de tempo` : 'tempo registado'}. Feche-o em vez disso.`
+  if (entries) return { error: blocked(entries) }
+  const { error } = await db.from('cases').delete().eq('id', id)
+  if (error) return { error: error.code === '23503' ? blocked() : dbError(error) }
+  revalidatePath('/backoffice', 'layout')
+  redirect(`/backoffice/casos?apagado=${encodeURIComponent(`${k.reference} · ${k.title}`)}`)
 }
 
 export async function addCaseMember(_: FormState, fd: FormData): Promise<FormState> {

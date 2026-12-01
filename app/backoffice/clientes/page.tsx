@@ -13,6 +13,7 @@ import { deleteClientRecord } from './actions'
 import { ColumnPicker } from '@/components/column-picker'
 import { MemberAvatar } from '@/components/avatars'
 import { getHiddenColumns } from '@/lib/queries'
+import { EditIcon, TrashIcon } from '@/components/row-icons'
 import { SortTh } from '@/components/sort-th'
 
 export const metadata: Metadata = { title: 'Clientes' }
@@ -35,12 +36,6 @@ const COLUMNS = [
   { key: 'custo', label: 'Custo', manager: true },
   { key: 'rgpd', label: 'RGPD' },
 ]
-
-const PENCIL = 'M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4'
-const TRASH = 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6'
-const Icon = ({ d }: { d: string }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14"><path d={d} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-)
 
 const SORTS = ['numero', 'cliente', 'telemovel', 'email', 'responsavel', 'casos', 'horas', 'cobrado', 'por_faturar', 'total', 'custo', 'rgpd'] as const
 type Sort = typeof SORTS[number]
@@ -198,11 +193,11 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                     {admin && (
                       <td className="num cell-actions">
                         <div className="row-actions">
-                          <Link className="icon-btn" href={`/backoffice/clientes/${c.id}/editar`} title={`Editar ${c.name}`} aria-label={`Editar ${c.name}`}><Icon d={PENCIL} /></Link>
+                          <Link className="icon-btn" href={`/backoffice/clientes/${c.id}/editar`} title={`Editar ${c.name}`} aria-label={`Editar ${c.name}`}><EditIcon /></Link>
                           <ActionForm action={deleteClientRecord}>
                             <input type="hidden" name="id" value={c.id} />
                             <SubmitButton className="icon-btn icon-btn--danger" pendingText="…"
-                              confirm={`Apagar definitivamente o cliente "${c.name}"? Esta ação não pode ser desfeita.`}><Icon d={TRASH} /><span className="sr-only">Apagar {c.name}</span></SubmitButton>
+                              confirm={`Apagar definitivamente o cliente "${c.name}"? Esta ação não pode ser desfeita.`}><TrashIcon /><span className="sr-only">Apagar {c.name}</span></SubmitButton>
                           </ActionForm>
                         </div>
                       </td>

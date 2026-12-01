@@ -10,6 +10,10 @@ import { Badge, Empty, PageHead } from '@/components/ui'
 import { MemberAvatar } from '@/components/avatars'
 import { ColumnPicker } from '@/components/column-picker'
 import { SortTh } from '@/components/sort-th'
+import { ActionForm } from '@/components/action-form'
+import { SubmitButton } from '@/components/submit-button'
+import { EditIcon, TrashIcon } from '@/components/row-icons'
+import { deleteCase } from './actions'
 
 export const metadata: Metadata = { title: 'Casos' }
 
@@ -30,10 +34,11 @@ type Row = {
 }
 
 export default async function Casos({ searchParams }: {
-  searchParams: Promise<{ q?: string; estado?: string; dir?: string }>
+  searchParams: Promise<{ q?: string; estado?: string; dir?: string; apagado?: string; editado?: string }>
 }) {
   const me = await requireMember()
-  const { q = '', estado = 'ativos', dir: dirParam } = await searchParams
+  const { q = '', estado = 'ativos', dir: dirParam, apagado, editado } = await searchParams
+  const admin = me.role === 'socio'
   const dir = dirParam === 'desc' ? 'desc' : 'asc' // só a Ref. ordena: crescente ou decrescente
   const db = await createClient()
 
@@ -93,6 +98,8 @@ export default async function Casos({ searchParams }: {
     <>
       <PageHead eyebrow="Escritório" title="Casos" desc={`${cases.length} ${label(FILTERS, estado).toLowerCase()}`}
         actions={canCreate ? <Link className="btn btn--sm" href="/backoffice/casos/novo">Novo caso</Link> : undefined} />
+      {apagado && <p className="alert alert--info" role="status" style={{ marginBottom: '1.25rem' }}>Caso <strong>{apagado}</strong> apagado.</p>}
+      {editado && <p className="alert alert--info" role="status" style={{ marginBottom: '1.25rem' }}>Caso <strong>{editado}</strong> guardado.</p>}
       <div className="toolbar">
         <LiveSearch placeholder="Ref., assunto, cliente, responsável ou parte contrária" />
         <nav className="tabs" aria-label="Estado">
@@ -116,6 +123,7 @@ export default async function Casos({ searchParams }: {
               {show('responsavel') && <th>Responsável</th>}
               {show('tarefas') && <th className="num" title="Por terminar / total">Tarefas</th>}
               {show('estado') && <th>Estado</th>}
+              {admin && <th className="num"><span className="sr-only">Ações</span></th>}
             </tr></thead>
             <tbody>
               {cases.map(k => {
@@ -129,6 +137,18 @@ export default async function Casos({ searchParams }: {
                     {show('responsavel') && <td className="small"><MemberAvatar name={k.responsible?.full_name} /></td>}
                     {show('tarefas') && <td className="num cases-count"><b>{t?.open ?? 0}</b><span className="muted small"> / {t?.total ?? 0}</span></td>}
                     {show('estado') && <td><Badge tone={k.status === 'fechado' ? 'off' : k.status === 'suspenso' ? 'warn' : undefined}>{label(CASE_STATUS, k.status)}</Badge></td>}
+                    {admin && (
+                      <td className="num cell-actions">
+                        <div className="row-actions">
+                          <Link className="icon-btn" href={`/backoffice/casos/${k.id}/editar`} title={`Editar ${k.reference}`} aria-label={`Editar o caso ${k.reference}`}><EditIcon /></Link>
+                          <ActionForm action={deleteCase}>
+                            <input type="hidden" name="id" value={k.id} />
+                            <SubmitButton className="icon-btn icon-btn--danger" pendingText="…"
+                              confirm={`Apagar definitivamente o caso ${k.reference} "${k.title}" e as suas tarefas? Esta ação não pode ser desfeita.`}><TrashIcon /><span className="sr-only">Apagar o caso {k.reference}</span></SubmitButton>
+                          </ActionForm>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 )
               })}
