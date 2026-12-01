@@ -43,10 +43,10 @@ export default async function Definicoes() {
             <h2>Registo de tempo</h2>
             <ActionForm action={saveIncrement} className="inline-form">
               <div className="field"><label htmlFor="time_increment">Arredondamento (minutos)</label>
-                <input id="time_increment" name="time_increment" inputMode="numeric" defaultValue={settings?.time_increment ?? 6} disabled={!isSocio} /></div>
+                <input id="time_increment" name="time_increment" inputMode="numeric" defaultValue={settings?.time_increment ?? 1} disabled={!isSocio} /></div>
               {isSocio && <SubmitButton className="btn btn--sm">Guardar</SubmitButton>}
             </ActionForm>
-            <p className="small muted" style={{ marginTop: '.75rem' }}>Cada registo é arredondado para cima a este intervalo (6 min = 0,1 h).</p>
+            <p className="small muted" style={{ marginTop: '.75rem' }}>Cada registo é arredondado para cima a este intervalo: 1 = ao minuto (62 min 20 s → 63 min); 6 = décimas de hora.</p>
           </div>
           <div className="card">
             <h2>Áreas de prática</h2>
