@@ -10,9 +10,11 @@ import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { Elapsed } from '@/components/elapsed'
 import { Badge, Empty, PageHead } from '@/components/ui'
-import { addManualEntry, deleteEntry, startTimer, stopTimer } from './actions'
+import { addManualEntry, deleteEntry, finishTimer, pauseTimer, resumeTimer, startTimer } from './actions'
 
 export const metadata: Metadata = { title: 'Tempo' }
+
+const hm = (iso: string) => new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' }).format(new Date(iso))
 
 const PERIODS = { semana: 'Esta semana', mes: 'Este mês', anterior: 'Mês anterior' } as const
 
@@ -27,9 +29,9 @@ function periodRange(p: string): [string, string | null] {
   return [new Date(today.getTime() - dow * 86400000).toISOString(), null]
 }
 
-export default async function Tempo({ searchParams }: { searchParams: Promise<{ periodo?: string; membro?: string; caso?: string; tarefa?: string }> }) {
+export default async function Tempo({ searchParams }: { searchParams: Promise<{ periodo?: string; membro?: string; caso?: string; tarefa?: string; registado?: string }> }) {
   const me = await requireMember()
-  const { periodo = 'semana', membro, caso, tarefa } = await searchParams
+  const { periodo = 'semana', membro, caso, tarefa, registado } = await searchParams
   const manager = CAN.billing(me.role)
   const who = manager && membro ? membro : manager && membro === undefined ? me.id : me.id
   const db = await createClient()
@@ -41,10 +43,13 @@ export default async function Tempo({ searchParams }: { searchParams: Promise<{ 
   if (to) q = q.lt('started_at', to)
   if (!(manager && membro === 'todos')) q = q.eq('member_id', who)
 
-  const [{ data: running }, { data: entries }, cases, members, { data: myTasks }] = await Promise.all([
-    db.from('time_entries').select('id, started_at, description, billable, task:tasks(title), case:cases(id, reference, title)').eq('member_id', me.id).is('ended_at', null).maybeSingle(),
+  const [{ data: running }, { data: entries }, cases, members, { data: myTasks }, { data: saved }] = await Promise.all([
+    db.from('time_entries').select('id, started_at, paused_at, paused_seconds, description, task_id, billable, task:tasks(title), case:cases(id, reference, title)').eq('member_id', me.id).is('ended_at', null).maybeSingle(),
     q, getOpenCasesLite(), manager ? getMembers() : Promise.resolve([]),
     db.from('tasks').select('id, title, case:cases(reference)').eq('assignee_id', me.id).neq('status', 'concluida').order('due_date', { nullsFirst: false }).limit(100),
+    registado
+      ? db.from('time_entries').select('minutes, billable, amount, paused_seconds, task:tasks(title, status), case:cases(reference)').eq('id', registado).maybeSingle()
+      : Promise.resolve({ data: null }),
   ])
   const taskOptions = (myTasks ?? []).map(t => (
     <option key={t.id} value={t.id}>{(t.case as any)?.reference ? `${(t.case as any).reference} · ` : ''}{t.title}</option>
@@ -57,18 +62,38 @@ export default async function Tempo({ searchParams }: { searchParams: Promise<{ 
     <>
       <PageHead eyebrow="Escritório" title="Tempo" desc="Cronómetro e registo de horas faturáveis e não faturáveis." />
 
+      {saved && (
+        <p className="alert alert--info" role="status" style={{ marginBottom: '1.25rem' }}>
+          Tempo registado: <strong>{fmtMinutes(saved.minutes)}</strong>
+          {saved.billable ? <> · {eur(saved.amount)}</> : ' · não faturável'}
+          {(saved.case as any)?.reference ? <> · {(saved.case as any).reference}</> : null}
+          {(saved.task as any)?.title ? <> · {(saved.task as any).title}{(saved.task as any).status === 'concluida' ? ' (tarefa concluída)' : ''}</> : null}
+          {saved.paused_seconds > 0 ? <> · {fmtMinutes(Math.round(saved.paused_seconds / 60))} em pausa não contados</> : null}
+        </p>
+      )}
+
       {running ? (
-        <div className="timer" style={{ marginBottom: '1.25rem' }}>
+        <div className={`timer${running.paused_at ? ' is-paused' : ''}`} style={{ marginBottom: '1.25rem' }}>
           <div>
-            <p className="timer__meta"><span className="dot-live" />A contar desde {new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' }).format(new Date(running.started_at))}</p>
-            <p className="timer__time"><Elapsed since={running.started_at} /></p>
+            <p className="timer__meta"><span className="dot-live" />{running.paused_at
+              ? <>Em pausa desde {hm(running.paused_at)}</>
+              : <>A contar desde {hm(running.started_at)}</>}</p>
+            <p className="timer__time"><Elapsed since={running.started_at} pausedSeconds={running.paused_seconds} pausedAt={running.paused_at} /></p>
             <p className="timer__meta">
               {(running.task as any)?.title ? `Tarefa: ${(running.task as any).title} · ` : ''}
               {(running.case as any) ? `${(running.case as any).reference} · ${(running.case as any).title}` : 'Tempo interno'}
               {running.description ? ` — ${running.description}` : ''} · {running.billable ? 'Faturável' : 'Não faturável'}
             </p>
           </div>
-          <form action={stopTimer}><SubmitButton className="btn" pendingText="A parar…">Parar e guardar</SubmitButton></form>
+          <div className="timer__actions">
+            {running.paused_at
+              ? <form action={resumeTimer}><SubmitButton className="btn btn--ghost" pendingText="A retomar…">Continuar</SubmitButton></form>
+              : <form action={pauseTimer}><SubmitButton className="btn btn--ghost" pendingText="A pausar…">Pausar</SubmitButton></form>}
+            <form action={finishTimer} className="timer__finish">
+              {running.task_id && <label className="check"><input type="checkbox" name="complete_task" /> Marcar a tarefa como concluída</label>}
+              <SubmitButton className="btn" pendingText="A guardar…">Concluir e guardar</SubmitButton>
+            </form>
+          </div>
         </div>
       ) : (
         <div className="card" style={{ marginBottom: '1.25rem' }}>

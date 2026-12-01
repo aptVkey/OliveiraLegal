@@ -7,9 +7,9 @@ import type { Role } from '@/lib/roles'
 import { Elapsed } from '@/components/elapsed'
 import { SECTIONS } from './sections'
 import { signOut } from './actions'
-import { stopTimer } from './tempo/actions'
+import { finishTimer, pauseTimer, resumeTimer } from './tempo/actions'
 
-type Running = { started_at: string; label: string } | null
+type Running = { started_at: string; paused_at: string | null; paused_seconds: number; label: string } | null
 
 export function Sidebar({ name, role, roleLabel, running, children }: {
   name: string; role: Role; roleLabel: string; running: Running; children: React.ReactNode
@@ -47,9 +47,17 @@ export function Sidebar({ name, role, roleLabel, running, children }: {
         </nav>
         <div className="side__foot">
           {running && (
-            <div className="side__timer">
-              <Link href="/backoffice/tempo"><b><span className="dot-live" /><Elapsed since={running.started_at} /></b><span>{running.label}</span></Link>
-              <form action={stopTimer}><button type="submit">Parar</button></form>
+            <div className={`side__timer${running.paused_at ? ' is-paused' : ''}`}>
+              <Link href="/backoffice/tempo">
+                <b><span className="dot-live" /><Elapsed since={running.started_at} pausedSeconds={running.paused_seconds} pausedAt={running.paused_at} />{running.paused_at && <em>Em pausa</em>}</b>
+                <span>{running.label}</span>
+              </Link>
+              <div className="side__timer-actions">
+                {running.paused_at
+                  ? <form action={resumeTimer}><button type="submit">Continuar</button></form>
+                  : <form action={pauseTimer}><button type="submit">Pausar</button></form>}
+                <form action={finishTimer}><button type="submit" className="is-primary">Concluir</button></form>
+              </div>
             </div>
           )}
           <div className="side__user"><strong>{name}</strong><span>{roleLabel}</span></div>

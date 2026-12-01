@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { bool, dbError, str, type FormState } from '@/lib/forms'
@@ -30,7 +31,7 @@ export async function startTimer(_: FormState, fd: FormData): Promise<FormState>
   if (billable && !case_id && !task_id) return { error: 'Para horas faturáveis, escolha um caso ou uma tarefa.' }
   const db = await createClient()
   const { error } = await db.from('time_entries').insert({ case_id, task_id, billable, description: str(fd, 'description') })
-  if (error) return { error: error.code === '23505' ? 'Já tem um cronómetro a correr.' : dbError(error) }
+  if (error) return { error: error.code === '23505' ? 'Já tem um cronómetro ativo. Conclua-o primeiro.' : dbError(error) }
   if (task_id) await db.from('tasks').update({ status: 'em_curso' }).eq('id', task_id).eq('status', 'por_fazer')
   refresh()
   return { ok: true }
@@ -45,19 +46,40 @@ export async function startTaskTimer(_: FormState, fd: FormData): Promise<FormSt
   const { data: task } = await db.from('tasks').select('id, title, case_id, status').eq('id', task_id).maybeSingle()
   if (!task) return { error: 'Tarefa não encontrada.' }
   const { error } = await db.from('time_entries').insert({ task_id, billable: !!task.case_id, description: task.title })
-  if (error) return { error: error.code === '23505' ? 'Já tem um cronómetro a correr. Pare-o primeiro.' : dbError(error) }
+  if (error) return { error: error.code === '23505' ? 'Já tem um cronómetro ativo. Conclua-o primeiro.' : dbError(error) }
   if (task.status === 'por_fazer') await db.from('tasks').update({ status: 'em_curso' }).eq('id', task_id)
   refresh()
   return { ok: true }
 }
 
-export async function stopTimer() {
-  const me = await requireMember()
+export async function pauseTimer() {
+  await requireMember()
   const db = await createClient()
-  const { error } = await db.from('time_entries').update({ ended_at: new Date().toISOString() })
-    .eq('member_id', me.id).is('ended_at', null)
+  const { error } = await db.rpc('timer_pause')
   if (error) throw new Error(dbError(error))
   refresh()
+}
+
+export async function resumeTimer() {
+  await requireMember()
+  const db = await createClient()
+  const { error } = await db.rpc('timer_resume')
+  if (error) throw new Error(dbError(error))
+  refresh()
+}
+
+// Concluir: guarda o registo (as pausas não contam) e mostra o tempo calculado na página Tempo
+export async function finishTimer(fd: FormData) {
+  await requireMember()
+  const db = await createClient()
+  const { data: id, error } = await db.rpc('timer_stop')
+  if (error) throw new Error(dbError(error))
+  if (id && bool(fd, 'complete_task')) {
+    const { data: entry } = await db.from('time_entries').select('task_id').eq('id', id).maybeSingle()
+    if (entry?.task_id) await db.from('tasks').update({ status: 'concluida' }).eq('id', entry.task_id)
+  }
+  refresh()
+  redirect(id ? `/backoffice/tempo?registado=${id}` : '/backoffice/tempo')
 }
 
 export async function addManualEntry(_: FormState, fd: FormData): Promise<FormState> {
