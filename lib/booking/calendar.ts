@@ -8,7 +8,8 @@ export type CalEvent = {
   location?: string | null
   organizerEmail?: string | null
   attendee?: { name: string; email: string } | null
-  method: 'REQUEST' | 'PUBLISH'
+  method: 'REQUEST' | 'PUBLISH' | 'CANCEL'
+  sequence?: number
 }
 
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
@@ -45,8 +46,8 @@ export function buildIcs(e: CalEvent): string {
     ...(e.location ? [`LOCATION:${esc(e.location)}`] : []),
     ...(e.organizerEmail ? [`ORGANIZER;CN=Margarida A. Oliveira:mailto:${e.organizerEmail}`] : []),
     ...(e.attendee ? [`ATTENDEE;CN="${clean(e.attendee.name)}";ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:${e.attendee.email}`] : []),
-    'STATUS:CONFIRMED',
-    'SEQUENCE:0',
+    `STATUS:${e.method === 'CANCEL' ? 'CANCELLED' : 'CONFIRMED'}`,
+    `SEQUENCE:${e.sequence ?? 0}`,
     'TRANSP:OPAQUE',
     'BEGIN:VALARM',
     'ACTION:DISPLAY',

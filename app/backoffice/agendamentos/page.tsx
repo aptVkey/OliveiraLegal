@@ -8,7 +8,7 @@ import { isEmailConfigured } from '@/lib/booking/email'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { Badge, Empty, PageHead } from '@/components/ui'
-import { cancelBooking, resendBookingEmails } from './actions'
+import { cancelBooking, resendBookingEmails, resendCancellationEmail } from './actions'
 import { BOOKING_STATUS } from './labels'
 import { BookingCalendar } from './calendar'
 
@@ -26,20 +26,20 @@ type View = keyof typeof VIEWS
 type Row = {
   id: string; reference: string; name: string; email: string; phone: string | null; mode: 'presencial' | 'online' | null
   topic: string | null; starts_at: string | null; status: string; amount_cents: number | null; currency: string | null
-  paid_at: string | null; emails_sent_at: string | null; created_at: string; lead_id: string | null
+  paid_at: string | null; refunded_at: string | null; emails_sent_at: string | null; created_at: string; lead_id: string | null
   area: { name: string } | null
 }
 
-export default async function Agendamentos({ searchParams }: { searchParams: Promise<{ ver?: string; mes?: string }> }) {
+export default async function Agendamentos({ searchParams }: { searchParams: Promise<{ ver?: string; mes?: string; cancelada?: string; reembolso?: string; email?: string; valor?: string }> }) {
   const me = await requireMember()
-  const { ver, mes } = await searchParams
+  const { ver, mes, cancelada, reembolso, email, valor } = await searchParams
   const view: View = ver && ver in VIEWS ? (ver as View) : 'proximas'
   const db = await createClient()
   const now = new Date().toISOString()
   const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()
 
   let q = db.from('bookings')
-    .select('id, reference, name, email, phone, mode, topic, starts_at, status, amount_cents, currency, paid_at, emails_sent_at, created_at, lead_id, area:practice_areas(name)')
+    .select('id, reference, name, email, phone, mode, topic, starts_at, status, amount_cents, currency, paid_at, refunded_at, emails_sent_at, created_at, lead_id, area:practice_areas(name)')
     .in('status', [...VIEWS[view].status]).limit(200)
   if (view === 'proximas') q = q.gte('starts_at', now).order('starts_at')
   else if (view === 'passadas') q = q.lt('starts_at', now).order('starts_at', { ascending: false })
@@ -64,6 +64,14 @@ export default async function Agendamentos({ searchParams }: { searchParams: Pro
         desc={live ? 'A marcação online está ativa no site.' : 'A marcação online não está visível no site.'}
         actions={<Link className="btn btn--sm btn--ghost" href="/backoffice/agendamentos/definicoes">{me.role === 'socio' ? 'Configurar agenda' : 'Ver definições'}</Link>}
       />
+
+      {cancelada && (
+        <p className={`alert ${email === '0' || reembolso === 'manual' ? 'alert--error' : 'alert--info'}`} role="status" style={{ marginBottom: '1.25rem' }}>
+          {`Consulta ${cancelada.slice(0, 20)} cancelada. `}
+          {reembolso === '1' ? `Reembolso${valor ? ` de ${valor.slice(0, 20)}` : ''} emitido ao cliente. ` : reembolso === 'manual' ? 'Sem referência do pagamento: reembolse manualmente no painel do Stripe. ' : ''}
+          {email === '1' ? 'O cliente foi avisado por e-mail.' : 'Não foi possível avisar o cliente por e-mail — use "Reenviar e-mail" na linha correspondente.'}
+        </p>
+      )}
 
       {!live && (
         <p className="alert alert--info" style={{ marginBottom: '1.25rem' }}>
@@ -126,6 +134,9 @@ export default async function Agendamentos({ searchParams }: { searchParams: Pro
                     <td className="num">{b.amount_cents != null ? money(b.amount_cents, b.currency ?? 'eur') : '—'}</td>
                     <td>
                       <Badge tone={st.tone}>{st.label}</Badge>
+                      {b.status === 'cancelado' && b.paid_at && (
+                        <div className="small muted">{b.refunded_at ? 'Reembolsada' : 'Reembolso por fazer'}</div>
+                      )}
                       {paid && !b.emails_sent_at && <div className="small" style={{ color: 'var(--danger)', marginTop: '.3rem' }}>E-mails por enviar</div>}
                       {b.status === 'pendente' && b.starts_at && <div className="small muted">{shortDateTime(b.starts_at)}</div>}
                     </td>
@@ -138,11 +149,17 @@ export default async function Agendamentos({ searchParams }: { searchParams: Pro
                           </ActionForm>
                         )}
                         {paid && b.starts_at && b.starts_at > now && (
-                          <form action={cancelBooking}>
+                          <ActionForm action={cancelBooking} className="inline-form">
                             <input type="hidden" name="id" value={b.id} />
-                            <SubmitButton className="btn btn--sm btn--danger" pendingText="A cancelar…"
-                              confirm="Cancelar esta consulta? O horário fica livre no site. O reembolso, se houver, faz-se no painel do Stripe.">Cancelar</SubmitButton>
-                          </form>
+                            <SubmitButton className="btn btn--sm btn--danger" pendingText="A reembolsar…"
+                              confirm={`Cancelar esta consulta? O valor pago${b.amount_cents != null ? ` (${money(b.amount_cents, b.currency ?? 'eur')})` : ''} é reembolsado automaticamente ao cliente, que recebe um e-mail a avisar. O horário fica livre no site.`}>Cancelar</SubmitButton>
+                          </ActionForm>
+                        )}
+                        {b.status === 'cancelado' && b.paid_at && (
+                          <ActionForm action={resendCancellationEmail} className="inline-form">
+                            <input type="hidden" name="id" value={b.id} />
+                            <SubmitButton className="btn btn--sm btn--ghost" pendingText="A enviar…">Reenviar e-mail</SubmitButton>
+                          </ActionForm>
                         )}
                       </div>
                     </td>
@@ -154,7 +171,7 @@ export default async function Agendamentos({ searchParams }: { searchParams: Pro
         </div>
       )}
       <p className="small muted" style={{ marginTop: '1rem' }}>
-        Cancelar uma consulta não devolve o pagamento automaticamente — faça o reembolso no painel do Stripe.
+        Ao cancelar uma consulta paga, o valor é reembolsado automaticamente ao cliente (Stripe) e este recebe um e-mail a avisar.
       </p>
     </>
   )

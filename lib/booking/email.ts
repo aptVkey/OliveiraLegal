@@ -181,6 +181,81 @@ export async function sendBookingEmails(c: EmailContext): Promise<{ client: bool
   return { client, office: officeOk }
 }
 
+// ── Cancelamento pelo escritório (com reembolso) ─────────────────────────
+export type CancelContext = {
+  id: string; reference: string; name: string; email: string; mode: 'presencial' | 'online'; area: string | null
+  startsAt: string; endsAt: string; amountCents: number; currency: string
+  refunded: boolean; paid: boolean; notifyEmail: string | null
+}
+
+export async function sendCancellationEmails(c: CancelContext): Promise<{ client: boolean; office: boolean }> {
+  if (!isEmailConfigured) return { client: false, office: false }
+  const start = new Date(c.startsAt), end = new Date(c.endsAt)
+  const when = `${cap(longDate(start))}, ${hour(start)}–${hour(end)}`
+  const office = c.notifyEmail || fromEmail()
+  const first = c.name.trim().split(/\s+/)[0]
+  const amount = money(c.amountCents, c.currency)
+  const refunded = c.paid && c.refunded
+
+  // Remove a consulta do calendário do cliente (mesmo UID do convite original)
+  const cancelEvent: CalEvent = {
+    uid: `${c.id}@oliveiralegal`, start, end, method: 'CANCEL', sequence: 1,
+    title: `Consulta jurídica · Margarida A. Oliveira (${MODE_LABEL[c.mode]})`,
+    description: `Consulta cancelada. Referência: ${c.reference}`,
+    organizerEmail: office, attendee: { name: c.name, email: c.email },
+  }
+
+  const refundText = refunded
+    ? `O valor pago (<strong>${h(amount)}</strong>) foi <strong>reembolsado na íntegra</strong> para o meio de pagamento que utilizou na marcação. Consoante o banco, o montante pode demorar entre 5 e 10 dias úteis a aparecer na sua conta.`
+    : ''
+  const summary = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 24px;border-top:1px solid ${C.rule}">
+    ${row('Consulta', h(when))}
+    ${row('Formato', h(MODE_LABEL[c.mode]))}
+    ${c.area ? row('Área', h(c.area)) : ''}
+    ${refunded ? row('Reembolsado', h(amount)) : ''}
+    ${row('Referência', `<span style="font-family:'SFMono-Regular',Menlo,Consolas,monospace;font-size:14px">${h(c.reference)}</span>`)}
+  </table>`
+
+  const clientHtml = shell({
+    title: 'Consulta cancelada',
+    preheader: refunded ? `O valor de ${amount} foi reembolsado.` : 'A sua consulta foi cancelada.',
+    body: `<p style="margin:0 0 16px">Olá ${h(first)},</p>
+      <p style="margin:0 0 12px">Informamos que a sua consulta, marcada para <strong>${h(when)}</strong>, foi cancelada pelo escritório. Pedimos desculpa pelo incómodo.</p>
+      ${refunded ? `<p style="margin:0 0 6px">${refundText}</p>` : ''}
+      ${summary}
+      <p style="margin:0 0 14px">Se quiser, pode marcar uma nova data diretamente no nosso site.</p>
+      <p style="margin:0">${button(`${SITE}/#agendar`, 'Marcar nova consulta')}</p>`,
+    footer: `Tem alguma questão? Basta responder a este e-mail${c.notifyEmail ? ` ou escrever para <a href="mailto:${h(c.notifyEmail)}" style="color:${C.olive}">${h(c.notifyEmail)}</a>` : ''}.<br>
+      O convite para o calendário segue em anexo e remove a consulta da sua agenda.`,
+  })
+  const clientText = `Olá ${first},\n\nInformamos que a sua consulta, marcada para ${when} (${MODE_LABEL[c.mode]}), foi cancelada pelo escritório. Pedimos desculpa pelo incómodo.\n\n${refunded ? `O valor pago (${amount}) foi reembolsado na íntegra para o meio de pagamento utilizado na marcação. Consoante o banco, pode demorar entre 5 e 10 dias úteis a aparecer na sua conta.\n\n` : ''}Referência: ${c.reference}\n\nPode marcar uma nova data em ${SITE}/#agendar\n\nMargarida A. Oliveira · Advogada · Albufeira`
+
+  const officeHtml = shell({
+    title: 'Consulta cancelada',
+    preheader: `${c.name} · ${cap(longDate(start))}, ${hour(start)}`,
+    body: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border-top:1px solid ${C.rule}">
+       ${row('Cliente', h(c.name))}
+       ${row('E-mail', `<a href="mailto:${h(c.email)}" style="color:${C.olive}">${h(c.email)}</a>`)}
+       ${row('Consulta', h(when))}
+       ${c.area ? row('Área', h(c.area)) : ''}
+       ${row('Reembolso', refunded ? `${h(amount)} devolvidos ao cliente` : c.paid ? 'Por fazer (reembolse no painel do Stripe)' : 'Não aplicável (não estava paga)')}
+       ${row('Referência', `<span style="font-family:Menlo,Consolas,monospace;font-size:14px">${h(c.reference)}</span>`)}
+     </table>`,
+    footer: 'O cliente recebeu um e-mail a informar do cancelamento. O horário ficou livre no site.',
+  })
+
+  const [client, officeOk] = await Promise.all([
+    send({
+      from, to: [c.email], reply_to: office,
+      subject: `Consulta cancelada · ${c.reference}`,
+      html: clientHtml, text: clientText,
+      attachments: [{ filename: 'consulta-cancelada.ics', content: Buffer.from(buildIcs(cancelEvent), 'utf8').toString('base64'), content_type: 'text/calendar; method=CANCEL; charset=UTF-8' }],
+    }),
+    send({ from, to: [office], reply_to: c.email, subject: `Consulta cancelada · ${c.name} · ${longDate(start)}, ${hour(start)}`, html: officeHtml }),
+  ])
+  return { client, office: officeOk }
+}
+
 // ── Formulário de contacto do site ───────────────────────────────────────
 const CONTACT_TO = process.env.CONTACT_EMAIL_TO ?? 'geral@oliveiralegal.com'
 
