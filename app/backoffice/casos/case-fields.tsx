@@ -1,8 +1,9 @@
 import { BILLING, CASE_STATUS } from '@/lib/labels'
 import { Options } from '@/components/ui'
 
-export function CaseFields({ value, clients, members, areas }: {
+export function CaseFields({ value, clients, members, areas, canEditSeq = false }: {
   value: Record<string, any> | null
+  canEditSeq?: boolean
   clients: { id: string; name: string }[]
   members: { id: string; full_name: string }[]
   areas: { id: string; name: string; active: boolean }[]
@@ -16,6 +17,16 @@ export function CaseFields({ value, clients, members, areas }: {
           <option value="">Escolher…</option>
           {clients.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select></div>
+      {value?.id && (
+        <div className="field"><label htmlFor="client_seq">Nº do caso</label>
+          <div className="input-prefix">
+            <span aria-hidden="true">{value.client?.number ?? '?'}-</span>
+            <input id="client_seq" name="client_seq" inputMode="numeric" pattern="[0-9]{1,4}" maxLength={4} required
+              defaultValue={String(value.client_seq ?? '').padStart(4, '0')} disabled={!canEditSeq}
+              aria-describedby="client_seq_hint" title={canEditSeq ? undefined : 'Só um sócio pode alterar o nº do caso'} />
+          </div>
+          <span id="client_seq_hint" className="small muted">Ref. = nº do cliente - 4 dígitos. O nº do cliente muda na ficha do cliente.</span></div>
+      )}
       <div className="field"><label htmlFor="area_id">Área de prática</label>
         <select id="area_id" name="area_id" defaultValue={v('area_id')}>
           <option value="">—</option>

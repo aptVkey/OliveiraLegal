@@ -36,13 +36,23 @@ export async function createCase(_: FormState, fd: FormData): Promise<FormState>
 }
 
 export async function updateCase(_: FormState, fd: FormData): Promise<FormState> {
-  await requireMember()
+  const me = await requireMember()
   const id = str(fd, 'id')
-  const f = caseFields(fd)
+  const f: ReturnType<typeof caseFields> & { client_seq?: number } = caseFields(fd)
   if (!id || !f.title || !f.client_id) return { error: 'Preencha o assunto e o cliente.' }
+  // Nº do caso (4 dígitos da Ref.): só o sócio altera; o campo vem desativado para os outros
+  const seqRaw = str(fd, 'client_seq')
+  if (seqRaw && me.role === 'socio') {
+    if (!/^\d{1,4}$/.test(seqRaw) || Number(seqRaw) < 1) return { error: 'O nº do caso tem de ser entre 0001 e 9999.' }
+    f.client_seq = Number(seqRaw)
+  }
   const db = await createClient()
   const { error } = await db.from('cases').update(f).eq('id', id)
-  if (error) return { error: dbError(error) }
+  if (error) {
+    if (error.code === '23505' && /client_seq/.test(error.message))
+      return { error: `Este cliente já tem um caso com o nº ${String(f.client_seq).padStart(4, '0')}.` }
+    return { error: dbError(error) }
+  }
   revalidatePath('/backoffice/casos')
   revalidatePath(`/backoffice/casos/${id}`)
   if (str(fd, 'back') === 'lista') redirect(`/backoffice/casos?editado=${encodeURIComponent(f.title)}`)

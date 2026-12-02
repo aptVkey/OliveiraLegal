@@ -27,7 +27,7 @@ export default async function CasoPage({ params }: { params: Promise<{ id: strin
     .then(r => r)
   const [{ data: k }, { data: team }, { data: tasks }, { data: entries }, members, clients, areas, { data: ct }, { data: tt }, { data: running }] = await Promise.all([
     db.from('cases')
-      .select('*, client:clients(id, name), area:practice_areas(name), responsible:profiles!cases_responsible_id_fkey(full_name)')
+      .select('*, client:clients(id, name, number), area:practice_areas(name), responsible:profiles!cases_responsible_id_fkey(full_name)')
       .eq('id', id).maybeSingle(),
     db.from('case_members').select('member_id, member:profiles(full_name, role)').eq('case_id', id),
     tasksQ,
@@ -105,7 +105,7 @@ export default async function CasoPage({ params }: { params: Promise<{ id: strin
               <summary>Editar caso</summary>
               <ActionForm action={updateCase} className="form">
                 <input type="hidden" name="id" value={k.id} />
-                <CaseFields value={k} clients={clients} members={members} areas={areas} />
+                <CaseFields value={k} clients={clients} members={members} areas={areas} canEditSeq={me.role === 'socio'} />
                 <div className="form__actions"><SubmitButton>Guardar</SubmitButton></div>
               </ActionForm>
             </details>
