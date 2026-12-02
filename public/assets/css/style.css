@@ -503,6 +503,8 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 .footer__top{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:2.5rem 1.5rem}
 .footer__tagline{font:400 clamp(1.5rem,2.4vw,2.4rem)/1.15 var(--serif);letter-spacing:-.015em}
 .footer__col{display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;font-size:.875rem}
+.call-note{font-size:.6875rem;opacity:.7;letter-spacing:.01em;white-space:nowrap}
+.footer__col .call-note{display:block;margin-top:.1rem}
 .footer__col .eyebrow{font-size:.625rem;opacity:.65;margin-bottom:.6rem}
 .footer__wordmark{overflow:hidden;padding-top:.5rem}
 .footer__wordmark svg{width:100%;height:auto;overflow:visible}
