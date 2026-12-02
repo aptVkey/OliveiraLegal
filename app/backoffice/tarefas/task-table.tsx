@@ -4,27 +4,31 @@ import { eur, fmtDate, fmtMinutes, isOverdue } from '@/lib/format'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { Badge } from '@/components/ui'
+import { MemberAvatar } from '@/components/avatars'
+import { CheckIcon, EditIcon, TrashIcon } from '@/components/row-icons'
 import { startTaskTimer } from '../tempo/actions'
-import { setTaskStatus } from './actions'
+import { deleteTask, setTaskStatus } from './actions'
 
 export type TaskRow = {
-  id: string; title: string; status: string; priority: string; due_date: string | null
-  assignee_id?: string | null
+  id: string; reference?: string | null; title: string; status: string; priority: string; due_date: string | null
+  assignee_id?: string | null; created_by?: string | null
   assignee?: { full_name: string } | null; case?: { id: string; reference: string; title: string } | null
 }
 export type TaskTotal = { minutes: number; amount: number; cost: number }
 
-export function TaskTable({ tasks, showCase = true, totals, meId, showCost = false, runningTaskId }: {
+export function TaskTable({ tasks, showCase = true, totals, meId, meRole, showCost = false, runningTaskId, back = '/backoffice/tarefas' }: {
   tasks: TaskRow[]; showCase?: boolean
-  totals?: Record<string, TaskTotal>; meId?: string; showCost?: boolean; runningTaskId?: string | null
+  totals?: Record<string, TaskTotal>; meId?: string; meRole?: string; showCost?: boolean; runningTaskId?: string | null
+  /** Para onde voltar depois de editar ou apagar */
+  back?: string
 }) {
   return (
     <div className="table-wrap">
       <table className="table">
         <thead><tr>
-          <th style={{ width: '2.5rem' }}></th><th>Tarefa</th>{showCase && <th>Caso</th>}<th>Responsável</th><th>Prazo</th><th>Prioridade</th>
+          <th>Ref.</th><th data-primary>Tarefa</th>{showCase && <th>Caso</th>}<th>Responsável</th><th>Prazo</th><th>Prioridade</th>
           {totals && <th className="num">Tempo</th>}{totals && <th className="num">Valor</th>}{totals && showCost && <th className="num">Custo</th>}
-          {meId && <th style={{ width: '3rem' }}></th>}
+          <th className="num"><span className="sr-only">Ações</span></th>
         </tr></thead>
         <tbody>
           {tasks.map(t => {
@@ -32,37 +36,48 @@ export function TaskTable({ tasks, showCase = true, totals, meId, showCost = fal
             const late = !done && isOverdue(t.due_date)
             const tt = totals?.[t.id]
             const mine = !!meId && t.assignee_id === meId
+            const canDelete = meRole === 'socio' || (!!meId && t.created_by === meId)
+            const editHref = `/backoffice/tarefas/${t.id}/editar?voltar=${encodeURIComponent(back)}`
             return (
               <tr key={t.id} className={done ? 'is-done' : undefined}>
-                <td>
-                  <form action={setTaskStatus}>
-                    <input type="hidden" name="id" value={t.id} />
-                    <input type="hidden" name="status" value={done ? 'por_fazer' : 'concluida'} />
-                    <button className={`icon-btn${done ? ' is-on' : ''}`} type="submit" aria-label={done ? 'Reabrir tarefa' : 'Marcar como concluída'}>✓</button>
-                  </form>
-                </td>
+                <td className="ref nowrap">{t.reference ?? '—'}</td>
                 <td>
                   <span className="task-title">{t.title}</span>
                   {t.status === 'em_curso' && <> <Badge>{label(TASK_STATUS, t.status)}</Badge></>}
                   {runningTaskId === t.id && <> <Badge tone="ok"><span className="dot-live" />A contar</Badge></>}
                 </td>
-                {showCase && <td className="small">{t.case ? <Link className="row-link" data-aside href={`/backoffice/casos/${t.case.id}`}><span className="ref">{t.case.reference}</span> {t.case.title}</Link> : <span className="muted">Interna</span>}</td>}
-                <td className="small">{t.assignee?.full_name ?? '—'}</td>
-                <td className="small">{late ? <Badge tone="danger">{fmtDate(t.due_date)}</Badge> : fmtDate(t.due_date)}</td>
+                {showCase && <td className="small">{t.case ? <Link className="row-link" data-aside href={`/backoffice/casos/${t.case.id}`}>{t.case.title}</Link> : <span className="muted">Interna</span>}</td>}
+                <td className="small"><MemberAvatar name={t.assignee?.full_name} /></td>
+                <td className="small nowrap">{late ? <Badge tone="danger">{fmtDate(t.due_date)}</Badge> : fmtDate(t.due_date)}</td>
                 <td><Badge tone={t.priority === 'alta' ? 'warn' : t.priority === 'baixa' ? 'off' : undefined}>{label(PRIORITY, t.priority)}</Badge></td>
-                {totals && <td className="num small">{tt ? fmtMinutes(tt.minutes) : '—'}</td>}
-                {totals && <td className="num small">{tt ? eur(tt.amount) : '—'}</td>}
-                {totals && showCost && <td className="num small">{tt ? eur(tt.cost) : '—'}</td>}
-                {meId && (
-                  <td>
+                {totals && <td className="num small nowrap">{tt ? fmtMinutes(tt.minutes) : '—'}</td>}
+                {totals && <td className="num small nowrap">{tt ? eur(tt.amount) : '—'}</td>}
+                {totals && showCost && <td className="num small nowrap">{tt ? eur(tt.cost) : '—'}</td>}
+                <td className="num cell-actions">
+                  <div className="row-actions">
                     {mine && !done && runningTaskId !== t.id && (
                       <ActionForm action={startTaskTimer}>
                         <input type="hidden" name="task_id" value={t.id} />
-                        <SubmitButton className="icon-btn" pendingText="…">▶</SubmitButton>
+                        <SubmitButton className="icon-btn" pendingText="…"><span aria-hidden="true">▶</span><span className="sr-only">Contar tempo em {t.title}</span></SubmitButton>
                       </ActionForm>
                     )}
-                  </td>
-                )}
+                    <form action={setTaskStatus}>
+                      <input type="hidden" name="id" value={t.id} />
+                      <input type="hidden" name="status" value={done ? 'por_fazer' : 'concluida'} />
+                      <button className={`icon-btn${done ? ' is-on' : ''}`} type="submit" title={done ? 'Reabrir tarefa' : 'Marcar como realizada'}
+                        aria-label={done ? `Reabrir ${t.title}` : `Marcar ${t.title} como realizada`}><CheckIcon /></button>
+                    </form>
+                    <Link className="icon-btn" href={editHref} title="Editar tarefa" aria-label={`Editar ${t.title}`}><EditIcon /></Link>
+                    {canDelete && (
+                      <ActionForm action={deleteTask}>
+                        <input type="hidden" name="id" value={t.id} />
+                        <input type="hidden" name="voltar" value={back} />
+                        <SubmitButton className="icon-btn icon-btn--danger" pendingText="…"
+                          confirm={`Apagar a tarefa ${t.reference ?? ''} "${t.title}"? O tempo registado fica no caso. Esta ação não pode ser desfeita.`}><TrashIcon /><span className="sr-only">Apagar {t.title}</span></SubmitButton>
+                      </ActionForm>
+                    )}
+                  </div>
+                </td>
               </tr>
             )
           })}

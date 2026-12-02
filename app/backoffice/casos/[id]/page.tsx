@@ -14,16 +14,18 @@ import { TaskForm } from '../../tarefas/task-form'
 import { TaskTable, type TaskRow, type TaskTotal } from '../../tarefas/task-table'
 import { addCaseMember, removeCaseMember, updateCase } from '../actions'
 import { CaseFields } from '../case-fields'
+import { TaskNotice } from '../../tarefas/task-notice'
 
 export const metadata: Metadata = { title: 'Caso' }
 
-export default async function CasoPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function CasoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ editada?: string; apagada?: string }> }) {
+  const notice = await searchParams
   const me = await requireMember()
   const { id } = await params
   const db = await createClient()
   // Tudo em paralelo (os totais das tarefas seguem logo que a lista de tarefas chega)
-  const tasksQ = db.from('tasks').select('id, title, status, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name)')
-    .eq('case_id', id).order('status').order('due_date', { nullsFirst: false })
+  const tasksQ = db.from('tasks').select('id, reference, title, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name)')
+    .eq('case_id', id).order('status').order('seq').order('due_date', { nullsFirst: false })
     .then(r => r)
   const [{ data: k }, { data: team }, { data: tasks }, { data: entries }, members, clients, areas, { data: ct }, { data: tt }, { data: running }] = await Promise.all([
     db.from('cases')
@@ -62,12 +64,13 @@ export default async function CasoPage({ params }: { params: Promise<{ id: strin
         desc={<><Link className="link" href={`/backoffice/clientes/${k.client?.id}`}>{k.client?.name}</Link>{k.opposing_party ? ` · vs. ${k.opposing_party}` : ''}</>}
         actions={<Link className="btn btn--sm" href={`/backoffice/tempo?caso=${k.id}`}>Registar tempo</Link>}
       />
+      <TaskNotice {...notice} />
       <div className="cols">
         <div className="stack">
           <div className="card">
             <h2>Tarefas</h2>
             {canEdit && <div style={{ marginBottom: '1rem' }}><TaskForm members={members} caseId={k.id} meId={me.id} /></div>}
-            {tasks?.length ? <TaskTable tasks={tasks as unknown as TaskRow[]} showCase={false} totals={taskTotals} showCost={manager} meId={me.id} runningTaskId={running?.task_id} /> : <p className="small muted">Sem tarefas neste caso.</p>}
+            {tasks?.length ? <TaskTable tasks={tasks as unknown as TaskRow[]} showCase={false} totals={taskTotals} showCost={manager} meId={me.id} meRole={me.role} runningTaskId={running?.task_id} back={`/backoffice/casos/${k.id}`} /> : <p className="small muted">Sem tarefas neste caso.</p>}
             <p className="small muted" style={{ marginTop: '1rem' }}>Cada tarefa tem um responsável. Use ▶ nas suas tarefas para contar o tempo: o valor soma à tarefa, ao caso e ao cliente.</p>
           </div>
 

@@ -456,6 +456,6 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 /* Campo com prefixo fixo (ex.: nº do cliente antes do nº do caso) */
 .input-prefix{display:flex;align-items:center;border:1px solid var(--rule);border-radius:10px;background:var(--paper);transition:border-color .3s,box-shadow .3s}
 .input-prefix:focus-within{border-color:var(--olive);box-shadow:0 0 0 4px rgba(98,106,67,.1)}
-.input-prefix>span{padding-left:1rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.input-prefix>span{padding-left:1rem;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .field .input-prefix input{border:0;box-shadow:none;background:transparent;padding-left:.15rem;font-variant-numeric:tabular-nums}
 .field .input-prefix input:disabled{opacity:.6}

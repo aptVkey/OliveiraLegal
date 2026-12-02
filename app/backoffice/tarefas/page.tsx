@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getMembers, getOpenCasesLite } from '@/lib/queries'
 import { Empty, PageHead } from '@/components/ui'
 import { TaskForm } from './task-form'
+import { TaskNotice } from './task-notice'
 import { TaskTable, type TaskRow, type TaskTotal } from './task-table'
 import { CAN } from '@/lib/roles'
 
@@ -13,12 +14,12 @@ export const metadata: Metadata = { title: 'Tarefas' }
 const VIEWS = { minhas: 'As minhas', equipa: 'Toda a equipa' } as const
 const STATES = { abertas: 'Por fazer', concluidas: 'Concluídas' } as const
 
-export default async function Tarefas({ searchParams }: { searchParams: Promise<{ vista?: string; estado?: string }> }) {
+export default async function Tarefas({ searchParams }: { searchParams: Promise<{ vista?: string; estado?: string; editada?: string; apagada?: string }> }) {
   const me = await requireMember()
-  const { vista = 'minhas', estado = 'abertas' } = await searchParams
+  const { vista = 'minhas', estado = 'abertas', editada, apagada } = await searchParams
   const db = await createClient()
   let query = db.from('tasks')
-    .select('id, title, status, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)')
+    .select('id, reference, title, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)')
     .order('due_date', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: false })
   if (vista === 'minhas') query = query.eq('assignee_id', me.id)
@@ -37,6 +38,7 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
   return (
     <>
       <PageHead eyebrow="Escritório" title="Tarefas" desc={`${tasks?.length ?? 0} ${estado === 'concluidas' ? 'concluídas' : 'por fazer'}`} />
+      <TaskNotice editada={editada} apagada={apagada} />
       <div className="card" style={{ marginBottom: '1.25rem' }}>
         <TaskForm members={members} cases={cases} meId={me.id} />
       </div>
@@ -49,7 +51,7 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
         </nav>
       </div>
       {!tasks?.length ? <Empty title="Nada por aqui">{estado === 'abertas' ? 'Sem tarefas pendentes.' : 'Ainda sem tarefas concluídas.'}</Empty>
-        : <div className="card"><TaskTable tasks={tasks as unknown as TaskRow[]} totals={totals} showCost={CAN.billing(me.role)} meId={me.id} runningTaskId={running?.task_id} /></div>}
+        : <div className="card"><TaskTable tasks={tasks as unknown as TaskRow[]} totals={totals} showCost={CAN.billing(me.role)} meId={me.id} meRole={me.role} runningTaskId={running?.task_id} back={link(vista, estado)} /></div>}
     </>
   )
 }

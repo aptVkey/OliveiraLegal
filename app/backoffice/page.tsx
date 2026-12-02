@@ -5,10 +5,12 @@ import { createClient } from '@/lib/supabase/server'
 import { eur, fmtMinutes, todayISO } from '@/lib/format'
 import { PageHead, Stat } from '@/components/ui'
 import { TaskTable, type TaskRow } from './tarefas/task-table'
+import { TaskNotice } from './tarefas/task-notice'
 
 export const metadata: Metadata = { title: 'Painel' }
 
-export default async function Painel() {
+export default async function Painel({ searchParams }: { searchParams: Promise<{ editada?: string; apagada?: string }> }) {
+  const notice = await searchParams
   const me = await requireMember()
   const db = await createClient()
   const today = todayISO()
@@ -18,7 +20,7 @@ export default async function Painel() {
   const [leads, cases, myTasks, myTime, unbilled] = await Promise.all([
     db.from('leads').select('estimated_value').not('stage', 'in', '(ganho,perdido)'),
     db.from('cases').select('id', { count: 'exact', head: true }).neq('status', 'fechado'),
-    db.from('tasks').select('id, title, status, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)')
+    db.from('tasks').select('id, reference, title, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)')
       .eq('assignee_id', me.id).neq('status', 'concluida').order('due_date', { ascending: true, nullsFirst: false }).limit(8),
     db.from('time_entries').select('minutes, billable, amount').eq('member_id', me.id).not('ended_at', 'is', null).gte('started_at', monthStart),
     CAN.billing(me.role)
@@ -41,6 +43,7 @@ export default async function Painel() {
   return (
     <>
       <PageHead eyebrow="Painel" title={<>{greeting}, <em>{first}.</em></>} />
+      <TaskNotice {...notice} />
       <section className="grid" aria-label="Indicadores">
         <Stat label="Leads em aberto" value={openLeads.length} hint={`${eur(pipeline)} em pipeline`} href="/backoffice/leads" />
         <Stat label="Casos ativos" value={cases.count ?? 0} hint="Dos casos a que tem acesso" href="/backoffice/casos" />
@@ -51,7 +54,7 @@ export default async function Painel() {
       </section>
 
       <h2 className="section-title">As minhas próximas tarefas</h2>
-      {tasks.length ? <div className="card"><TaskTable tasks={tasks} meId={me.id} /></div>
+      {tasks.length ? <div className="card"><TaskTable tasks={tasks} meId={me.id} meRole={me.role} back="/backoffice" /></div>
         : <div className="empty"><h2>Tudo em dia</h2><p>Não tem tarefas pendentes.</p></div>}
     </>
   )
