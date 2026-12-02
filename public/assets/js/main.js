@@ -55,10 +55,12 @@
   /* ── Medidas ────────────────────────────────────────────────────────── */
   let scrubEls = [];
   let vw = 0, vh = 0, heroRange = 1, slot = null, zones = [], parallax = [], inners = [];
-  let stTop = 0, stH = 1, trackW = 1, marqueeTop = 0, small = false;
+  let stTop = 0, stH = 1, trackW = 1, marqueeTop = 0, small = false, barH = 0;
+  const topbar = $('.topbar');
 
   function measure() {
     vw = html.clientWidth; vh = window.innerHeight;
+    barH = topbar ? topbar.offsetHeight : 0; // a barra de contactos empurra a navegação para baixo
     const wasSmall = small;
     small = matchMedia('(max-width:47.5em)').matches;
     if (small !== wasSmall) {
@@ -154,7 +156,7 @@
       }
 
       // Tom da navegação (claro sobre oliva)
-      const probe = sy + 34;
+      const probe = sy + barH + 34;
       let dark = hero && !reduce && !small && sy < heroRange + vh ? p > 0.78 : false;
       if (!dark) for (const z of zones) if (probe >= z[0] && probe < z[1]) { dark = true; break; }
       if (dark !== navDark) { navDark = dark; nav.classList.toggle('is-dark', dark); }

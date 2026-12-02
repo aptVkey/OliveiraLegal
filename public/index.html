@@ -13,7 +13,7 @@
 <link rel="icon" href="assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/cormorant-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/vendor/silktide/silktide-consent-manager.css">
-<link rel="stylesheet" href="assets/css/style.css?v=39">
+<link rel="stylesheet" href="assets/css/style.css?v=40">
 <script>
 /* Google Consent Mode v2 — tudo negado por defeito; o gestor de cookies atualiza conforme a escolha */
 window.dataLayer=window.dataLayer||[];
@@ -62,6 +62,17 @@ function gtag(){dataLayer.push(arguments)}
 
 <!-- Navegação -->
 <header class="nav" id="nav">
+  <div class="topbar">
+    <div class="topbar__in">
+      <ul class="topbar__contacts">
+        <li><a href="tel:+351924188366"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span><b>924 188 366</b><small>(chamada para a rede móvel nacional)</small></span></a></li>
+        <li class="topbar__fixed"><a href="tel:+351289572354"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4.2-2 1.4a12 12 0 0 0 6.3 6.3l1.4-2 4.2 1.4v2.6a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span><b>289 572 354</b><small>(chamada para a rede fixa nacional)</small></span></a></li>
+        <li class="topbar__mail"><a href="mailto:geral@oliveiralegal.com" aria-label="E-mail: geral@oliveiralegal.com"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3.5 5.5h17v13h-17zM3.5 6l8.5 7 8.5-7"/></svg><span><b>geral@oliveiralegal.com</b></span></a></li>
+      </ul>
+      <p class="topbar__hours">Segunda a sexta · 9h00 – 18h00</p>
+    </div>
+  </div>
+  <div class="nav__row">
   <a class="nav__brand" href="#inicio" aria-label="Margarida A. Oliveira — início">
     <svg class="nav__logo" aria-hidden="true" viewBox="0 0 820 236"><use href="#logo-h"/></svg>
   </a>
@@ -72,6 +83,7 @@ function gtag(){dataLayer.push(arguments)}
   </nav>
   <a class="nav__cta" href="#contactos"><span>Marcar consulta</span></a>
   <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span></span><span></span></button>
+  </div>
 </header>
 
 <div class="menu" id="menu" data-tone="dark" aria-hidden="true">
@@ -490,6 +502,6 @@ function gtag(){dataLayer.push(arguments)}
 <script src="assets/vendor/silktide/silktide-consent-manager.js" defer></script>
 <script src="assets/js/cookies.js" defer></script>
 <script src="assets/js/booking.js?v=3" defer></script>
-<script src="assets/js/main.js?v=4" defer></script>
+<script src="assets/js/main.js?v=5" defer></script>
 </body>
 </html>
