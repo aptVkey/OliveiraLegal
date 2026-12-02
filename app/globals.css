@@ -537,3 +537,9 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 .task-desc{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 .page-head__actions .btn{display:inline-flex;align-items:center;gap:.45rem}
 .page-head__actions form{display:flex}
+
+/* Painel: título da secção com filtros ao lado */
+.section-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.25rem;margin:2.5rem 0 1rem}
+.section-head .section-title{margin:0}
+.tabs__count{display:inline-block;min-width:1.35rem;margin-left:.3rem;padding:.05rem .4rem;border-radius:999px;background:rgba(98,106,67,.1);font-size:.6875rem;text-align:center}
+.tabs a[aria-current="page"] .tabs__count{background:rgba(243,239,229,.22)}
