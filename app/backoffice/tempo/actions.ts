@@ -32,7 +32,7 @@ export async function startTimer(_: FormState, fd: FormData): Promise<FormState>
   const db = await createClient()
   const { error } = await db.from('time_entries').insert({ case_id, task_id, billable, description: str(fd, 'description') })
   if (error) return { error: error.code === '23505' ? 'Já tem um cronómetro ativo. Conclua-o primeiro.' : dbError(error) }
-  if (task_id) await db.from('tasks').update({ status: 'em_curso' }).eq('id', task_id).eq('status', 'por_fazer')
+  if (task_id) await db.from('tasks').update({ status: 'em_curso' }).eq('id', task_id).in('status', ['por_fazer', 'em_pausa', 'a_aguardar'])
   refresh()
   return { ok: true }
 }
@@ -47,7 +47,7 @@ export async function startTaskTimer(_: FormState, fd: FormData): Promise<FormSt
   if (!task) return { error: 'Tarefa não encontrada.' }
   const { error } = await db.from('time_entries').insert({ task_id, billable: !!task.case_id, description: task.title })
   if (error) return { error: error.code === '23505' ? 'Já tem um cronómetro ativo. Conclua-o primeiro.' : dbError(error) }
-  if (task.status === 'por_fazer') await db.from('tasks').update({ status: 'em_curso' }).eq('id', task_id)
+  if (['por_fazer', 'em_pausa', 'a_aguardar'].includes(task.status)) await db.from('tasks').update({ status: 'em_curso' }).eq('id', task_id)
   refresh()
   return { ok: true }
 }

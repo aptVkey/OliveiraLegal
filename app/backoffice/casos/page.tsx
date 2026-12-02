@@ -73,7 +73,7 @@ export default async function Casos({ searchParams }: {
   for (const t of taskRows ?? []) {
     const c = tasks.get(t.case_id!) ?? { open: 0, total: 0 }
     c.total++
-    if (t.status !== 'concluida') c.open++
+    if (t.status !== 'concluida' && t.status !== 'cancelada') c.open++
     tasks.set(t.case_id!, c)
   }
 

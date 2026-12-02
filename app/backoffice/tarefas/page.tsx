@@ -12,7 +12,7 @@ import { CAN } from '@/lib/roles'
 export const metadata: Metadata = { title: 'Tarefas' }
 
 const VIEWS = { minhas: 'As minhas', equipa: 'Toda a equipa' } as const
-const STATES = { abertas: 'Por fazer', concluidas: 'Concluídas' } as const
+const STATES = { abertas: 'Em aberto', concluidas: 'Fechadas' } as const
 
 export default async function Tarefas({ searchParams }: { searchParams: Promise<{ vista?: string; estado?: string; editada?: string; apagada?: string }> }) {
   const me = await requireMember()
@@ -23,7 +23,7 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
     .order('due_date', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: false })
   if (vista === 'minhas') query = query.eq('assignee_id', me.id)
-  query = estado === 'concluidas' ? query.eq('status', 'concluida') : query.neq('status', 'concluida')
+  query = estado === 'concluidas' ? query.in('status', ['concluida', 'cancelada']) : query.not('status', 'in', '(concluida,cancelada)')
   const tasksQ = query.limit(300).then(r => r)
   const [{ data: tasks }, members, cases, { data: tt }, { data: running }] = await Promise.all([
     tasksQ, getMembers(), getOpenCasesLite(),
@@ -37,7 +37,7 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
   const link = (v: string, e: string) => `/backoffice/tarefas?vista=${v}&estado=${e}`
   return (
     <>
-      <PageHead eyebrow="Escritório" title="Tarefas" desc={`${tasks?.length ?? 0} ${estado === 'concluidas' ? 'concluídas' : 'por fazer'}`} />
+      <PageHead eyebrow="Escritório" title="Tarefas" desc={`${tasks?.length ?? 0} ${estado === 'concluidas' ? 'concluídas ou canceladas' : 'em aberto'}`} />
       <TaskNotice editada={editada} apagada={apagada} />
       <div className="card" style={{ marginBottom: '1.25rem' }}>
         <TaskForm members={members} cases={cases} meId={me.id} />
@@ -50,7 +50,7 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
           {Object.entries(STATES).map(([k, v]) => <Link key={k} href={link(vista, k)} aria-current={estado === k ? 'page' : undefined}>{v}</Link>)}
         </nav>
       </div>
-      {!tasks?.length ? <Empty title="Nada por aqui">{estado === 'abertas' ? 'Sem tarefas pendentes.' : 'Ainda sem tarefas concluídas.'}</Empty>
+      {!tasks?.length ? <Empty title="Nada por aqui">{estado === 'abertas' ? 'Sem tarefas pendentes.' : 'Ainda sem tarefas concluídas ou canceladas.'}</Empty>
         : <div className="card"><TaskTable tasks={tasks as unknown as TaskRow[]} totals={totals} showCost={CAN.billing(me.role)} meId={me.id} meRole={me.role} runningTaskId={running?.task_id} back={link(vista, estado)} /></div>}
     </>
   )

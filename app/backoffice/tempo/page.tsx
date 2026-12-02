@@ -46,7 +46,7 @@ export default async function Tempo({ searchParams }: { searchParams: Promise<{ 
   const [{ data: running }, { data: entries }, cases, members, { data: myTasks }, { data: saved }] = await Promise.all([
     db.from('time_entries').select('id, started_at, paused_at, paused_seconds, description, task_id, billable, task:tasks(title), case:cases(id, reference, title)').eq('member_id', me.id).is('ended_at', null).maybeSingle(),
     q, getOpenCasesLite(), manager ? getMembers() : Promise.resolve([]),
-    db.from('tasks').select('id, title, case:cases(reference)').eq('assignee_id', me.id).neq('status', 'concluida').order('due_date', { nullsFirst: false }).limit(100),
+    db.from('tasks').select('id, title, case:cases(reference)').eq('assignee_id', me.id).not('status', 'in', '(concluida,cancelada)').order('due_date', { nullsFirst: false }).limit(100),
     registado
       ? db.from('time_entries').select('minutes, billable, amount, paused_seconds, task:tasks(title, status), case:cases(reference)').eq('id', registado).maybeSingle()
       : Promise.resolve({ data: null }),

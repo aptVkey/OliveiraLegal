@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { dbError, str, type FormState } from '@/lib/forms'
+import { isTaskStatus } from '@/lib/labels'
 
 function refresh(caseId?: string | null) {
   revalidatePath('/backoffice/tarefas')
@@ -35,7 +36,7 @@ export async function createTask(_: FormState, fd: FormData): Promise<FormState>
 export async function setTaskStatus(fd: FormData) {
   await requireMember()
   const id = str(fd, 'id'), status = str(fd, 'status')
-  if (!id || !status) return
+  if (!id || !isTaskStatus(status)) return
   const db = await createClient()
   const { data, error } = await db.from('tasks').update({ status }).eq('id', id).select('case_id').single()
   if (error) throw new Error(dbError(error))
@@ -61,6 +62,7 @@ export async function updateTask(_: FormState, fd: FormData): Promise<FormState>
   const seqRaw = str(fd, 'seq')
   if (seqRaw && (!/^\d{1,4}$/.test(seqRaw) || Number(seqRaw) < 1)) return { error: 'O nº da tarefa tem de ser entre 0001 e 9999.' }
   const status = str(fd, 'status') ?? 'por_fazer'
+  if (!isTaskStatus(status)) return { error: 'Estado inválido.' }
   const db = await createClient()
   const { data: before } = await db.from('tasks').select('case_id').eq('id', id).maybeSingle()
   if (!before) return { error: 'Tarefa não encontrada.' }
