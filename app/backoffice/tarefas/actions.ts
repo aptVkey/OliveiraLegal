@@ -8,7 +8,7 @@ import { bool, dbError, str, type FormState } from '@/lib/forms'
 import { isTaskStatus } from '@/lib/labels'
 
 function refresh(caseId?: string | null) {
-  revalidatePath('/backoffice/tarefas')
+  revalidatePath('/backoffice/tarefas', 'layout') // lista, detalhe e edição
   revalidatePath('/backoffice')
   if (caseId) revalidatePath(`/backoffice/casos/${caseId}`)
 }

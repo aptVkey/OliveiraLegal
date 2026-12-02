@@ -532,3 +532,8 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 @media (prefers-reduced-motion:reduce){.modal[open]{animation:none}}
 .modal .check{flex-wrap:wrap}
 .modal .form > *{min-width:0}
+
+/* Detalhe da tarefa */
+.task-desc{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.page-head__actions .btn{display:inline-flex;align-items:center;gap:.45rem}
+.page-head__actions form{display:flex}

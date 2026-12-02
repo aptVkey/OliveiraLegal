@@ -44,7 +44,7 @@ export function TaskTable({ tasks, showCase = true, totals, meId, meRole, showCo
               <tr key={t.id} className={done ? 'is-done' : undefined}>
                 <td className="ref nowrap">{t.reference ?? '—'}</td>
                 <td>
-                  <span className="task-title">{t.title}</span>
+                  <Link className="row-link task-title" href={`/backoffice/tarefas/${t.id}?voltar=${encodeURIComponent(back)}`}>{t.title}</Link>
                   {runningTaskId === t.id && <> <Badge tone="ok"><span className="dot-live" />A contar</Badge></>}
                 </td>
                 {showCase && <td className="small">{t.case ? <Link className="row-link" data-aside href={`/backoffice/casos/${t.case.id}`}>{t.case.title}</Link> : <span className="muted">Interna</span>}</td>}
