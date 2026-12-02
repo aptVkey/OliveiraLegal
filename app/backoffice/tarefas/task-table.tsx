@@ -9,9 +9,10 @@ import { CheckIcon, EditIcon, TrashIcon } from '@/components/row-icons'
 import { startTaskTimer } from '../tempo/actions'
 import { deleteTask, setTaskStatus } from './actions'
 import { StatusSelect } from './status-select'
+import { NoteTip } from './note-tip'
 
 export type TaskRow = {
-  id: string; reference?: string | null; title: string; status: string; priority: string; due_date: string | null
+  id: string; reference?: string | null; title: string; description?: string | null; status: string; priority: string; due_date: string | null
   assignee_id?: string | null; created_by?: string | null
   assignee?: { full_name: string } | null; case?: { id: string; reference: string; title: string } | null
 }
@@ -27,7 +28,7 @@ export function TaskTable({ tasks, showCase = true, totals, meId, meRole, showCo
     <div className="table-wrap">
       <table className="table">
         <thead><tr>
-          <th>Ref.</th><th data-primary>Tarefa</th>{showCase && <th>Caso</th>}<th>Responsável</th><th>Prazo</th><th>Prioridade</th><th>Estado</th>
+          <th>Ref.</th><th data-primary>Tarefa</th>{showCase && <th>Caso</th>}<th>Responsável</th><th>Prazo</th><th>Prioridade</th><th>Estado</th><th>Notas</th>
           {totals && <th className="num">Tempo</th>}{totals && <th className="num">Valor</th>}{totals && showCost && <th className="num">Custo</th>}
           <th className="num"><span className="sr-only">Ações</span></th>
         </tr></thead>
@@ -51,6 +52,7 @@ export function TaskTable({ tasks, showCase = true, totals, meId, meRole, showCo
                 <td className="small nowrap">{late ? <Badge tone="danger">{fmtDate(t.due_date)}</Badge> : fmtDate(t.due_date)}</td>
                 <td><Badge tone={t.priority === 'alta' ? 'warn' : t.priority === 'baixa' ? 'off' : undefined}>{label(PRIORITY, t.priority)}</Badge></td>
                 <td><StatusSelect id={t.id} status={t.status} title={t.title} /></td>
+                <td>{t.description?.trim() ? <NoteTip note={t.description.trim()} title={t.title} /> : <span className="muted small">—</span>}</td>
                 {totals && <td className="num small nowrap">{tt ? fmtMinutes(tt.minutes) : '—'}</td>}
                 {totals && <td className="num small nowrap">{tt ? eur(tt.amount) : '—'}</td>}
                 {totals && showCost && <td className="num small nowrap">{tt ? eur(tt.cost) : '—'}</td>}

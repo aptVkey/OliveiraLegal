@@ -24,7 +24,7 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
   const { id } = await params
   const db = await createClient()
   // Tudo em paralelo (os totais das tarefas seguem logo que a lista de tarefas chega)
-  const tasksQ = db.from('tasks').select('id, reference, title, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name)')
+  const tasksQ = db.from('tasks').select('id, reference, title, description, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name)')
     .eq('case_id', id).order('status').order('seq').order('due_date', { nullsFirst: false })
     .then(r => r)
   const [{ data: k }, { data: team }, { data: tasks }, { data: entries }, members, clients, areas, { data: ct }, { data: tt }, { data: running }] = await Promise.all([

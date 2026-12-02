@@ -8,4 +8,5 @@ const Icon = ({ d }: { d: string }) => (
 
 export const EditIcon = () => <Icon d={PENCIL} />
 export const TrashIcon = () => <Icon d={TRASH} />
+export const NoteIcon = () => <Icon d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9.5h8M8 12.5h5" />
 export const CheckIcon = () => <Icon d="M5 12.5l4.5 4.5L19 7.5" />

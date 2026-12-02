@@ -177,6 +177,12 @@ details.card[open] summary::after{content:" −"}
 .badge--warn{background:rgba(176,125,40,.14);color:#7A5517}
 .badge--ok{background:rgba(98,106,67,.16);color:var(--olive-deep)}
 .badge--danger{background:rgba(155,59,46,.1);color:var(--danger)}
+/* Nota da tarefa: balão com tooltip */
+.note-tip{display:inline-grid;place-items:center;width:1.9rem;height:1.9rem;padding:0;border:0;border-radius:50%;background:rgba(98,106,67,.12);color:var(--olive-deep);cursor:help}
+.note-tip:hover,.note-tip:focus-visible{background:var(--olive);color:var(--ivory);outline:0}
+.note-tip svg{width:15px;height:15px}
+.note-tip__bubble{position:fixed;z-index:60;width:max-content;max-width:min(320px,calc(100vw - 2rem));max-height:50vh;overflow:auto;padding:.7rem .9rem;border-radius:10px;background:var(--ink,#2B2B24);color:var(--ivory,#F7F4EC);font-size:.8125rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 10px 30px rgba(0,0,0,.18);pointer-events:none}
+.note-tip__bubble.is-above{transform:translateY(-100%)}
 /* Estado da tarefa: select com aspeto de etiqueta */
 .status-select{appearance:none;-webkit-appearance:none;width:auto;min-width:0;height:auto;margin:0;padding:.28rem 1.6rem .28rem .7rem;border:0;border-radius:999px;font:inherit;font-size:.75rem;font-weight:500;line-height:1.2;white-space:nowrap;cursor:pointer;background-color:rgba(98,106,67,.1);color:var(--olive-deep);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23777' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .6rem center;box-shadow:none}
 .status-select:focus-visible{outline:2px solid var(--olive);outline-offset:2px}

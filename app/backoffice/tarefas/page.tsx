@@ -19,7 +19,7 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
   const { vista = 'minhas', estado = 'abertas', editada, apagada } = await searchParams
   const db = await createClient()
   let query = db.from('tasks')
-    .select('id, reference, title, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)')
+    .select('id, reference, title, description, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)')
     .order('due_date', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: false })
   if (vista === 'minhas') query = query.eq('assignee_id', me.id)
