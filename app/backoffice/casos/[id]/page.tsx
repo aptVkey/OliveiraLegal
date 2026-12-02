@@ -10,7 +10,7 @@ import { eur, fmtDate, fmtMinutes } from '@/lib/format'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { Badge, BackLink, Empty, PageHead } from '@/components/ui'
-import { TaskForm } from '../../tarefas/task-form'
+import { NewTaskButton } from '../../tarefas/new-task-modal'
 import { TaskTable, type TaskRow, type TaskTotal } from '../../tarefas/task-table'
 import { addCaseMember, removeCaseMember, updateCase } from '../actions'
 import { CaseFields } from '../case-fields'
@@ -62,14 +62,13 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
         eyebrow={`Caso ${k.reference}`}
         title={k.title}
         desc={<><Link className="link" href={`/backoffice/clientes/${k.client?.id}`}>{k.client?.name}</Link>{k.opposing_party ? ` · vs. ${k.opposing_party}` : ''}</>}
-        actions={<Link className="btn btn--sm" href={`/backoffice/tempo?caso=${k.id}`}>Registar tempo</Link>}
+        actions={canEdit ? <NewTaskButton members={members} caseId={k.id} caseLabel={`${k.reference} · ${k.title}`} meId={me.id} /> : undefined}
       />
       <TaskNotice {...notice} />
       <div className="cols">
         <div className="stack">
           <div className="card">
             <h2>Tarefas</h2>
-            {canEdit && <div style={{ marginBottom: '1rem' }}><TaskForm members={members} caseId={k.id} meId={me.id} /></div>}
             {tasks?.length ? <TaskTable tasks={tasks as unknown as TaskRow[]} showCase={false} totals={taskTotals} showCost={manager} meId={me.id} meRole={me.role} runningTaskId={running?.task_id} back={`/backoffice/casos/${k.id}`} /> : <p className="small muted">Sem tarefas neste caso.</p>}
             <p className="small muted" style={{ marginTop: '1rem' }}>Cada tarefa tem um responsável. Use ▶ nas suas tarefas para contar o tempo: o valor soma à tarefa, ao caso e ao cliente.</p>
           </div>

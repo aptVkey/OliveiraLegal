@@ -510,7 +510,7 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 .field input[type="date"]:disabled{opacity:.45}
 
 /* Prazo: Sem prazo / Com prazo (+ calendário) */
-.due-control{display:flex;gap:.5rem;align-items:center}
+.due-control{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 .due-toggle{display:inline-flex;flex:none;height:3rem;padding:.25rem;border:1px solid var(--rule);border-radius:10px;background:var(--paper)}
 .field .due-toggle label{display:inline-flex;align-items:center;gap:.4rem;padding:0 .85rem;border-radius:7px;font-size:.8125rem;letter-spacing:0;text-transform:none;color:var(--muted);cursor:pointer;white-space:nowrap;transition:background .2s,color .2s;position:relative}
 .field .due-toggle label::before{content:"";width:.8rem;height:.8rem;border-radius:50%;border:1.5px solid currentColor;flex:none;box-sizing:border-box}
@@ -518,4 +518,17 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 .field .due-toggle label.is-on::before{border-color:var(--ivory);background:radial-gradient(circle,var(--ivory) 0 .18rem,transparent .2rem)}
 .field .due-toggle input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .field .due-toggle label:has(input:focus-visible){outline:2px solid var(--olive);outline-offset:2px}
-.due-control input[type="date"]{flex:1;min-width:9.5rem}
+.due-control input[type="date"]{flex:1 1 9.5rem;min-width:9.5rem;width:auto}
+
+/* ── Modal ── */
+.modal{width:min(40rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);padding:0;border:0;border-radius:18px;background:var(--paper);color:var(--ink);box-shadow:0 30px 80px -20px rgba(40,44,28,.45)}
+.modal::backdrop{background:rgba(40,44,28,.45);backdrop-filter:blur(2px)}
+.modal[open]{animation:modal-in .22s ease-out}
+@keyframes modal-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.modal__box{padding:1.6rem 1.75rem 1.75rem}
+.modal__head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.1rem}
+.modal__head h2{margin:0}
+@media (max-width:47.5em){.modal__box{padding:1.25rem}.modal .form{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.modal[open]{animation:none}}
+.modal .check{flex-wrap:wrap}
+.modal .form > *{min-width:0}
