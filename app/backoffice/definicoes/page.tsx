@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { CAN, ROLES, type Role } from '@/lib/roles'
@@ -39,6 +40,13 @@ export default async function Definicoes() {
           </div>
         </div>
         <div className="stack">
+          {isSocio && (
+            <div className="card">
+              <h2>Importar do dataLEX</h2>
+              <p className="small muted" style={{ marginBottom: '1rem' }}>Traz clientes, assuntos, tarefas e tempo registado de uma conta dataLEX (plano Premium, com a API ativa).</p>
+              <Link className="btn btn--sm" href="/backoffice/definicoes/datalex">Abrir assistente de importação</Link>
+            </div>
+          )}
           <div className="card">
             <h2>Registo de tempo</h2>
             <ActionForm action={saveIncrement} className="inline-form">
