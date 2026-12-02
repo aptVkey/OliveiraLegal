@@ -12,7 +12,7 @@ import { StatusSelect } from './status-select'
 import { NoteTip } from './note-tip'
 
 export type TaskRow = {
-  id: string; reference?: string | null; title: string; description?: string | null; status: string; priority: string; due_date: string | null
+  id: string; reference?: string | null; title: string; description?: string | null; billable?: boolean; status: string; priority: string; due_date: string | null
   assignee_id?: string | null; created_by?: string | null
   assignee?: { full_name: string } | null; case?: { id: string; reference: string; title: string } | null
 }
@@ -49,12 +49,12 @@ export function TaskTable({ tasks, showCase = true, totals, meId, meRole, showCo
                 </td>
                 {showCase && <td className="small">{t.case ? <Link className="row-link" data-aside href={`/backoffice/casos/${t.case.id}`}>{t.case.title}</Link> : <span className="muted">Interna</span>}</td>}
                 <td className="small"><MemberAvatar name={t.assignee?.full_name} /></td>
-                <td className="small nowrap">{late ? <Badge tone="danger">{fmtDate(t.due_date)}</Badge> : fmtDate(t.due_date)}</td>
+                <td className="small nowrap">{!t.due_date ? <span className="muted">Sem prazo</span> : late ? <Badge tone="danger">{fmtDate(t.due_date)}</Badge> : fmtDate(t.due_date)}</td>
                 <td><Badge tone={t.priority === 'alta' ? 'warn' : t.priority === 'baixa' ? 'off' : undefined}>{label(PRIORITY, t.priority)}</Badge></td>
                 <td><StatusSelect id={t.id} status={t.status} title={t.title} /></td>
                 <td>{t.description?.trim() ? <NoteTip note={t.description.trim()} title={t.title} /> : <span className="muted small">—</span>}</td>
                 {totals && <td className="num small nowrap">{tt ? fmtMinutes(tt.minutes) : '—'}</td>}
-                {totals && <td className="num small nowrap">{tt ? eur(tt.amount) : '—'}</td>}
+                {totals && <td className="num small nowrap">{t.billable === false ? <Badge tone="off">Não faturável</Badge> : tt ? eur(tt.amount) : '—'}</td>}
                 {totals && showCost && <td className="num small nowrap">{tt ? eur(tt.cost) : '—'}</td>}
                 <td className="num cell-actions">
                   <div className="row-actions">

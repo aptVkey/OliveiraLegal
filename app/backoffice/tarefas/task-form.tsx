@@ -3,6 +3,7 @@ import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { Options } from '@/components/ui'
 import { createTask } from './actions'
+import { DueField } from './due-field'
 
 export function TaskForm({ members, cases, caseId, meId }: {
   members: { id: string; full_name: string }[]
@@ -25,9 +26,10 @@ export function TaskForm({ members, cases, caseId, meId }: {
         <select id="t-assignee" name="assignee_id" defaultValue={meId}>
           {members.map(m => <option key={m.id} value={m.id}>{m.full_name || '—'}</option>)}
         </select></div>
-      <div className="field"><label htmlFor="t-due">Prazo</label><input id="t-due" name="due_date" type="date" /></div>
+      <DueField id="t-due" />
       <div className="field"><label htmlFor="t-priority">Prioridade</label>
         <select id="t-priority" name="priority" defaultValue="media"><Options map={PRIORITY} /></select></div>
+      <label className="check" style={{ height: '3rem' }} title="O tempo registado nesta tarefa conta para faturar"><input type="checkbox" name="billable" defaultChecked /> Faturável</label>
       <SubmitButton className="btn" pendingText="A criar…">Adicionar</SubmitButton>
     </ActionForm>
   )

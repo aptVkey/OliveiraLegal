@@ -507,3 +507,7 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 .tabs--sm a{padding:.3rem .75rem;font-size:.75rem}
 @media (max-width:47.5em){.pager{justify-content:center}.pager__info{width:100%;text-align:center}}
 .pager__btn--arrow{font-size:1.15rem;line-height:1}
+.due-label{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem}
+.field .due-none{display:inline-flex;align-items:center;gap:.35rem;font-size:.6875rem;letter-spacing:0;text-transform:none;color:var(--muted);cursor:pointer;white-space:nowrap}
+.field .due-none input{width:auto;height:auto;margin:0;padding:0;accent-color:var(--olive)}
+.field input[type="date"]:disabled{opacity:.45}

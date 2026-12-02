@@ -8,6 +8,7 @@ import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { BackLink, Options, PageHead } from '@/components/ui'
 import { deleteTask, updateTask } from '../../actions'
+import { DueField } from '../../due-field'
 
 export const metadata: Metadata = { title: 'Editar tarefa' }
 
@@ -54,11 +55,15 @@ export default async function EditarTarefa({ params, searchParams }: {
             <select id="assignee_id" name="assignee_id" defaultValue={t.assignee_id ?? ''}>
               {members.map(m => <option key={m.id} value={m.id}>{m.full_name || '—'}</option>)}
             </select></div>
-          <div className="field"><label htmlFor="due_date">Prazo</label><input id="due_date" name="due_date" type="date" defaultValue={t.due_date ?? ''} /></div>
+          <DueField id="due_date" defaultValue={t.due_date ?? null} />
           <div className="field"><label htmlFor="priority">Prioridade</label>
             <select id="priority" name="priority" defaultValue={t.priority}><Options map={PRIORITY} /></select></div>
           <div className="field"><label htmlFor="status">Estado</label>
             <select id="status" name="status" defaultValue={t.status}><Options map={TASK_STATUS} /></select></div>
+          <div className="field full">
+            <label className="check"><input type="checkbox" name="billable" defaultChecked={t.billable !== false} /> Faturável</label>
+            <span className="small muted">Sem esta opção, o tempo registado nesta tarefa não conta para faturar (o tempo ainda por faturar desta tarefa acompanha a alteração).</span>
+          </div>
           <div className="field full"><label htmlFor="description">Descrição</label><textarea id="description" name="description" defaultValue={t.description ?? ''} /></div>
           <div className="form__actions"><SubmitButton>Guardar alterações</SubmitButton></div>
         </ActionForm>

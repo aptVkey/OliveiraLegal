@@ -20,7 +20,7 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const [leads, cases, myTasks, myTime, unbilled] = await Promise.all([
     db.from('leads').select('estimated_value').not('stage', 'in', '(ganho,perdido)'),
     db.from('cases').select('id', { count: 'exact', head: true }).neq('status', 'fechado'),
-    db.from('tasks').select('id, reference, title, description, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)')
+    db.from('tasks').select('id, reference, title, description, billable, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)')
       .eq('assignee_id', me.id).not('status', 'in', '(concluida,cancelada)').order('due_date', { ascending: true, nullsFirst: false }).limit(8),
     db.from('time_entries').select('minutes, billable, amount').eq('member_id', me.id).not('ended_at', 'is', null).gte('started_at', monthStart),
     CAN.billing(me.role)

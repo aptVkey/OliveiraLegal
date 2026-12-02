@@ -24,7 +24,7 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
   const db = await createClient()
   const query = (from: number, to: number) => {
     let q = db.from('tasks')
-      .select('id, reference, title, description, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)', { count: 'exact' })
+      .select('id, reference, title, description, billable, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)', { count: 'exact' })
       .order('due_date', { ascending: true, nullsFirst: false })
       .order('created_at', { ascending: false })
       .order('id')

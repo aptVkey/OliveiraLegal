@@ -43,9 +43,9 @@ export async function startTaskTimer(_: FormState, fd: FormData): Promise<FormSt
   const task_id = str(fd, 'task_id')
   if (!task_id) return { error: 'Tarefa em falta.' }
   const db = await createClient()
-  const { data: task } = await db.from('tasks').select('id, title, case_id, status').eq('id', task_id).maybeSingle()
+  const { data: task } = await db.from('tasks').select('id, title, case_id, status, billable').eq('id', task_id).maybeSingle()
   if (!task) return { error: 'Tarefa não encontrada.' }
-  const { error } = await db.from('time_entries').insert({ task_id, billable: !!task.case_id, description: task.title })
+  const { error } = await db.from('time_entries').insert({ task_id, billable: !!task.case_id && task.billable !== false, description: task.title })
   if (error) return { error: error.code === '23505' ? 'Já tem um cronómetro ativo. Conclua-o primeiro.' : dbError(error) }
   if (['por_fazer', 'em_pausa', 'a_aguardar'].includes(task.status)) await db.from('tasks').update({ status: 'em_curso' }).eq('id', task_id)
   refresh()

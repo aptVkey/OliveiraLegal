@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { dbError, str, type FormState } from '@/lib/forms'
+import { bool, dbError, str, type FormState } from '@/lib/forms'
 import { isTaskStatus } from '@/lib/labels'
 
 function refresh(caseId?: string | null) {
@@ -26,6 +26,7 @@ export async function createTask(_: FormState, fd: FormData): Promise<FormState>
     assignee_id: str(fd, 'assignee_id') ?? me.id,
     due_date: str(fd, 'due_date'),
     priority: str(fd, 'priority') ?? 'media',
+    billable: bool(fd, 'billable'),
     created_by: me.id,
   })
   if (error) return { error: dbError(error) }
@@ -74,6 +75,7 @@ export async function updateTask(_: FormState, fd: FormData): Promise<FormState>
     assignee_id: str(fd, 'assignee_id'),
     due_date: str(fd, 'due_date'),
     priority: str(fd, 'priority') ?? 'media',
+    billable: bool(fd, 'billable'),
     status,
   }).eq('id', id).select('reference, case_id').maybeSingle()
   if (error) {
