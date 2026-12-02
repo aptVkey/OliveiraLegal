@@ -82,7 +82,8 @@ export async function createMember(_: FormState, fd: FormData): Promise<FormStat
   // Papel e taxas gravados com a sessão do sócio (RLS, proteção e auditoria aplicam-se)
   const db = await createClient()
   const { error } = await db.from('profiles')
-    .update({ full_name: p.full_name, role: p.role, hourly_rate: p.hourly_rate, cost_rate: p.cost_rate })
+    // As contas novas ficam inativas na base de dados até um sócio as ativar (aqui)
+    .update({ full_name: p.full_name, role: p.role, hourly_rate: p.hourly_rate, cost_rate: p.cost_rate, active: true })
     .eq('id', userId)
   if (error) return { error: `Utilizador criado, mas o papel não foi guardado: ${dbError(error)}` }
   refresh()
