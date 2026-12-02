@@ -43,7 +43,7 @@ export async function disconnectDatalex() {
   redirect(HERE)
 }
 
-export type Counts = { inserted: number; linked: number; skipped: number; failed: number }
+export type Counts = { inserted: number; linked: number; skipped: number; failed: number; converted: number }
 export type StepResult = {
   ok?: boolean
   error?: string
@@ -106,11 +106,11 @@ export async function importStep(input: {
   const counts: StepResult['counts'] = {}
   const errors: NonNullable<StepResult['errors']> = []
   for (const [kind, rows] of batches) {
-    const c: Counts = { inserted: 0, linked: 0, skipped: 0, failed: 0 }
+    const c: Counts = { inserted: 0, linked: 0, skipped: 0, failed: 0, converted: 0 }
     for (let i = 0; i < rows.length; i += 500) {
       const { data, error } = await db.rpc('datalex_import', { p_kind: kind, p_rows: rows.slice(i, i + 500), p_members: members })
       if (error) return { error: error.message || 'Erro ao gravar os dados importados.' }
-      c.inserted += data.inserted; c.linked += data.linked; c.skipped += data.skipped; c.failed += data.failed
+      c.inserted += data.inserted; c.linked += data.linked; c.skipped += data.skipped; c.failed += data.failed; c.converted += data.converted ?? 0
       for (const er of data.errors ?? []) if (errors.length < 25) errors.push(er)
     }
     counts[kind] = c

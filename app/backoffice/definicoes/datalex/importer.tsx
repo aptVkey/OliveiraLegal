@@ -19,7 +19,7 @@ const KINDS: { key: Kind; label: string }[] = [
   { key: 'todos', label: 'Tarefas por fazer' },
   { key: 'entries', label: 'Registos de tempo' },
 ]
-const ZERO: Counts = { inserted: 0, linked: 0, skipped: 0, failed: 0 }
+const ZERO: Counts = { inserted: 0, linked: 0, skipped: 0, failed: 0, converted: 0 }
 const MIN_GAP = 900 // ms entre pedidos: abaixo do limite de 80 por minuto do dataLEX
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
@@ -88,7 +88,7 @@ export function Importer({ users, members, me, totals, disconnect }: {
       setCounts(c => {
         const n = { ...c }
         for (const [k, v] of Object.entries(r.counts ?? {}) as [Kind, Counts][]) {
-          n[k] = { inserted: n[k].inserted + v.inserted, linked: n[k].linked + v.linked, skipped: n[k].skipped + v.skipped, failed: n[k].failed + v.failed }
+          n[k] = { inserted: n[k].inserted + v.inserted, linked: n[k].linked + v.linked, skipped: n[k].skipped + v.skipped, failed: n[k].failed + v.failed, converted: n[k].converted + (v.converted ?? 0) }
         }
         return n
       })
@@ -118,7 +118,7 @@ export function Importer({ users, members, me, totals, disconnect }: {
                 <tbody>
                   <tr><td>Clientes</td><td className="num">{totals.clients}</td><td className="small">Clientes (com o mesmo NIF, liga ao cliente que já existe)</td></tr>
                   <tr><td>Assuntos</td><td className="num">{totals.matters}</td><td className="small">Casos, com a referência do backoffice</td></tr>
-                  <tr><td>Tarefas</td><td className="num">{totals.tasks}</td><td className="small">Por fazer → Tarefas · com duração → Tempo (minutos, taxa e estado de faturação do dataLEX)</td></tr>
+                  <tr><td>Tarefas</td><td className="num">{totals.tasks}</td><td className="small">Por fazer → Tarefas · com duração → Tempo (minutos, taxa e estado de faturação do dataLEX) · sem tempo → Tarefas concluídas</td></tr>
                 </tbody>
               </table>
             </div>
@@ -213,12 +213,15 @@ export function Importer({ users, members, me, totals, disconnect }: {
                     <tr key={k.key}><td>{k.label}</td><td className="num">{counts[k.key].inserted}</td><td className="num">{counts[k.key].linked || '—'}</td>
                       <td className="num">{counts[k.key].skipped}</td><td className="num">{counts[k.key].failed}</td></tr>
                   ))}
-                  <tr><td><strong style={{ fontWeight: 500 }}>Total</strong></td><td className="num">{sum('inserted')}</td><td className="num">{sum('linked')}</td><td className="num">{sum('skipped')}</td><td className="num">{sum('failed')}</td></tr>
+                  {counts.entries.converted > 0 && (
+                    <tr><td>Atos sem tempo → Tarefas concluídas</td><td className="num">{counts.entries.converted}</td><td className="num">—</td><td className="num">—</td><td className="num">—</td></tr>
+                  )}
+                  <tr><td><strong style={{ fontWeight: 500 }}>Total</strong></td><td className="num">{sum('inserted') + counts.entries.converted}</td><td className="num">{sum('linked')}</td><td className="num">{sum('skipped')}</td><td className="num">{sum('failed')}</td></tr>
                 </tbody>
               </table>
             </div>
             <p className="small muted" style={{ marginTop: '.75rem' }}>
-              Ligados = clientes que já existiam aqui com o mesmo NIF. Ignorados = já importados antes, ou tempo sem duração.
+              Ligados = clientes que já existiam aqui com o mesmo NIF. Ignorados = já importados antes (não são duplicados).
             </p>
             {errors.length > 0 && (
               <details style={{ marginTop: '1rem' }}>
