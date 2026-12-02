@@ -15,6 +15,8 @@ import { MemberAvatar } from '@/components/avatars'
 import { getHiddenColumns } from '@/lib/queries'
 import { EditIcon, TrashIcon } from '@/components/row-icons'
 import { SortTh } from '@/components/sort-th'
+import { Pagination } from '@/components/pagination'
+import { fetchAll, paging, slicePage } from '@/lib/paging'
 
 export const metadata: Metadata = { title: 'Clientes' }
 
@@ -42,25 +44,28 @@ type Sort = typeof SORTS[number]
 
 const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`
 
-export default async function Clientes({ searchParams }: { searchParams: Promise<{ q?: string; arquivo?: string; ordem?: string; dir?: string; apagado?: string; editado?: string }> }) {
+export default async function Clientes({ searchParams }: { searchParams: Promise<{ q?: string; arquivo?: string; ordem?: string; dir?: string; apagado?: string; editado?: string; pagina?: string; por?: string }> }) {
   const me = await requireMember()
   const manager = CAN.billing(me.role)
-  const { q = '', arquivo, ordem, dir: dirParam, apagado, editado } = await searchParams
+  const sp = await searchParams
+  const { q = '', arquivo, ordem, dir: dirParam, apagado, editado } = sp
+  const pg = paging(sp)
   const admin = me.role === 'socio'
   const archived = arquivo === '1'
   // Ordenação: ?ordem=<coluna>&dir=desc (o antigo ?ordem=desc continua a significar Nº decrescente)
   const sort: Sort = (SORTS as readonly string[]).includes(ordem ?? '') ? ordem as Sort : 'numero'
   const dir: 'asc' | 'desc' = dirParam === 'desc' || ordem === 'desc' ? 'desc' : 'asc'
   const db = await createClient()
-  let query = db.from('clients')
+  const base = () => db.from('clients')
     .select('id, number, kind, name, nif, email, phone, rgpd_consent, responsible:profiles!clients_responsible_id_fkey(full_name)')
-    .eq('archived', archived).order('number')
+    .eq('archived', archived).order('number').order('id')
   // Pesquisa por nº de cliente, nome, NIF, telemóvel ou e-mail.
   // Telemóvel e NIF ignoram espaços e outros separadores ("912345678" encontra "912 345 678").
   const term = q.replace(/[%,()"\\:]/g, ' ').trim()
+  let or: string[] = []
   if (term) {
     const like = `"%${term}%"`
-    const or = [`name.ilike.${like}`, `email.ilike.${like}`, `nif.ilike.${like}`, `phone.ilike.${like}`]
+    or = [`name.ilike.${like}`, `email.ilike.${like}`, `nif.ilike.${like}`, `phone.ilike.${like}`]
     const num = term.match(/^(?:n[º°o.]?\s*|#)?(\d{1,9})$/i)
     if (num) or.push(`number.eq.${Number(num[1])}`)
     const digits = term.replace(/\D/g, '')
@@ -68,10 +73,13 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
       const loose = digits.split('').join('[^0-9]*')
       or.push(`phone.imatch."${loose}"`, `nif.imatch."${loose}"`)
     }
-    query = query.or(or.join(','))
   }
-  // Lista e totais em paralelo (os totais são poucos e filtrados aqui para os clientes listados)
-  const [{ data: clients }, { data: totalsRows }, hidden] = await Promise.all([query, db.from('client_totals').select('*'), getHiddenColumns('clientes')])
+  // Todos os clientes filtrados (em blocos), para ordenar por qualquer coluna e depois paginar
+  const [clients, totalsRows, hidden] = await Promise.all([
+    fetchAll((a, b) => (or.length ? base().or(or.join(',')) : base()).range(a, b)),
+    fetchAll((a, b) => db.from('client_totals').select('*').order('client_id').range(a, b)),
+    getHiddenColumns('clientes'),
+  ])
   const columns = COLUMNS.filter(c => !c.manager || manager)
   const show = (k: string) => columns.some(c => c.key === k) && !hidden.has(k)
 
@@ -97,7 +105,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
     custo: (a, b) => tot(a, 'cost') - tot(b, 'cost'),
     rgpd: (a, b) => Number(a.rgpd_consent) - Number(b.rgpd_consent),
   }
-  clients?.sort((a, b) => (dir === 'asc' ? 1 : -1) * (cmp[sort](a, b) || a.number - b.number))
+  clients.sort((a, b) => (dir === 'asc' ? 1 : -1) * (cmp[sort](a, b) || a.number - b.number))
 
   const sum = (k: keyof Totals) => [...totals.values()].reduce((s, t) => s + Number(t[k] ?? 0), 0)
   const qs = (extra: Record<string, string | undefined>) => {
@@ -106,10 +114,12 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
     if (archived) p.set('arquivo', '1')
     if (sort !== 'numero') p.set('ordem', sort)
     if (dir !== 'asc') p.set('dir', dir)
+    if (pg.size !== 25) p.set('por', String(pg.size))
     for (const [k, v] of Object.entries(extra)) v ? p.set(k, v) : p.delete(k)
     const s = p.toString()
     return `/backoffice/clientes${s ? `?${s}` : ''}`
   }
+  const { rows: pageRows, info } = slicePage(clients, pg)
   const th = { sort, dir, href: (c: string, d: 'asc' | 'desc') => qs({ ordem: c === 'numero' ? undefined : c, dir: d === 'asc' ? undefined : d }) } as const
 
   return (
@@ -117,14 +127,14 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
       <PageHead
         eyebrow="Escritório"
         title="Clientes"
-        desc={`${clients?.length ?? 0} ${archived ? 'arquivados' : 'ativos'}`}
+        desc={`${clients.length} ${archived ? 'arquivados' : 'ativos'}`}
         actions={<Link className="btn btn--sm" href="/backoffice/clientes/novo">Novo cliente</Link>}
       />
 
       {apagado && <p className="alert alert--info" role="status" style={{ marginBottom: '1.25rem' }}>Cliente <strong>{apagado}</strong> apagado.</p>}
       {editado && <p className="alert alert--info" role="status" style={{ marginBottom: '1.25rem' }}>Dados de <strong>{editado}</strong> guardados.</p>}
 
-      {!!clients?.length && (
+      {!!clients.length && (
         <div className="totals">
           <div><p>Casos ativos</p><p>{sum('cases_open')}</p></div>
           <div><p>Horas faturáveis</p><p>{fmtMinutes(sum('billable_minutes'))}</p></div>
@@ -144,7 +154,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
         <ColumnPicker table="clientes" columns={columns.map(({ key, label }) => ({ key, label }))} hidden={[...hidden]} note="O nome do cliente aparece sempre." />
       </div>
 
-      {!clients?.length ? (
+      {!clients.length ? (
         <Empty title={q ? 'Sem resultados' : archived ? 'Sem clientes arquivados' : 'Ainda sem clientes'}>
           {q ? 'Experimente outra pesquisa.' : archived ? '' : 'Crie o primeiro cliente ou converta uma lead.'}
         </Empty>
@@ -167,7 +177,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
               {admin && <th className="num"><span className="sr-only">Ações</span></th>}
             </tr></thead>
             <tbody>
-              {clients.map(c => {
+              {pageRows.map(c => {
                 const t = totals.get(c.id)
                 const amount = Number(t?.amount ?? 0), unbilled = Number(t?.unbilled ?? 0)
                 return (
@@ -209,6 +219,8 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
           </table>
         </div>
       )}
+      <Pagination info={info} path="/backoffice/clientes" label="clientes"
+        params={{ q: q || undefined, arquivo: archived ? '1' : undefined, ordem: sort !== 'numero' ? sort : undefined, dir: dir !== 'asc' ? dir : undefined }} />
     </>
   )
 }

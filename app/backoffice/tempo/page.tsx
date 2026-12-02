@@ -12,6 +12,9 @@ import { Elapsed } from '@/components/elapsed'
 import { Badge, Empty, PageHead } from '@/components/ui'
 import { addManualEntry, deleteEntry, finishTimer, pauseTimer, resumeTimer, startTimer } from './actions'
 
+import { Pagination } from '@/components/pagination'
+import { fetchAll, paging, slicePage } from '@/lib/paging'
+
 export const metadata: Metadata = { title: 'Tempo' }
 
 const hm = (iso: string) => new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' }).format(new Date(iso))
@@ -29,23 +32,29 @@ function periodRange(p: string): [string, string | null] {
   return [new Date(today.getTime() - dow * 86400000).toISOString(), null]
 }
 
-export default async function Tempo({ searchParams }: { searchParams: Promise<{ periodo?: string; membro?: string; caso?: string; tarefa?: string; registado?: string }> }) {
+export default async function Tempo({ searchParams }: { searchParams: Promise<{ periodo?: string; membro?: string; caso?: string; tarefa?: string; registado?: string; pagina?: string; por?: string }> }) {
   const me = await requireMember()
-  const { periodo = 'semana', membro, caso, tarefa, registado } = await searchParams
+  const sp = await searchParams
+  const { periodo = 'semana', membro, caso, tarefa, registado } = sp
+  const pg = paging(sp)
   const manager = CAN.billing(me.role)
   const who = manager && membro ? membro : manager && membro === undefined ? me.id : me.id
   const db = await createClient()
   const [from, to] = periodRange(periodo)
 
-  let q = db.from('time_entries')
-    .select('id, started_at, minutes, billable, rate, amount, status, description, member_id, task:tasks(title), case:cases(id, reference, title), member:profiles!time_entries_member_id_fkey(full_name)')
-    .not('ended_at', 'is', null).gte('started_at', from).order('started_at', { ascending: false }).limit(500)
-  if (to) q = q.lt('started_at', to)
-  if (!(manager && membro === 'todos')) q = q.eq('member_id', who)
+  // Todos os registos do período (em blocos): os totais contam tudo; a tabela mostra uma página
+  const entriesQ = fetchAll((a, b) => {
+    let q = db.from('time_entries')
+      .select('id, started_at, minutes, billable, rate, amount, status, description, member_id, task:tasks(title), case:cases(id, reference, title), member:profiles!time_entries_member_id_fkey(full_name)')
+      .not('ended_at', 'is', null).gte('started_at', from).order('started_at', { ascending: false }).order('id')
+    if (to) q = q.lt('started_at', to)
+    if (!(manager && membro === 'todos')) q = q.eq('member_id', who)
+    return q.range(a, b)
+  }).then(data => ({ data }))
 
   const [{ data: running }, { data: entries }, cases, members, { data: myTasks }, { data: saved }] = await Promise.all([
     db.from('time_entries').select('id, started_at, paused_at, paused_seconds, description, task_id, billable, task:tasks(title), case:cases(id, reference, title)').eq('member_id', me.id).is('ended_at', null).maybeSingle(),
-    q, getOpenCasesLite(), manager ? getMembers() : Promise.resolve([]),
+    entriesQ, getOpenCasesLite(), manager ? getMembers() : Promise.resolve([]),
     db.from('tasks').select('id, title, case:cases(reference)').eq('assignee_id', me.id).not('status', 'in', '(concluida,cancelada)').order('due_date', { nullsFirst: false }).limit(100),
     registado
       ? db.from('time_entries').select('minutes, billable, amount, paused_seconds, task:tasks(title, status), case:cases(reference)').eq('id', registado).maybeSingle()
@@ -56,7 +65,8 @@ export default async function Tempo({ searchParams }: { searchParams: Promise<{ 
   ))
 
   const sum = (f: (e: any) => boolean, k: 'minutes' | 'amount') => (entries ?? []).filter(f).reduce((s, e) => s + Number(e[k] ?? 0), 0)
-  const memberParam = manager && membro ? `&membro=${membro}` : ''
+  const memberParam = (manager && membro ? `&membro=${membro}` : '') + (pg.size !== 25 ? `&por=${pg.size}` : '')
+  const { rows: pageRows, info } = slicePage(entries ?? [], pg)
 
   return (
     <>
@@ -142,6 +152,7 @@ export default async function Tempo({ searchParams }: { searchParams: Promise<{ 
         {manager && (
           <form>
             <input type="hidden" name="periodo" value={periodo} />
+            {pg.size !== 25 && <input type="hidden" name="por" value={pg.size} />}
             <select name="membro" defaultValue={membro ?? me.id} aria-label="Membro">
               <option value="todos">Toda a equipa</option>
               {members.map(m => <option key={m.id} value={m.id}>{m.full_name || '—'}</option>)}
@@ -161,7 +172,7 @@ export default async function Tempo({ searchParams }: { searchParams: Promise<{ 
         <div className="card table-wrap">
           <table className="table">
             <thead><tr><th>Data</th>{manager && <th>Membro</th>}<th>Caso</th><th>Tarefa / descrição</th><th className="num">Tempo</th><th className="num">Taxa</th><th className="num">Valor</th><th>Estado</th><th></th></tr></thead>
-            <tbody>{entries.map(e => (
+            <tbody>{pageRows.map(e => (
               <tr key={e.id}>
                 <td className="small">{fmtDate(e.started_at)}</td>
                 {manager && <td className="small">{(e.member as any)?.full_name ?? '—'}</td>}
@@ -180,6 +191,7 @@ export default async function Tempo({ searchParams }: { searchParams: Promise<{ 
           </table>
         </div>
       )}
+      <Pagination info={info} path="/backoffice/tempo" label="registos" params={{ periodo, membro: manager ? membro : undefined }} />
     </>
   )
 }

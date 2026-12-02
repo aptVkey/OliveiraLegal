@@ -9,22 +9,35 @@ import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { Badge, Empty, PageHead } from '@/components/ui'
 import { createPreInvoice } from './actions'
+import { Pagination } from '@/components/pagination'
+import { fetchAll, pageInfo, paging } from '@/lib/paging'
 
 export const metadata: Metadata = { title: 'Faturação' }
 
-export default async function Faturacao() {
+export default async function Faturacao({ searchParams }: { searchParams: Promise<{ pagina?: string; por?: string }> }) {
   const me = await requireMember()
   if (!CAN.billing(me.role)) return <Empty title="Sem acesso">A faturação está disponível apenas para sócios e financeiro.</Empty>
 
+  const pg = paging(await searchParams)
   const db = await createClient()
-  const [{ data: entries }, { data: invoices }] = await Promise.all([
-    db.from('time_entries').select('minutes, amount, case:cases!inner(client_id, client:clients(id, name))')
-      .eq('status', 'por_faturar').eq('billable', true).not('ended_at', 'is', null),
-    db.from('invoices').select('id, number, status, total, created_at, client:clients(name)').order('created_at', { ascending: false }).limit(100),
+  const invoicesQ = (from: number, to: number) => db.from('invoices')
+    .select('id, number, status, total, created_at, client:clients(name)', { count: 'exact' })
+    .order('created_at', { ascending: false }).order('id').range(from, to)
+  const [entries, firstInv] = await Promise.all([
+    // Todas as horas por faturar (em blocos), agrupadas por cliente
+    fetchAll((a, b) => db.from('time_entries').select('id, minutes, amount, case:cases!inner(client_id, client:clients(id, name))')
+      .eq('status', 'por_faturar').eq('billable', true).not('ended_at', 'is', null).order('id').range(a, b)),
+    invoicesQ(pg.from, pg.to),
   ])
+  // Pré-faturas: uma página de cada vez (página para lá do fim → última página)
+  let inv = firstInv
+  const invTotal = inv.error || inv.count == null ? ((await invoicesQ(0, 0)).count ?? 0) : inv.count
+  const info = pageInfo(pg, invTotal)
+  if (info.page !== pg.page || inv.error) inv = await invoicesQ((info.page - 1) * pg.size, info.page * pg.size - 1)
+  const invoices = inv.data
 
   const byClient = new Map<string, { id: string; name: string; minutes: number; amount: number; count: number }>()
-  for (const e of entries ?? []) {
+  for (const e of entries) {
     const c = (e.case as any)?.client
     if (!c) continue
     const row = byClient.get(c.id) ?? { id: c.id, name: c.name, minutes: 0, amount: 0, count: 0 }
@@ -65,7 +78,7 @@ export default async function Faturacao() {
       </div>
 
       <div className="card">
-        <h2>Pré-faturas</h2>
+        <h2>Pré-faturas{info.total ? ` · ${info.total}` : ''}</h2>
         {!invoices?.length ? <p className="small muted">Ainda não há pré-faturas.</p> : (
           <div className="table-wrap">
             <table className="table">
@@ -82,6 +95,7 @@ export default async function Faturacao() {
             </table>
           </div>
         )}
+        <Pagination info={info} path="/backoffice/faturacao" label="pré-faturas" params={{}} />
       </div>
     </>
   )

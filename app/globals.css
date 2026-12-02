@@ -492,3 +492,18 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 .wizard-errors{margin:.6rem 0 0;padding-left:1.1rem;display:grid;gap:.3rem;max-height:16rem;overflow:auto}
 .input-sm{height:2.25rem;max-width:100%;padding:0 2rem 0 .8rem;border:1px solid var(--rule);border-radius:999px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23626A43' stroke-width='1.4'/%3E%3C/svg%3E") right .7rem center/.9rem no-repeat;appearance:none;font-size:.8125rem;color:var(--ink)}
 @media (max-width:47.5em){.wizard-progress__row{grid-template-columns:1fr auto}.wizard-progress__bar{grid-column:1/-1;grid-row:2}}
+
+/* ── Paginação das listas ── */
+.pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.25rem;margin-top:1rem}
+.pager__info{margin:0}
+.pager__pages{display:flex;align-items:center;gap:.25rem}
+.pager__btn{display:inline-grid;place-items:center;min-width:2.1rem;height:2.1rem;padding:0 .55rem;border-radius:999px;font-size:.8125rem;color:var(--ink);text-decoration:none}
+.pager__btn:hover{background:rgba(98,106,67,.08)}
+.pager__btn[aria-current="page"]{background:var(--olive);color:var(--ivory)}
+.pager__btn.is-disabled{color:var(--muted);opacity:.45}
+.pager__gap{padding:0 .2rem;color:var(--muted)}
+.pager__sizes{display:flex;align-items:center;gap:.6rem}
+.tabs--sm{padding:.2rem}
+.tabs--sm a{padding:.3rem .75rem;font-size:.75rem}
+@media (max-width:47.5em){.pager{justify-content:center}.pager__info{width:100%;text-align:center}}
+.pager__btn--arrow{font-size:1.15rem;line-height:1}

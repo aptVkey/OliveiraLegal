@@ -23,6 +23,7 @@ function Search({ placeholder, param = 'q', delay = 250, autoFocus }: Props) {
     const t = setTimeout(() => {
       const next = new URLSearchParams(params.toString())
       if (value.trim()) next.set(param, value.trim()); else next.delete(param)
+      next.delete('pagina') // nova pesquisa começa na 1.ª página
       const qs = next.toString()
       startTransition(() => {
         router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })

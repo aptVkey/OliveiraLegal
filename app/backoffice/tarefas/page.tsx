@@ -8,36 +8,55 @@ import { TaskForm } from './task-form'
 import { TaskNotice } from './task-notice'
 import { TaskTable, type TaskRow, type TaskTotal } from './task-table'
 import { CAN } from '@/lib/roles'
+import { Pagination } from '@/components/pagination'
+import { fetchAll, pageInfo, paging } from '@/lib/paging'
 
 export const metadata: Metadata = { title: 'Tarefas' }
 
 const VIEWS = { minhas: 'As minhas', equipa: 'Toda a equipa' } as const
 const STATES = { abertas: 'Em aberto', concluidas: 'Fechadas' } as const
 
-export default async function Tarefas({ searchParams }: { searchParams: Promise<{ vista?: string; estado?: string; editada?: string; apagada?: string }> }) {
+export default async function Tarefas({ searchParams }: { searchParams: Promise<{ vista?: string; estado?: string; editada?: string; apagada?: string; pagina?: string; por?: string }> }) {
   const me = await requireMember()
-  const { vista = 'minhas', estado = 'abertas', editada, apagada } = await searchParams
+  const sp = await searchParams
+  const { vista = 'minhas', estado = 'abertas', editada, apagada } = sp
+  const pg = paging(sp)
   const db = await createClient()
-  let query = db.from('tasks')
-    .select('id, reference, title, description, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)')
-    .order('due_date', { ascending: true, nullsFirst: false })
-    .order('created_at', { ascending: false })
-  if (vista === 'minhas') query = query.eq('assignee_id', me.id)
-  query = estado === 'concluidas' ? query.in('status', ['concluida', 'cancelada']) : query.not('status', 'in', '(concluida,cancelada)')
-  const tasksQ = query.limit(300).then(r => r)
+  const query = (from: number, to: number) => {
+    let q = db.from('tasks')
+      .select('id, reference, title, description, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)', { count: 'exact' })
+      .order('due_date', { ascending: true, nullsFirst: false })
+      .order('created_at', { ascending: false })
+      .order('id')
+    if (vista === 'minhas') q = q.eq('assignee_id', me.id)
+    q = estado === 'concluidas' ? q.in('status', ['concluida', 'cancelada']) : q.not('status', 'in', '(concluida,cancelada)')
+    return q.range(from, to)
+  }
+  // Uma página de cada vez; se a página pedida já não existir (ex.: depois de concluir tarefas), mostra a última
+  let first = await query(pg.from, pg.to)
+  // Página para lá do fim: o Supabase responde com erro e sem total, por isso pede só o total
+  const total = first.error || first.count == null ? ((await query(0, 0)).count ?? 0) : first.count
+  const info = pageInfo(pg, total)
+  if (info.page !== pg.page || first.error) first = await query((info.page - 1) * pg.size, info.page * pg.size - 1)
+  const tasksQ = Promise.resolve(first)
   const [{ data: tasks }, members, cases, { data: tt }, { data: running }] = await Promise.all([
     tasksQ, getMembers(), getOpenCasesLite(),
     (async () => {
       const ids = ((await tasksQ).data ?? []).map(t => t.id)
-      return { data: ids.length ? ((await db.from('task_totals').select('*').in('task_id', ids)).data ?? []) as any[] : [] }
+      const out: any[] = []
+      for (let i = 0; i < ids.length; i += 100) {
+        const c = ids.slice(i, i + 100)
+        out.push(...await fetchAll((a, b) => db.from('task_totals').select('*').in('task_id', c).order('task_id').range(a, b)))
+      }
+      return { data: out }
     })(),
     db.from('time_entries').select('task_id').eq('member_id', me.id).is('ended_at', null).maybeSingle(),
   ])
   const totals: Record<string, TaskTotal> = Object.fromEntries((tt ?? []).map(t => [t.task_id, { minutes: t.minutes, amount: Number(t.amount), cost: Number(t.cost) }]))
-  const link = (v: string, e: string) => `/backoffice/tarefas?vista=${v}&estado=${e}`
+  const link = (v: string, e: string) => `/backoffice/tarefas?vista=${v}&estado=${e}${pg.size !== 25 ? `&por=${pg.size}` : ''}`
   return (
     <>
-      <PageHead eyebrow="Escritório" title="Tarefas" desc={`${tasks?.length ?? 0} ${estado === 'concluidas' ? 'concluídas ou canceladas' : 'em aberto'}`} />
+      <PageHead eyebrow="Escritório" title="Tarefas" desc={`${info.total} ${estado === 'concluidas' ? 'concluídas ou canceladas' : 'em aberto'}`} />
       <TaskNotice editada={editada} apagada={apagada} />
       <div className="card" style={{ marginBottom: '1.25rem' }}>
         <TaskForm members={members} cases={cases} meId={me.id} />
@@ -51,7 +70,8 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
         </nav>
       </div>
       {!tasks?.length ? <Empty title="Nada por aqui">{estado === 'abertas' ? 'Sem tarefas pendentes.' : 'Ainda sem tarefas concluídas ou canceladas.'}</Empty>
-        : <div className="card"><TaskTable tasks={tasks as unknown as TaskRow[]} totals={totals} showCost={CAN.billing(me.role)} meId={me.id} meRole={me.role} runningTaskId={running?.task_id} back={link(vista, estado)} /></div>}
+        : <div className="card"><TaskTable tasks={tasks as unknown as TaskRow[]} totals={totals} showCost={CAN.billing(me.role)} meId={me.id} meRole={me.role} runningTaskId={running?.task_id} back={`${link(vista, estado)}${info.page > 1 ? `&pagina=${info.page}` : ''}`} /></div>}
+      <Pagination info={info} path="/backoffice/tarefas" label="tarefas" params={{ vista, estado }} />
     </>
   )
 }
