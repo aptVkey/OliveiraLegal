@@ -507,7 +507,15 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 .tabs--sm a{padding:.3rem .75rem;font-size:.75rem}
 @media (max-width:47.5em){.pager{justify-content:center}.pager__info{width:100%;text-align:center}}
 .pager__btn--arrow{font-size:1.15rem;line-height:1}
-.due-label{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem}
-.field .due-none{display:inline-flex;align-items:center;gap:.35rem;font-size:.6875rem;letter-spacing:0;text-transform:none;color:var(--muted);cursor:pointer;white-space:nowrap}
-.field .due-none input{width:auto;height:auto;margin:0;padding:0;accent-color:var(--olive)}
 .field input[type="date"]:disabled{opacity:.45}
+
+/* Prazo: Sem prazo / Com prazo (+ calendário) */
+.due-control{display:flex;gap:.5rem;align-items:center}
+.due-toggle{display:inline-flex;flex:none;height:3rem;padding:.25rem;border:1px solid var(--rule);border-radius:10px;background:var(--paper)}
+.field .due-toggle label{display:inline-flex;align-items:center;gap:.4rem;padding:0 .85rem;border-radius:7px;font-size:.8125rem;letter-spacing:0;text-transform:none;color:var(--muted);cursor:pointer;white-space:nowrap;transition:background .2s,color .2s;position:relative}
+.field .due-toggle label::before{content:"";width:.8rem;height:.8rem;border-radius:50%;border:1.5px solid currentColor;flex:none;box-sizing:border-box}
+.field .due-toggle label.is-on{background:var(--olive);color:var(--ivory)}
+.field .due-toggle label.is-on::before{border-color:var(--ivory);background:radial-gradient(circle,var(--ivory) 0 .18rem,transparent .2rem)}
+.field .due-toggle input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.field .due-toggle label:has(input:focus-visible){outline:2px solid var(--olive);outline-offset:2px}
+.due-control input[type="date"]{flex:1;min-width:9.5rem}
