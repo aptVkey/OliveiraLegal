@@ -576,3 +576,23 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 .colpick__move button{display:inline-grid;place-items:center;width:1.6rem;height:1.6rem;padding:0;border:0;border-radius:6px;background:none;color:var(--olive);font-size:.8125rem;cursor:pointer}
 .colpick__move button:hover:not(:disabled){background:rgba(98,106,67,.1)}
 .colpick__move button:disabled{opacity:.25;cursor:default}
+
+/* Documentos anexados (cliente, caso, tarefa) */
+.docs__head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.docs__count{display:inline-block;min-width:1.4rem;margin-left:.5rem;padding:.05rem .45rem;border-radius:999px;background:rgba(98,106,67,.1);font-family:var(--sans);font-size:.75rem;text-align:center;vertical-align:middle}
+.docs__drop{margin-top:1rem;padding:1.1rem 1rem;border:1px dashed rgba(98,106,67,.45);border-radius:var(--radius);background:rgba(98,106,67,.04);text-align:center;transition:background .2s,border-color .2s}
+.docs__drop p{margin:0}
+.docs__drop p+p{margin-top:.3rem}
+.docs__drop.is-over{background:rgba(98,106,67,.12);border-color:var(--olive)}
+.docs__drop.is-busy{opacity:.75;cursor:progress}
+.docs__drop label{cursor:pointer}
+.docs__ok{margin-top:.75rem;color:var(--olive)}
+.docs__errors{margin:.75rem 0 0;padding-left:1.1rem;color:var(--danger);font-size:.8125rem}
+.docs__list{list-style:none;margin:1rem 0 0;padding:0}
+.doc{display:flex;align-items:center;gap:.8rem;padding:.7rem 0;border-top:1px solid var(--rule)}
+.doc__type{flex:none;display:grid;place-items:center;width:2.4rem;height:2.4rem;border-radius:.4rem;background:rgba(98,106,67,.1);color:var(--olive);font-size:.625rem;font-weight:600;letter-spacing:.04em}
+.doc__main{flex:1;min-width:0}
+.doc__main p{margin:.1rem 0 0}
+.doc__name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink);text-decoration:none}
+.doc__name:hover{color:var(--olive);text-decoration:underline}
+.doc .row-actions{flex:none;flex-wrap:nowrap}

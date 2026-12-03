@@ -14,6 +14,7 @@ import { NewTaskButton } from '../../tarefas/new-task-modal'
 import { TaskTable, type TaskRow, type TaskTotal } from '../../tarefas/task-table'
 import { addCaseMember, removeCaseMember, updateCase } from '../actions'
 import { CaseFields } from '../case-fields'
+import { DocumentsCard } from '../../documentos/documents-card'
 import { TaskNotice } from '../../tarefas/task-notice'
 
 export const metadata: Metadata = { title: 'Caso' }
@@ -72,6 +73,8 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
             {tasks?.length ? <TaskTable tasks={tasks as unknown as TaskRow[]} showCase={false} totals={taskTotals} showCost={manager} meId={me.id} meRole={me.role} runningTaskId={running?.task_id} back={`/backoffice/casos/${k.id}`} /> : <p className="small muted">Sem tarefas neste caso.</p>}
             <p className="small muted" style={{ marginTop: '1rem' }}>Cada tarefa tem um responsável. Use ▶ nas suas tarefas para contar o tempo: o valor soma à tarefa, ao caso e ao cliente.</p>
           </div>
+
+          <DocumentsCard kind="casos" targetId={k.id} me={me} />
 
           <div className="card">
             <h2>Tempo registado</h2>

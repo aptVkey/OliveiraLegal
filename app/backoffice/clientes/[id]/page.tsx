@@ -10,6 +10,7 @@ import { eur, fmtDate, fmtMinutes } from '@/lib/format'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { Badge, BackLink, Empty, PageHead, Stat } from '@/components/ui'
+import { DocumentsCard } from '../../documentos/documents-card'
 import { NotesPanel, type NoteRow } from '../../notas/notes-panel'
 import { addClientMember, removeClientMember, toggleArchiveClient, updateClientRecord } from '../actions'
 import { ClientFields } from '../client-fields'
@@ -96,6 +97,8 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
             )}
             <p className="small muted" style={{ marginTop: '1rem' }}>O valor de cada caso é a soma do tempo das suas tarefas e do tempo registado diretamente no caso.</p>
           </div>
+
+          <DocumentsCard kind="clientes" targetId={client.id} me={me} />
 
           <NotesPanel notes={(notes ?? []) as unknown as NoteRow[]} clientId={client.id} meId={me.id} isSocio={me.role === 'socio'} showOrigin />
 

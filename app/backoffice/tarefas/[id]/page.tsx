@@ -16,6 +16,7 @@ import { startTaskTimer } from '../../tempo/actions'
 import { setTaskStatus } from '../actions'
 import { StatusSelect } from '../status-select'
 import { TaskNotice } from '../task-notice'
+import { DocumentsCard } from '../../documentos/documents-card'
 
 export const metadata: Metadata = { title: 'Tarefa' }
 
@@ -90,6 +91,8 @@ export default async function Tarefa({ params, searchParams }: {
               ? <p className="task-desc">{t.description}</p>
               : <p className="small muted">Sem descrição. <Link className="link" href={`/backoffice/tarefas/${t.id}/editar?voltar=${encodeURIComponent(self)}`}>Acrescentar</Link></p>}
           </div>
+
+          <DocumentsCard kind="tarefas" targetId={t.id} me={me} />
 
           <div className="card">
             <h2>Tempo registado</h2>
