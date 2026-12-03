@@ -46,7 +46,10 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
   const { q = '', arquivo, ordem, dir: dirParam, apagado, editado } = sp
   const pg = paging(sp)
   const admin = me.role === 'socio'
-  const archived = arquivo === '1'
+  // ?arquivo=1 → arquivados · ?arquivo=todos → todos · sem parâmetro → ativos
+  const view: 'ativos' | 'arquivados' | 'todos' = arquivo === '1' ? 'arquivados' : arquivo === 'todos' ? 'todos' : 'ativos'
+  const archived = view === 'arquivados'
+  const arquivoParam = view === 'arquivados' ? '1' : view === 'todos' ? 'todos' : undefined
   // Ordenação: ?ordem=<coluna>&dir=desc (o antigo ?ordem=desc continua a significar Nº decrescente)
   const sort: Sort = (SORTS as readonly string[]).includes(ordem ?? '') ? ordem as Sort : 'numero'
   const dir: 'asc' | 'desc' = dirParam === 'desc' || ordem === 'desc' ? 'desc' : 'asc'
@@ -72,13 +75,14 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
     }
   }
   const filtered = <T,>(sel: string, opts?: { count: 'exact' }) => {
-    let b = db.from('client_list').select(sel, opts).eq('archived', archived)
+    let b = db.from('client_list').select(sel, opts)
+    if (view !== 'todos') b = b.eq('archived', archived)
     if (or.length) b = b.or(or.join(','))
     return b as unknown as T
   }
   type Row = {
     id: string; number: number; kind: string; name: string; nif: string | null; email: string | null; phone: string | null
-    rgpd_consent: boolean; responsible_name: string | null
+    rgpd_consent: boolean; archived: boolean; responsible_name: string | null
     cases_total: number; cases_open: number; billable_minutes: number; nonbillable_minutes: number
     amount: number; cost: number; unbilled: number; billed: number
   }
@@ -100,7 +104,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
   const qs = (extra: Record<string, string | undefined>) => {
     const p = new URLSearchParams()
     if (q) p.set('q', q)
-    if (archived) p.set('arquivo', '1')
+    if (arquivoParam) p.set('arquivo', arquivoParam)
     if (sort !== 'numero') p.set('ordem', sort)
     if (dir !== 'asc') p.set('dir', dir)
     if (pg.size !== 25) p.set('por', String(pg.size))
@@ -115,7 +119,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
       <PageHead
         eyebrow="Escritório"
         title="Clientes"
-        desc={`${total} ${archived ? 'arquivados' : 'ativos'}`}
+        desc={`${total} ${view === 'todos' ? 'no total (ativos e arquivados)' : view}`}
         actions={<Link className="btn btn--sm" href="/backoffice/clientes/novo">Novo cliente</Link>}
       />
 
@@ -136,8 +140,9 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
       <div className="toolbar">
         <LiveSearch placeholder="Nº, nome, NIF, telemóvel ou e-mail" />
         <nav className="tabs" aria-label="Estado">
-          <Link href={qs({ arquivo: undefined })} aria-current={!archived ? 'page' : undefined}>Ativos</Link>
-          <Link href={qs({ arquivo: '1' })} aria-current={archived ? 'page' : undefined}>Arquivados</Link>
+          <Link href={qs({ arquivo: undefined })} aria-current={view === 'ativos' ? 'page' : undefined}>Ativos</Link>
+          <Link href={qs({ arquivo: '1' })} aria-current={view === 'arquivados' ? 'page' : undefined}>Arquivados</Link>
+          <Link href={qs({ arquivo: 'todos' })} aria-current={view === 'todos' ? 'page' : undefined}>Todos</Link>
         </nav>
         <ColumnPicker table="clientes" columns={columns.map(({ key, label }) => ({ key, label }))} hidden={[...hidden]} note="O nome do cliente aparece sempre." />
       </div>
@@ -173,6 +178,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                     {show('numero') && <td className="num muted card-hide">{c.number}</td>}
                     <td>
                       <Link className="row-link" href={`/backoffice/clientes/${c.id}`}>{c.name}</Link>
+                      {view === 'todos' && c.archived && <> <Badge tone="off">Arquivado</Badge></>}
                       <div className="small muted">{[label(CLIENT_KIND, c.kind), c.nif && `NIF ${c.nif}`].filter(Boolean).join(' · ')}</div>
                     </td>
                     {show('telemovel') && <td className="small nowrap">{c.phone ? <a href={tel(c.phone)}>{c.phone}</a> : <span className="muted">—</span>}</td>}
@@ -208,7 +214,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
         </div>
       )}
       <Pagination info={info} path="/backoffice/clientes" label="clientes"
-        params={{ q: q || undefined, arquivo: archived ? '1' : undefined, ordem: sort !== 'numero' ? sort : undefined, dir: dir !== 'asc' ? dir : undefined }} />
+        params={{ q: q || undefined, arquivo: arquivoParam, ordem: sort !== 'numero' ? sort : undefined, dir: dir !== 'asc' ? dir : undefined }} />
     </>
   )
 }
