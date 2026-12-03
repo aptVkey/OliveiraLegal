@@ -92,7 +92,6 @@ export default async function Tarefa({ params, searchParams }: {
               : <p className="small muted">Sem descrição. <Link className="link" href={`/backoffice/tarefas/${t.id}/editar?voltar=${encodeURIComponent(self)}`}>Acrescentar</Link></p>}
           </div>
 
-          <DocumentsCard kind="tarefas" targetId={t.id} me={me} />
 
           <div className="card">
             <h2>Tempo registado</h2>
@@ -123,6 +122,8 @@ export default async function Tarefa({ params, searchParams }: {
         </div>
 
         <div className="stack">
+          <DocumentsCard kind="tarefas" targetId={t.id} me={me} />
+
           <div className="card">
             <h2>Ficha</h2>
             <dl className="dl">

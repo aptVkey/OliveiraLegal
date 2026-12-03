@@ -74,7 +74,6 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
             <p className="small muted" style={{ marginTop: '1rem' }}>Cada tarefa tem um responsável. Use ▶ nas suas tarefas para contar o tempo: o valor soma à tarefa, ao caso e ao cliente.</p>
           </div>
 
-          <DocumentsCard kind="casos" targetId={k.id} me={me} />
 
           <div className="card">
             <h2>Tempo registado</h2>
@@ -118,6 +117,8 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
         </div>
 
         <div className="stack">
+          <DocumentsCard kind="casos" targetId={k.id} me={me} />
+
           <div className="card">
             <h2>Ficha</h2>
             <dl className="dl">

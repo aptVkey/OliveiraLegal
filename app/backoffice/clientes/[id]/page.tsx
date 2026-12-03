@@ -98,7 +98,6 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
             <p className="small muted" style={{ marginTop: '1rem' }}>O valor de cada caso é a soma do tempo das suas tarefas e do tempo registado diretamente no caso.</p>
           </div>
 
-          <DocumentsCard kind="clientes" targetId={client.id} me={me} />
 
           <NotesPanel notes={(notes ?? []) as unknown as NoteRow[]} clientId={client.id} meId={me.id} isSocio={me.role === 'socio'} showOrigin />
 
@@ -113,6 +112,8 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
         </div>
 
         <div className="stack">
+          <DocumentsCard kind="clientes" targetId={client.id} me={me} />
+
           <div className="card">
             <h2>Equipa do cliente</h2>
             <p className="small muted" style={{ marginBottom: '.9rem' }}>Quem entra na equipa de um caso fica associado automaticamente.</p>
