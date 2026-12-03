@@ -6,6 +6,13 @@ import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { dbError, num, str, type FormState } from '@/lib/forms'
 
+const TIERS = ['normal', 'prioritaria', 'desconto']
+// Taxa horária do caso: só o sócio a define (o campo vem desativado para os outros e a base de dados confirma)
+function rateTier(fd: FormData, role: string): { rate_tier?: string } {
+  const t = str(fd, 'rate_tier')
+  return role === 'socio' && t && TIERS.includes(t) ? { rate_tier: t } : {}
+}
+
 function caseFields(fd: FormData) {
   const status = str(fd, 'status') ?? 'aberto'
   return {
@@ -24,8 +31,8 @@ function caseFields(fd: FormData) {
 }
 
 export async function createCase(_: FormState, fd: FormData): Promise<FormState> {
-  await requireMember()
-  const f = caseFields(fd)
+  const me = await requireMember()
+  const f = { ...caseFields(fd), ...rateTier(fd, me.role) }
   if (!f.title) return { error: 'Indique o assunto do caso.' }
   if (!f.client_id) return { error: 'Escolha o cliente.' }
   const db = await createClient()
@@ -38,7 +45,7 @@ export async function createCase(_: FormState, fd: FormData): Promise<FormState>
 export async function updateCase(_: FormState, fd: FormData): Promise<FormState> {
   const me = await requireMember()
   const id = str(fd, 'id')
-  const f: ReturnType<typeof caseFields> & { client_seq?: number } = caseFields(fd)
+  const f: ReturnType<typeof caseFields> & { client_seq?: number; rate_tier?: string } = { ...caseFields(fd), ...rateTier(fd, me.role) }
   if (!id || !f.title || !f.client_id) return { error: 'Preencha o assunto e o cliente.' }
   // Nº do caso (4 dígitos da Ref.): só o sócio altera; o campo vem desativado para os outros
   const seqRaw = str(fd, 'client_seq')

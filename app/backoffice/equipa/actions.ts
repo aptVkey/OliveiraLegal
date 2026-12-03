@@ -41,15 +41,21 @@ function readProfile(fd: FormData) {
     email: str(fd, 'email')?.toLowerCase() ?? null,
     role: str(fd, 'role') ?? 'assistente',
     hourly_rate: num(fd, 'hourly_rate'),
+    hourly_rate_high: num(fd, 'hourly_rate_high'),
+    hourly_rate_low: num(fd, 'hourly_rate_low'),
     cost_rate: num(fd, 'cost_rate'),
   }
 }
+
+const rates = (p: ReturnType<typeof readProfile>) => ({
+  hourly_rate: p.hourly_rate, hourly_rate_high: p.hourly_rate_high, hourly_rate_low: p.hourly_rate_low, cost_rate: p.cost_rate,
+})
 
 function invalid(p: ReturnType<typeof readProfile>): string | null {
   if (!p.full_name) return 'Indique o nome.'
   if (!p.email || !EMAIL.test(p.email)) return 'Indique um e-mail válido.'
   if (!(p.role in ROLES)) return 'Papel inválido.'
-  if ((p.hourly_rate ?? 0) < 0 || (p.cost_rate ?? 0) < 0) return 'As taxas não podem ser negativas.'
+  if ([p.hourly_rate, p.hourly_rate_high, p.hourly_rate_low, p.cost_rate].some(n => (n ?? 0) < 0)) return 'As taxas não podem ser negativas.'
   return null
 }
 
@@ -83,7 +89,7 @@ export async function createMember(_: FormState, fd: FormData): Promise<FormStat
   const db = await createClient()
   const { error } = await db.from('profiles')
     // As contas novas ficam inativas na base de dados até um sócio as ativar (aqui)
-    .update({ full_name: p.full_name, role: p.role, hourly_rate: p.hourly_rate, cost_rate: p.cost_rate, active: true })
+    .update({ full_name: p.full_name, role: p.role, ...rates(p), active: true })
     .eq('id', userId)
   if (error) return { error: `Utilizador criado, mas o papel não foi guardado: ${dbError(error)}` }
   refresh()
@@ -102,7 +108,7 @@ export async function updateMember(_: FormState, fd: FormData): Promise<FormStat
   const db = await createClient()
   const { data: prev } = await db.from('profiles').select('active').eq('id', id).single()
   const { error } = await db.from('profiles').update({
-    full_name: p.full_name, role: p.role, hourly_rate: p.hourly_rate, cost_rate: p.cost_rate, active,
+    full_name: p.full_name, role: p.role, ...rates(p), active,
   }).eq('id', id)
   if (error) return { error: dbError(error) }
 

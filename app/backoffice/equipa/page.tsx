@@ -18,7 +18,7 @@ export default async function Equipa({ searchParams }: { searchParams: Promise<{
   const isSocio = me.role === 'socio'
   const db = await createClient()
   const [{ data: members }, { data: rates }] = await Promise.all([
-    db.from('profiles').select('id, full_name, role, hourly_rate, active').order('active', { ascending: false }).order('full_name'),
+    db.from('profiles').select('id, full_name, role, hourly_rate, hourly_rate_high, hourly_rate_low, active').order('active', { ascending: false }).order('full_name'),
     db.from('role_rates').select('role, hourly_rate'),
   ])
   const roleRate = new Map((rates ?? []).map(r => [r.role as Role, Number(r.hourly_rate)]))
@@ -59,7 +59,9 @@ export default async function Equipa({ searchParams }: { searchParams: Promise<{
                     {m.id === me.id && <span className="small muted"> (eu)</span>}</td>
                   {isSocio && <td className="small">{a?.email ?? '—'}</td>}
                   <td>{ROLES[m.role as Role]}</td>
-                  <td className="num">{eur(m.hourly_rate ?? roleRate.get(m.role as Role))}{m.hourly_rate == null && <div className="small muted">taxa do papel</div>}</td>
+                  <td className="num">{eur(m.hourly_rate ?? roleRate.get(m.role as Role))}{m.hourly_rate == null && <div className="small muted">taxa do papel</div>}
+                    {(m.hourly_rate_high != null || m.hourly_rate_low != null) && <div className="small muted">
+                      {[m.hourly_rate_high != null && `Prior. ${eur(m.hourly_rate_high)}`, m.hourly_rate_low != null && `Desc. ${eur(m.hourly_rate_low)}`].filter(Boolean).join(' · ')}</div>}</td>
                   {isSocio && <td className="small">{a?.last ? fmtDateTime(a.last) : '—'}</td>}
                   <td>{!m.active ? <Badge tone="off">Inativo</Badge> : pending ? <Badge tone="warn">Convite pendente</Badge> : <Badge tone="ok">Ativo</Badge>}</td>
                   {isSocio && (

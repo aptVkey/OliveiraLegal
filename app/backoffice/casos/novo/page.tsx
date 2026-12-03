@@ -28,7 +28,7 @@ export default async function NovoCaso({ searchParams }: { searchParams: Promise
       <PageHead eyebrow="Escritório" title={<>Novo <em>caso</em></>} desc="A referência é atribuída automaticamente." />
       <div className="card">
         <ActionForm action={createCase} className="form">
-          <CaseFields value={{ client_id: cliente ?? '', responsible_id: me.id, opened_at: todayISO() }} clientLabel={client?.name} members={members} areas={areas} />
+          <CaseFields value={{ client_id: cliente ?? '', responsible_id: me.id, opened_at: todayISO() }} clientLabel={client?.name} members={members} areas={areas} canEditRate={me.role === 'socio'} />
           <div className="form__actions"><SubmitButton>Abrir caso</SubmitButton></div>
         </ActionForm>
       </div>

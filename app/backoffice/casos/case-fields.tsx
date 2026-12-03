@@ -1,10 +1,12 @@
-import { BILLING, CASE_STATUS } from '@/lib/labels'
+import { BILLING, CASE_STATUS, RATE_TIER } from '@/lib/labels'
 import { Options } from '@/components/ui'
 import { SearchSelect } from '@/components/search-select'
 
-export function CaseFields({ value, clientLabel, members, areas, canEditSeq = false }: {
+export function CaseFields({ value, clientLabel, members, areas, canEditSeq = false, canEditRate = false }: {
   value: Record<string, any> | null
   canEditSeq?: boolean
+  /** Só o sócio escolhe a taxa horária (normal / prioritária / com desconto) */
+  canEditRate?: boolean
   /** Nome do cliente atual (a lista de clientes é pedida só quando o campo é aberto) */
   clientLabel?: string
   members: { id: string; full_name: string }[]
@@ -42,6 +44,10 @@ export function CaseFields({ value, clientLabel, members, areas, canEditSeq = fa
       <div className="field"><label htmlFor="billing_type">Honorários</label>
         <select id="billing_type" name="billing_type" defaultValue={v('billing_type') || 'hora'}><Options map={BILLING} /></select></div>
       <div className="field"><label htmlFor="fixed_fee">Valor fixo ou avença (€)</label><input id="fixed_fee" name="fixed_fee" inputMode="decimal" defaultValue={v('fixed_fee')} /></div>
+      <div className="field"><label htmlFor="rate_tier">Taxa horária</label>
+        <select id="rate_tier" name="rate_tier" defaultValue={v('rate_tier') || 'normal'} disabled={!canEditRate}
+          title={canEditRate ? undefined : 'Só um sócio pode alterar a taxa horária do caso'}><Options map={RATE_TIER} /></select>
+        <span className="small muted">Taxa de cada membro aplicada ao tempo registado neste caso.</span></div>
       <div className="field"><label htmlFor="opened_at">Data de abertura</label><input id="opened_at" name="opened_at" type="date" defaultValue={v('opened_at')} /></div>
       <div className="field full"><label htmlFor="description">Descrição</label><textarea id="description" name="description" defaultValue={v('description')} /></div>
     </>

@@ -29,7 +29,7 @@ export default async function EditarCaso({ params }: { params: Promise<{ id: str
         <ActionForm action={updateCase} className="form">
           <input type="hidden" name="id" value={k.id} />
           <input type="hidden" name="back" value="lista" />
-          <CaseFields value={k} clientLabel={(k.client as { name?: string } | null)?.name} members={members} areas={areas} canEditSeq={me.role === 'socio'} />
+          <CaseFields value={k} clientLabel={(k.client as { name?: string } | null)?.name} members={members} areas={areas} canEditSeq={me.role === 'socio'} canEditRate={me.role === 'socio'} />
           <div className="form__actions"><SubmitButton>Guardar alterações</SubmitButton></div>
         </ActionForm>
       </div>

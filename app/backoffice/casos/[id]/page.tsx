@@ -5,7 +5,7 @@ import { requireMember } from '@/lib/auth'
 import { CAN } from '@/lib/roles'
 import { createClient } from '@/lib/supabase/server'
 import { getAreas, getMembers } from '@/lib/queries'
-import { BILLING, CASE_STATUS, ENTRY_STATUS, label } from '@/lib/labels'
+import { BILLING, CASE_STATUS, ENTRY_STATUS, RATE_TIER, label } from '@/lib/labels'
 import { eur, fmtDate, fmtMinutes } from '@/lib/format'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
@@ -107,7 +107,7 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
               <summary>Editar caso</summary>
               <ActionForm action={updateCase} className="form">
                 <input type="hidden" name="id" value={k.id} />
-                <CaseFields value={k} clientLabel={k.client?.name} members={members} areas={areas} canEditSeq={me.role === 'socio'} />
+                <CaseFields value={k} clientLabel={k.client?.name} members={members} areas={areas} canEditSeq={me.role === 'socio'} canEditRate={me.role === 'socio'} />
                 <div className="form__actions"><SubmitButton>Guardar</SubmitButton></div>
               </ActionForm>
             </details>
@@ -122,6 +122,7 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
               <dt>Área</dt><dd>{k.area?.name ?? '—'}</dd>
               <dt>Responsável</dt><dd>{k.responsible?.full_name ?? '—'}</dd>
               <dt>Honorários</dt><dd>{label(BILLING, k.billing_type)}{k.fixed_fee != null && k.billing_type !== 'hora' ? ` · ${eur(k.fixed_fee)}` : ''}</dd>
+              <dt>Taxa horária</dt><dd>{label(RATE_TIER, k.rate_tier)}</dd>
               <dt>Aberto a</dt><dd>{fmtDate(k.opened_at)}</dd>
               {k.closed_at && <><dt>Fechado a</dt><dd>{fmtDate(k.closed_at)}</dd></>}
             </dl>

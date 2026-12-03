@@ -22,7 +22,7 @@ export default async function EditarUtilizador({ params, searchParams }: {
   const { criado } = await searchParams
   const db = await createClient()
   const [{ data: m }, { count: entries }, { data: rates }, u] = await Promise.all([
-    db.from('profiles').select('id, full_name, role, hourly_rate, cost_rate, active, created_at').eq('id', id).maybeSingle(),
+    db.from('profiles').select('id, full_name, role, hourly_rate, hourly_rate_high, hourly_rate_low, cost_rate, active, created_at').eq('id', id).maybeSingle(),
     db.from('time_entries').select('id', { count: 'exact', head: true }).eq('member_id', id),
     db.from('role_rates').select('role, hourly_rate'),
     isAdminConfigured ? createAdminClient().auth.admin.getUserById(id).then(r => r.data.user) : Promise.resolve(null),
