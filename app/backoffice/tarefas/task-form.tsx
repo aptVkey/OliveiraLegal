@@ -4,10 +4,11 @@ import { SubmitButton } from '@/components/submit-button'
 import { Options } from '@/components/ui'
 import { createTask } from './actions'
 import { DueField } from './due-field'
+import { SearchSelect } from '@/components/search-select'
 
 export function TaskForm({ members, cases, caseId, meId }: {
   members: { id: string; full_name: string }[]
-  cases?: { id: string; reference: string; title: string }[]
+  cases?: { id: string; reference: string; title: string; client?: string | null }[]
   caseId?: string
   meId: string
 }) {
@@ -17,10 +18,8 @@ export function TaskForm({ members, cases, caseId, meId }: {
       <div className="field field--grow"><label htmlFor="t-title">Nova tarefa</label><input id="t-title" name="title" required placeholder="O que é preciso fazer?" /></div>
       {!caseId && cases && (
         <div className="field"><label htmlFor="t-case">Caso</label>
-          <select id="t-case" name="case_id" defaultValue="">
-            <option value="">Interna</option>
-            {cases.map(c => <option key={c.id} value={c.id}>{c.reference} · {c.title}</option>)}
-          </select></div>
+          <SearchSelect id="t-case" name="case_id" emptyLabel="Interna" placeholder="Pesquisar caso (ref., título, cliente)…"
+            options={cases.map(c => ({ value: c.id, label: `${c.reference} · ${c.title}`, hint: c.client ?? undefined }))} /></div>
       )}
       <div className="field"><label htmlFor="t-assignee">Responsável</label>
         <select id="t-assignee" name="assignee_id" defaultValue={meId}>

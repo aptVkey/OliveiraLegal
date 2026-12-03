@@ -1,5 +1,6 @@
 import 'server-only'
 import { createClient } from '@/lib/supabase/server'
+import { fetchAll } from '@/lib/paging'
 
 export async function getMembers() {
   const db = await createClient()
@@ -13,16 +14,22 @@ export async function getAreas() {
   return (data ?? []) as { id: string; name: string; active: boolean }[]
 }
 
+// Listas completas para seleções (o Supabase devolve no máximo 1000 linhas por pedido: lê em blocos)
 export async function getClientsLite() {
   const db = await createClient()
-  const { data } = await db.from('clients').select('id, name').eq('archived', false).order('name')
-  return (data ?? []) as { id: string; name: string }[]
+  const data = await fetchAll((a, b) => db.from('clients').select('id, name, number').eq('archived', false).order('name').order('id').range(a, b))
+  return data as { id: string; name: string; number: number }[]
 }
 
-export async function getOpenCasesLite() {
+export type CaseLite = { id: string; reference: string; title: string; client?: string | null }
+export async function getOpenCasesLite(): Promise<CaseLite[]> {
   const db = await createClient()
-  const { data } = await db.from('cases').select('id, reference, title').neq('status', 'fechado').order('reference', { ascending: false })
-  return (data ?? []) as { id: string; reference: string; title: string }[]
+  const data = await fetchAll((a, b) => db.from('cases').select('id, reference, title, client_seq, client:clients(name, number)')
+    .neq('status', 'fechado').order('id').range(a, b))
+  // Pela Ref.: nº do cliente e depois nº do caso
+  return (data as any[])
+    .sort((x, y) => (x.client?.number ?? 0) - (y.client?.number ?? 0) || x.client_seq - y.client_seq)
+    .map(k => ({ id: k.id, reference: k.reference, title: k.title, client: k.client?.name ?? null }))
 }
 
 // Colunas que o utilizador escondeu numa tabela (preferência guardada na conta)

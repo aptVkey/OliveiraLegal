@@ -543,3 +543,16 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 .section-head .section-title{margin:0}
 .tabs__count{display:inline-block;min-width:1.35rem;margin-left:.3rem;padding:.05rem .4rem;border-radius:999px;background:rgba(98,106,67,.1);font-size:.6875rem;text-align:center}
 .tabs a[aria-current="page"] .tabs__count{background:rgba(243,239,229,.22)}
+
+/* ── Seleção com pesquisa ── */
+.search-select{position:relative;min-width:12rem}
+.search-select input[type="text"]{width:100%;height:3rem;padding:0 2.4rem 0 1rem;border:1px solid var(--rule);border-radius:10px;outline:0;text-overflow:ellipsis;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23626A43' stroke-width='1.4'/%3E%3C/svg%3E") right .9rem center/1rem no-repeat;transition:border-color .3s,box-shadow .3s}
+.search-select.is-open input[type="text"]{border-color:var(--olive);box-shadow:0 0 0 4px rgba(98,106,67,.1);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5' fill='none' stroke='%23626A43' stroke-width='1.5'/%3E%3C/svg%3E")}
+.search-select input[type="text"]:not(:focus)::placeholder{color:var(--ink)}
+.search-select__list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + .35rem);min-width:18rem;max-height:20rem;overflow:auto;margin:0;padding:.35rem;list-style:none;border:1px solid var(--rule);border-radius:12px;background:var(--paper);box-shadow:0 18px 40px -18px rgba(40,44,28,.4)}
+.search-select__list li[role="option"]{display:flex;flex-direction:column;gap:.1rem;padding:.55rem .75rem;border-radius:8px;font-size:.875rem;line-height:1.35;cursor:pointer}
+.search-select__list li[role="option"] small{font-size:.75rem;color:var(--muted)}
+.search-select__list li[aria-selected="true"]{background:rgba(98,106,67,.1)}
+.search-select__list li.is-current span{font-weight:500;color:var(--olive-deep)}
+.search-select__empty,.search-select__more{padding:.6rem .75rem;font-size:.8125rem;color:var(--muted)}
+.search-select__more{border-top:1px solid var(--rule);margin-top:.25rem}

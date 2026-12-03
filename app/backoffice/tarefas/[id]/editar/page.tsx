@@ -9,6 +9,7 @@ import { SubmitButton } from '@/components/submit-button'
 import { BackLink, Options, PageHead } from '@/components/ui'
 import { deleteTask, updateTask } from '../../actions'
 import { DueField } from '../../due-field'
+import { SearchSelect } from '@/components/search-select'
 
 export const metadata: Metadata = { title: 'Editar tarefa' }
 
@@ -40,10 +41,8 @@ export default async function EditarTarefa({ params, searchParams }: {
           <input type="hidden" name="voltar" value={back} />
           <div className="field full"><label htmlFor="title">Tarefa *</label><input id="title" name="title" required defaultValue={t.title} /></div>
           <div className="field"><label htmlFor="case_id">Caso</label>
-            <select id="case_id" name="case_id" defaultValue={t.case_id ?? ''}>
-              <option value="">Interna</option>
-              {cases.map(c => <option key={c.id} value={c.id}>{c.reference} · {c.title}</option>)}
-            </select></div>
+            <SearchSelect id="case_id" name="case_id" defaultValue={t.case_id ?? ''} emptyLabel="Interna (sem caso)" placeholder="Pesquisar caso (ref., título, cliente)…"
+              options={cases.map(c => ({ value: c.id, label: `${c.reference} · ${c.title}`, hint: (c as { client?: string | null }).client ?? undefined }))} /></div>
           <div className="field"><label htmlFor="seq">Nº da tarefa</label>
             <div className="input-prefix">
               <span aria-hidden="true">{kase?.reference ?? 'INT'}-</span>

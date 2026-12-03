@@ -13,6 +13,7 @@ import { Badge, Empty, PageHead } from '@/components/ui'
 import { addManualEntry, deleteEntry, finishTimer, pauseTimer, resumeTimer, startTimer } from './actions'
 
 import { Pagination } from '@/components/pagination'
+import { SearchSelect, type SearchOption } from '@/components/search-select'
 import { fetchAll, paging, slicePage } from '@/lib/paging'
 
 export const metadata: Metadata = { title: 'Tempo' }
@@ -55,14 +56,18 @@ export default async function Tempo({ searchParams }: { searchParams: Promise<{ 
   const [{ data: running }, { data: entries }, cases, members, { data: myTasks }, { data: saved }] = await Promise.all([
     db.from('time_entries').select('id, started_at, paused_at, paused_seconds, description, task_id, billable, task:tasks(title), case:cases(id, reference, title)').eq('member_id', me.id).is('ended_at', null).maybeSingle(),
     entriesQ, getOpenCasesLite(), manager ? getMembers() : Promise.resolve([]),
-    db.from('tasks').select('id, title, case:cases(reference)').eq('assignee_id', me.id).not('status', 'in', '(concluida,cancelada)').order('due_date', { nullsFirst: false }).limit(100),
+    // Todas as minhas tarefas em aberto (para a pesquisa)
+    fetchAll((a, b) => db.from('tasks').select('id, reference, title, case:cases(reference, title)').eq('assignee_id', me.id)
+      .not('status', 'in', '(concluida,cancelada)').order('due_date', { nullsFirst: false }).order('id').range(a, b)).then(data => ({ data })),
     registado
       ? db.from('time_entries').select('minutes, billable, amount, paused_seconds, task:tasks(title, status), case:cases(reference)').eq('id', registado).maybeSingle()
       : Promise.resolve({ data: null }),
   ])
-  const taskOptions = (myTasks ?? []).map(t => (
-    <option key={t.id} value={t.id}>{(t.case as any)?.reference ? `${(t.case as any).reference} · ` : ''}{t.title}</option>
-  ))
+  const taskOptions: SearchOption[] = (myTasks ?? []).map(t => ({
+    value: t.id, label: `${t.reference} · ${t.title}`,
+    hint: (t.case as any) ? `${(t.case as any).reference} · ${(t.case as any).title}` : 'Tarefa interna',
+  }))
+  const caseOptions: SearchOption[] = cases.map(c => ({ value: c.id, label: `${c.reference} · ${c.title}`, hint: c.client ?? undefined }))
 
   const sum = (f: (e: any) => boolean, k: 'minutes' | 'amount') => (entries ?? []).filter(f).reduce((s, e) => s + Number(e[k] ?? 0), 0)
   const memberParam = (manager && membro ? `&membro=${membro}` : '') + (pg.size !== 25 ? `&por=${pg.size}` : '')
@@ -110,14 +115,9 @@ export default async function Tempo({ searchParams }: { searchParams: Promise<{ 
           <h2>Iniciar cronómetro</h2>
           <ActionForm action={startTimer} className="inline-form">
             <div className="field"><label htmlFor="s-task">Tarefa</label>
-              <select id="s-task" name="task_id" defaultValue={tarefa ?? ''}>
-                <option value="">— Sem tarefa —</option>{taskOptions}
-              </select></div>
+              <SearchSelect id="s-task" name="task_id" options={taskOptions} defaultValue={tarefa ?? ''} emptyLabel="— Sem tarefa —" placeholder="Pesquisar tarefa (ref., título, caso)…" /></div>
             <div className="field"><label htmlFor="s-case">Caso (se não houver tarefa)</label>
-              <select id="s-case" name="case_id" defaultValue={caso ?? ''}>
-                <option value="">Tempo interno (sem caso)</option>
-                {cases.map(c => <option key={c.id} value={c.id}>{c.reference} · {c.title}</option>)}
-              </select></div>
+              <SearchSelect id="s-case" name="case_id" options={caseOptions} defaultValue={caso ?? ''} emptyLabel="Tempo interno (sem caso)" placeholder="Pesquisar caso (ref., título, cliente)…" /></div>
             <div className="field field--grow"><label htmlFor="s-desc">Descrição</label><input id="s-desc" name="description" placeholder="Ex.: Análise do contrato" /></div>
             <label className="check" style={{ height: '3rem' }}><input type="checkbox" name="billable" defaultChecked /> Faturável</label>
             <SubmitButton className="btn" pendingText="A iniciar…">Iniciar</SubmitButton>
@@ -131,14 +131,9 @@ export default async function Tempo({ searchParams }: { searchParams: Promise<{ 
           <div className="field"><label htmlFor="m-date">Data</label><input id="m-date" name="date" type="date" required defaultValue={todayISO()} /></div>
           <div className="field"><label htmlFor="m-dur">Duração</label><input id="m-dur" name="duration" required placeholder="1:30" /></div>
           <div className="field"><label htmlFor="m-task">Tarefa</label>
-            <select id="m-task" name="task_id" defaultValue={tarefa ?? ''}>
-              <option value="">— Sem tarefa —</option>{taskOptions}
-            </select></div>
+            <SearchSelect id="m-task" name="task_id" options={taskOptions} defaultValue={tarefa ?? ''} emptyLabel="— Sem tarefa —" placeholder="Pesquisar tarefa (ref., título, caso)…" /></div>
           <div className="field"><label htmlFor="m-case">Caso (se não houver tarefa)</label>
-            <select id="m-case" name="case_id" defaultValue={caso ?? ''}>
-              <option value="">Tempo interno (sem caso)</option>
-              {cases.map(c => <option key={c.id} value={c.id}>{c.reference} · {c.title}</option>)}
-            </select></div>
+            <SearchSelect id="m-case" name="case_id" options={caseOptions} defaultValue={caso ?? ''} emptyLabel="Tempo interno (sem caso)" placeholder="Pesquisar caso (ref., título, cliente)…" /></div>
           <div className="field field--grow"><label htmlFor="m-desc">Descrição</label><input id="m-desc" name="description" /></div>
           <label className="check" style={{ height: '3rem' }}><input type="checkbox" name="billable" defaultChecked /> Faturável</label>
           <SubmitButton className="btn" pendingText="A guardar…">Registar</SubmitButton>
