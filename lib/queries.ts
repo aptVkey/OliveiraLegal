@@ -32,9 +32,13 @@ export async function getOpenCasesLite(): Promise<CaseLite[]> {
     .map(k => ({ id: k.id, reference: k.reference, title: k.title, client: k.client?.name ?? null }))
 }
 
-// Colunas que o utilizador escondeu numa tabela (preferência guardada na conta)
-export async function getHiddenColumns(table: string): Promise<Set<string>> {
+// Colunas escondidas e ordem das colunas de uma tabela (preferências guardadas na conta)
+export async function getTablePrefs(table: string): Promise<{ hidden: Set<string>; order: string[] }> {
   const db = await createClient()
-  const { data } = await db.from('table_prefs').select('hidden').eq('table_key', table).maybeSingle()
-  return new Set((data?.hidden as string[] | undefined) ?? [])
+  const { data } = await db.from('table_prefs').select('hidden, col_order').eq('table_key', table).maybeSingle()
+  return { hidden: new Set((data?.hidden as string[] | undefined) ?? []), order: (data?.col_order as string[] | undefined) ?? [] }
+}
+
+export async function getHiddenColumns(table: string): Promise<Set<string>> {
+  return (await getTablePrefs(table)).hidden
 }

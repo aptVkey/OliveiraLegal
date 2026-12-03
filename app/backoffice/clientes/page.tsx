@@ -12,7 +12,8 @@ import { SubmitButton } from '@/components/submit-button'
 import { deleteClientRecord } from './actions'
 import { ColumnPicker } from '@/components/column-picker'
 import { MemberAvatar } from '@/components/avatars'
-import { getHiddenColumns } from '@/lib/queries'
+import { getTablePrefs } from '@/lib/queries'
+import { orderColumns } from '@/lib/columns'
 import { EditIcon, TrashIcon } from '@/components/row-icons'
 import { SortTh } from '@/components/sort-th'
 import { Pagination } from '@/components/pagination'
@@ -22,6 +23,7 @@ export const metadata: Metadata = { title: 'Clientes' }
 
 const COLUMNS = [
   { key: 'numero', label: 'Nº' },
+  { key: 'cliente', label: 'Cliente', locked: true },
   { key: 'telemovel', label: 'Telemóvel' },
   { key: 'email', label: 'E-mail' },
   { key: 'responsavel', label: 'Responsável' },
@@ -92,7 +94,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
   type Sums = Pick<Row, 'cases_open' | 'billable_minutes' | 'amount' | 'unbilled' | 'cost'>
   const sumsQ = fetchAll<Sums>((a, b) => filtered<any>('id, cases_open, billable_minutes, amount, unbilled, cost').order('id').range(a, b))
 
-  let [first, sumRows, hidden] = await Promise.all([listQ(pg.from, pg.to), sumsQ, getHiddenColumns('clientes')])
+  let [first, sumRows, { hidden, order }] = await Promise.all([listQ(pg.from, pg.to), sumsQ, getTablePrefs('clientes')])
   const total = first.error || first.count == null ? sumRows.length : first.count
   const info = pageInfo(pg, total)
   if (info.page !== pg.page || first.error) first = await listQ((info.page - 1) * pg.size, info.page * pg.size - 1)
@@ -100,6 +102,8 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
 
   const columns = COLUMNS.filter(c => !c.manager || manager)
   const show = (k: string) => columns.some(c => c.key === k) && !hidden.has(k)
+  // Colunas pela ordem escolhida pelo utilizador (o nome do cliente aparece sempre)
+  const cols = orderColumns(columns.map(c => c.key), order).filter(k => k === 'cliente' || show(k))
   const sum = (k: keyof Sums) => sumRows.reduce((s, t) => s + Number(t[k] ?? 0), 0)
   const qs = (extra: Record<string, string | undefined>) => {
     const p = new URLSearchParams()
@@ -113,6 +117,21 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
     return `/backoffice/clientes${s ? `?${s}` : ''}`
   }
   const th = { sort, dir, href: (c: string, d: 'asc' | 'desc') => qs({ ordem: c === 'numero' ? undefined : c, dir: d === 'asc' ? undefined : d }) } as const
+
+  const HEAD: Record<string, () => React.ReactNode> = {
+    numero: () => <SortTh key="numero" col="numero" className="num" {...th}>Nº</SortTh>,
+    cliente: () => <SortTh key="cliente" col="cliente" primary {...th}>Cliente</SortTh>,
+    telemovel: () => <SortTh key="telemovel" col="telemovel" {...th}>Telemóvel</SortTh>,
+    email: () => <SortTh key="email" col="email" {...th}>E-mail</SortTh>,
+    responsavel: () => <SortTh key="responsavel" col="responsavel" {...th}>Responsável</SortTh>,
+    casos: () => <SortTh key="casos" col="casos" className="num" title="Ativos / total" {...th}>Casos</SortTh>,
+    horas: () => <SortTh key="horas" col="horas" className="num" {...th}>Horas</SortTh>,
+    cobrado: () => <SortTh key="cobrado" col="cobrado" className="num" title="Já faturado (pré-faturas)" {...th}>Cobrado</SortTh>,
+    por_faturar: () => <SortTh key="por_faturar" col="por_faturar" className="num" {...th}>Por faturar</SortTh>,
+    total: () => <SortTh key="total" col="total" className="num" {...th}>Valor total</SortTh>,
+    custo: () => <SortTh key="custo" col="custo" className="num" title="Custo interno do escritório com este cliente" {...th}>Custo</SortTh>,
+    rgpd: () => <SortTh key="rgpd" col="rgpd" {...th}>RGPD</SortTh>,
+  }
 
   return (
     <>
@@ -144,7 +163,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
           <Link href={qs({ arquivo: '1' })} aria-current={view === 'arquivados' ? 'page' : undefined}>Arquivados</Link>
           <Link href={qs({ arquivo: 'todos' })} aria-current={view === 'todos' ? 'page' : undefined}>Todos</Link>
         </nav>
-        <ColumnPicker table="clientes" columns={columns.map(({ key, label }) => ({ key, label }))} hidden={[...hidden]} note="O nome do cliente aparece sempre." />
+        <ColumnPicker table="clientes" columns={columns.map(({ key, label, locked }) => ({ key, label, locked }))} hidden={[...hidden]} order={order} note="O nome do cliente aparece sempre." />
       </div>
 
       {!pageRows.length ? (
@@ -155,45 +174,37 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
         <div className="card table-wrap">
           <table className="table table--dense">
             <thead><tr>
-              {show('numero') && <SortTh col="numero" className="num" {...th}>Nº</SortTh>}
-              <SortTh col="cliente" primary {...th}>Cliente</SortTh>
-              {show('telemovel') && <SortTh col="telemovel" {...th}>Telemóvel</SortTh>}
-              {show('email') && <SortTh col="email" {...th}>E-mail</SortTh>}
-              {show('responsavel') && <SortTh col="responsavel" {...th}>Responsável</SortTh>}
-              {show('casos') && <SortTh col="casos" className="num" title="Ativos / total" {...th}>Casos</SortTh>}
-              {show('horas') && <SortTh col="horas" className="num" {...th}>Horas</SortTh>}
-              {show('cobrado') && <SortTh col="cobrado" className="num" title="Já faturado (pré-faturas)" {...th}>Cobrado</SortTh>}
-              {show('por_faturar') && <SortTh col="por_faturar" className="num" {...th}>Por faturar</SortTh>}
-              {show('total') && <SortTh col="total" className="num" {...th}>Valor total</SortTh>}
-              {show('custo') && <SortTh col="custo" className="num" title="Custo interno do escritório com este cliente" {...th}>Custo</SortTh>}
-              {show('rgpd') && <SortTh col="rgpd" {...th}>RGPD</SortTh>}
+              {cols.map(c => HEAD[c]?.())}
               {admin && <th className="num"><span className="sr-only">Ações</span></th>}
             </tr></thead>
             <tbody>
               {pageRows.map(c => {
                 const t = c
                 const amount = Number(t?.amount ?? 0), unbilled = Number(t?.unbilled ?? 0)
+                const CELL: Record<string, () => React.ReactNode> = {
+                  numero: () => <td key="numero" className="num muted card-hide">{c.number}</td>,
+                  cliente: () => <td key="cliente">
+                    <Link className="row-link" href={`/backoffice/clientes/${c.id}`}>{c.name}</Link>
+                    {view === 'todos' && c.archived && <> <Badge tone="off">Arquivado</Badge></>}
+                    <div className="small muted">{[label(CLIENT_KIND, c.kind), c.nif && `NIF ${c.nif}`].filter(Boolean).join(' · ')}</div>
+                  </td>,
+                  telemovel: () => <td key="telemovel" className="small nowrap">{c.phone ? <a href={tel(c.phone)}>{c.phone}</a> : <span className="muted">—</span>}</td>,
+                  email: () => <td key="email" className="small">{c.email ? <a className="cell-clip" href={`mailto:${c.email}`} title={c.email}>{c.email}</a> : <span className="muted">—</span>}</td>,
+                  responsavel: () => <td key="responsavel" className="small"><MemberAvatar name={c.responsible_name} /></td>,
+                  casos: () => <td key="casos" className="num cases-count"><b>{t?.cases_open ?? 0}</b><span className="muted small"> / {t?.cases_total ?? 0}</span></td>,
+                  horas: () => <td key="horas" className="num">
+                    {fmtMinutes(t?.billable_minutes ?? 0)}
+                    {!!t?.nonbillable_minutes && <div className="small muted">+{fmtMinutes(t.nonbillable_minutes)} n/ fat.</div>}
+                  </td>,
+                  cobrado: () => <td key="cobrado" className="num">{eur(amount - unbilled)}</td>,
+                  por_faturar: () => <td key="por_faturar" className="num">{eur(unbilled)}</td>,
+                  total: () => <td key="total" className="num"><strong style={{ fontWeight: 500 }}>{eur(amount)}</strong></td>,
+                  custo: () => <td key="custo" className="num">{eur(t?.cost ?? 0)}</td>,
+                  rgpd: () => <td key="rgpd">{c.rgpd_consent ? <Badge tone="ok">Sim</Badge> : <Badge tone="warn">Em falta</Badge>}</td>,
+                }
                 return (
                   <tr key={c.id}>
-                    {show('numero') && <td className="num muted card-hide">{c.number}</td>}
-                    <td>
-                      <Link className="row-link" href={`/backoffice/clientes/${c.id}`}>{c.name}</Link>
-                      {view === 'todos' && c.archived && <> <Badge tone="off">Arquivado</Badge></>}
-                      <div className="small muted">{[label(CLIENT_KIND, c.kind), c.nif && `NIF ${c.nif}`].filter(Boolean).join(' · ')}</div>
-                    </td>
-                    {show('telemovel') && <td className="small nowrap">{c.phone ? <a href={tel(c.phone)}>{c.phone}</a> : <span className="muted">—</span>}</td>}
-                    {show('email') && <td className="small">{c.email ? <a className="cell-clip" href={`mailto:${c.email}`} title={c.email}>{c.email}</a> : <span className="muted">—</span>}</td>}
-                    {show('responsavel') && <td className="small"><MemberAvatar name={c.responsible_name} /></td>}
-                    {show('casos') && <td className="num cases-count"><b>{t?.cases_open ?? 0}</b><span className="muted small"> / {t?.cases_total ?? 0}</span></td>}
-                    {show('horas') && <td className="num">
-                      {fmtMinutes(t?.billable_minutes ?? 0)}
-                      {!!t?.nonbillable_minutes && <div className="small muted">+{fmtMinutes(t.nonbillable_minutes)} n/ fat.</div>}
-                    </td>}
-                    {show('cobrado') && <td className="num">{eur(amount - unbilled)}</td>}
-                    {show('por_faturar') && <td className="num">{eur(unbilled)}</td>}
-                    {show('total') && <td className="num"><strong style={{ fontWeight: 500 }}>{eur(amount)}</strong></td>}
-                    {show('custo') && <td className="num">{eur(t?.cost ?? 0)}</td>}
-                    {show('rgpd') && <td>{c.rgpd_consent ? <Badge tone="ok">Sim</Badge> : <Badge tone="warn">Em falta</Badge>}</td>}
+                    {cols.map(c => CELL[c]?.())}
                     {admin && (
                       <td className="num cell-actions">
                         <div className="row-actions">

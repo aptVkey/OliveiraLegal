@@ -556,3 +556,19 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 .search-select__list li.is-current span{font-weight:500;color:var(--olive-deep)}
 .search-select__empty,.search-select__more{padding:.6rem .75rem;font-size:.8125rem;color:var(--muted)}
 .search-select__more{border-top:1px solid var(--rule);margin-top:.25rem}
+
+/* Seletor de colunas: ordenar */
+.colpick__panel{width:19rem}
+.colpick__hint{margin:-.15rem 0 .5rem;font-size:.75rem;color:var(--muted)}
+.colpick__row{display:flex;align-items:center;gap:.15rem;border-radius:8px}
+.colpick__row.is-drag{opacity:.45;background:rgba(98,106,67,.08)}
+.colpick__grip{display:inline-grid;place-items:center;flex:none;width:1.1rem;height:2rem;color:var(--muted);cursor:grab}
+.colpick__grip svg{width:.95rem;height:.95rem}
+.colpick__row .colpick__item{flex:1;min-width:0}
+.colpick__item.is-locked{cursor:default;color:var(--ink)}
+.colpick__item.is-locked:hover{background:none}
+.colpick__item.is-locked svg{color:var(--muted);width:.95rem;height:.95rem}
+.colpick__move{display:flex;flex:none;gap:.1rem}
+.colpick__move button{display:inline-grid;place-items:center;width:1.6rem;height:1.6rem;padding:0;border:0;border-radius:6px;background:none;color:var(--olive);font-size:.8125rem;cursor:pointer}
+.colpick__move button:hover:not(:disabled){background:rgba(98,106,67,.1)}
+.colpick__move button:disabled{opacity:.25;cursor:default}

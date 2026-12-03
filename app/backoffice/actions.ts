@@ -11,20 +11,21 @@ export async function signOut() {
   redirect('/login')
 }
 
-// Guarda as colunas escondidas de uma tabela na conta do utilizador
-const TABLES: Record<string, string[]> = {
-  casos: ['ref', 'cliente', 'responsavel', 'tarefas', 'estado'],
-  clientes: ['numero', 'telemovel', 'email', 'responsavel', 'casos', 'horas', 'cobrado', 'por_faturar', 'total', 'custo', 'rgpd'],
+// Guarda as colunas escondidas e a ordem das colunas de uma tabela na conta do utilizador
+const TABLES: Record<string, { all: string[]; locked: string[] }> = {
+  casos: { all: ['ref', 'assunto', 'cliente', 'responsavel', 'tarefas', 'estado'], locked: ['assunto'] },
+  clientes: { all: ['numero', 'cliente', 'telemovel', 'email', 'responsavel', 'casos', 'horas', 'cobrado', 'por_faturar', 'total', 'custo', 'rgpd'], locked: ['cliente'] },
 }
 
-export async function saveTableColumns(table: string, hidden: string[]): Promise<{ error?: string }> {
+export async function saveTableColumns(table: string, hidden: string[], order: string[] = []): Promise<{ error?: string }> {
   const me = await requireMember()
-  const allowed = TABLES[table]
-  if (!allowed) return { error: 'Tabela desconhecida.' }
-  const clean = [...new Set(hidden)].filter(k => allowed.includes(k))
+  const t = TABLES[table]
+  if (!t) return { error: 'Tabela desconhecida.' }
+  const clean = [...new Set(hidden)].filter(k => t.all.includes(k) && !t.locked.includes(k))
+  const seq = [...new Set(order)].filter(k => t.all.includes(k))
   const db = await createClient()
   const { error } = await db.from('table_prefs')
-    .upsert({ member_id: me.id, table_key: table, hidden: clean, updated_at: new Date().toISOString() })
+    .upsert({ member_id: me.id, table_key: table, hidden: clean, col_order: seq, updated_at: new Date().toISOString() })
   if (error) return { error: 'Não foi possível guardar. Tente novamente.' }
   revalidatePath(`/backoffice/${table}`)
   return {}

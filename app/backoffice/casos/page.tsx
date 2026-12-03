@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { requireMember } from '@/lib/auth'
 import { LiveSearch } from '@/components/live-search'
 import { createClient } from '@/lib/supabase/server'
-import { getHiddenColumns } from '@/lib/queries'
+import { getTablePrefs } from '@/lib/queries'
+import { orderColumns } from '@/lib/columns'
 import { CASE_STATUS, label } from '@/lib/labels'
 import { fmtDate } from '@/lib/format'
 import { Badge, Empty, PageHead } from '@/components/ui'
@@ -23,6 +24,7 @@ const FILTERS = { ativos: 'Ativos', fechado: 'Fechados', todos: 'Todos' } as con
 
 const COLUMNS = [
   { key: 'ref', label: 'Ref.' },
+  { key: 'assunto', label: 'Assunto', locked: true },
   { key: 'cliente', label: 'Cliente' },
   { key: 'responsavel', label: 'Responsável' },
   { key: 'tarefas', label: 'Tarefas' },
@@ -59,7 +61,7 @@ export default async function Casos({ searchParams }: {
     const asc = dir === 'asc'
     return b.order('client_number', { ascending: asc }).order('client_seq', { ascending: asc }).range(from, to)
   }
-  let [first, hidden] = await Promise.all([listQ(pg.from, pg.to), getHiddenColumns('casos')])
+  let [first, { hidden, order }] = await Promise.all([listQ(pg.from, pg.to), getTablePrefs('casos')])
   const total = first.error || first.count == null ? ((await listQ(0, 0)).count ?? 0) : first.count
   const info = pageInfo(pg, total)
   if (info.page !== pg.page || first.error) first = await listQ((info.page - 1) * pg.size, info.page * pg.size - 1)
@@ -87,6 +89,8 @@ export default async function Casos({ searchParams }: {
   }
 
   const show = (k: string) => !hidden.has(k)
+  // Colunas pela ordem escolhida pelo utilizador (o assunto aparece sempre)
+  const cols = orderColumns(COLUMNS.map(c => c.key), order).filter(k => k === 'assunto' || show(k))
   const href = (extra: Record<string, string | undefined>) => {
     const p = new URLSearchParams()
     if (q) p.set('q', q)
@@ -113,7 +117,7 @@ export default async function Casos({ searchParams }: {
             <Link key={k} href={href({ estado: k === 'ativos' ? undefined : k })} aria-current={estado === k ? 'page' : undefined}>{v}</Link>
           ))}
         </nav>
-        <ColumnPicker table="casos" columns={COLUMNS} hidden={[...hidden]} note="O assunto aparece sempre." />
+        <ColumnPicker table="casos" columns={COLUMNS} hidden={[...hidden]} order={order} note="O assunto aparece sempre." />
       </div>
       {!pageRows.length ? (
         <Empty title={q ? 'Sem resultados' : 'Sem casos'}>
@@ -123,12 +127,14 @@ export default async function Casos({ searchParams }: {
         <div className="card table-wrap">
           <table className="table">
             <thead><tr>
-              {show('ref') && <SortTh col="ref" {...th}>Ref.</SortTh>}
-              <th data-primary>Assunto</th>
-              {show('cliente') && <th>Cliente</th>}
-              {show('responsavel') && <th>Responsável</th>}
-              {show('tarefas') && <th className="num" title="Por terminar / total">Tarefas</th>}
-              {show('estado') && <th>Estado</th>}
+              {cols.map(c => ({
+                ref: <SortTh key={c} col="ref" {...th}>Ref.</SortTh>,
+                assunto: <th key={c} data-primary>Assunto</th>,
+                cliente: <th key={c}>Cliente</th>,
+                responsavel: <th key={c}>Responsável</th>,
+                tarefas: <th key={c} className="num" title="Por terminar / total">Tarefas</th>,
+                estado: <th key={c}>Estado</th>,
+              } as Record<string, React.ReactNode>)[c])}
               {admin && <th className="num"><span className="sr-only">Ações</span></th>}
             </tr></thead>
             <tbody>
@@ -136,13 +142,15 @@ export default async function Casos({ searchParams }: {
                 const t = tasks.get(k.id)
                 return (
                   <tr key={k.id}>
-                    {show('ref') && <td className="ref nowrap">{k.reference}</td>}
-                    <td><Link className="row-link" href={`/backoffice/casos/${k.id}`}>{k.title}</Link>
-                      <div className="small muted">{[k.area?.name, k.opposing_party && `vs. ${k.opposing_party}`].filter(Boolean).join(' · ') || `Aberto a ${fmtDate(k.opened_at)}`}</div></td>
-                    {show('cliente') && <td>{k.client ? <Link className="row-link" data-aside href={`/backoffice/clientes/${k.client.id}`}>{k.client.name}</Link> : '—'}</td>}
-                    {show('responsavel') && <td className="small"><MemberAvatar name={k.responsible?.full_name} /></td>}
-                    {show('tarefas') && <td className="num cases-count"><b>{t?.open ?? 0}</b><span className="muted small"> / {t?.total ?? 0}</span></td>}
-                    {show('estado') && <td><Badge tone={k.status === 'fechado' ? 'off' : k.status === 'suspenso' ? 'warn' : undefined}>{label(CASE_STATUS, k.status)}</Badge></td>}
+                    {cols.map(c => ({
+                      ref: <td key={c} className="ref nowrap">{k.reference}</td>,
+                      assunto: <td key={c}><Link className="row-link" href={`/backoffice/casos/${k.id}`}>{k.title}</Link>
+                        <div className="small muted">{[k.area?.name, k.opposing_party && `vs. ${k.opposing_party}`].filter(Boolean).join(' · ') || `Aberto a ${fmtDate(k.opened_at)}`}</div></td>,
+                      cliente: <td key={c}>{k.client ? <Link className="row-link" data-aside href={`/backoffice/clientes/${k.client.id}`}>{k.client.name}</Link> : '—'}</td>,
+                      responsavel: <td key={c} className="small"><MemberAvatar name={k.responsible?.full_name} /></td>,
+                      tarefas: <td key={c} className="num cases-count"><b>{t?.open ?? 0}</b><span className="muted small"> / {t?.total ?? 0}</span></td>,
+                      estado: <td key={c}><Badge tone={k.status === 'fechado' ? 'off' : k.status === 'suspenso' ? 'warn' : undefined}>{label(CASE_STATUS, k.status)}</Badge></td>,
+                    } as Record<string, React.ReactNode>)[c])}
                     {admin && (
                       <td className="num cell-actions">
                         <div className="row-actions">
