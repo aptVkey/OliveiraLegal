@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { getMembers, getOpenCasesLite } from '@/lib/queries'
+import { getMembers } from '@/lib/queries'
 import { PRIORITY, TASK_STATUS } from '@/lib/labels'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
@@ -21,14 +21,12 @@ export default async function EditarTarefa({ params, searchParams }: {
   const { voltar } = await searchParams
   const back = voltar && /^\/backoffice(\/|$|\?)/.test(voltar) ? voltar : '/backoffice/tarefas'
   const db = await createClient()
-  const [{ data: t }, members, openCases] = await Promise.all([
+  const [{ data: t }, members] = await Promise.all([
     db.from('tasks').select('*, case:cases(id, reference, title)').eq('id', id).maybeSingle(),
-    getMembers(), getOpenCasesLite(),
+    getMembers(),
   ])
   if (!t) notFound()
   const kase = t.case as { id: string; reference: string; title: string } | null
-  // O caso atual aparece sempre, mesmo que já esteja fechado
-  const cases = kase && !openCases.some(c => c.id === kase.id) ? [kase, ...openCases] : openCases
   const canDelete = me.role === 'socio' || t.created_by === me.id
 
   return (
@@ -41,8 +39,8 @@ export default async function EditarTarefa({ params, searchParams }: {
           <input type="hidden" name="voltar" value={back} />
           <div className="field full"><label htmlFor="title">Tarefa *</label><input id="title" name="title" required defaultValue={t.title} /></div>
           <div className="field"><label htmlFor="case_id">Caso</label>
-            <SearchSelect id="case_id" name="case_id" defaultValue={t.case_id ?? ''} emptyLabel="Interna (sem caso)" placeholder="Pesquisar caso (ref., título, cliente)…"
-              options={cases.map(c => ({ value: c.id, label: `${c.reference} · ${c.title}`, hint: (c as { client?: string | null }).client ?? undefined }))} /></div>
+            <SearchSelect id="case_id" name="case_id" source="casos" defaultValue={t.case_id ?? ''} emptyLabel="Interna (sem caso)" placeholder="Pesquisar caso (ref., título, cliente)…"
+              defaultLabel={kase ? `${kase.reference} · ${kase.title}` : undefined} /></div>
           <div className="field"><label htmlFor="seq">Nº da tarefa</label>
             <div className="input-prefix">
               <span aria-hidden="true">{kase?.reference ?? 'INT'}-</span>

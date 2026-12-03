@@ -16,14 +16,9 @@ import { getHiddenColumns } from '@/lib/queries'
 import { EditIcon, TrashIcon } from '@/components/row-icons'
 import { SortTh } from '@/components/sort-th'
 import { Pagination } from '@/components/pagination'
-import { fetchAll, paging, slicePage } from '@/lib/paging'
+import { fetchAll, pageInfo, paging } from '@/lib/paging'
 
 export const metadata: Metadata = { title: 'Clientes' }
-
-type Totals = {
-  cases_total: number; cases_open: number; billable_minutes: number; nonbillable_minutes: number
-  amount: number; cost: number; unbilled: number
-}
 
 const COLUMNS = [
   { key: 'numero', label: 'Nº' },
@@ -56,16 +51,18 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
   const sort: Sort = (SORTS as readonly string[]).includes(ordem ?? '') ? ordem as Sort : 'numero'
   const dir: 'asc' | 'desc' = dirParam === 'desc' || ordem === 'desc' ? 'desc' : 'asc'
   const db = await createClient()
-  const base = () => db.from('clients')
-    .select('id, number, kind, name, nif, email, phone, rgpd_consent, responsible:profiles!clients_responsible_id_fkey(full_name)')
-    .eq('archived', archived).order('number').order('id')
+  // Lista paginada, ordenada e filtrada na base de dados (vista client_list já traz os totais)
+  const SORT_COL: Record<Sort, string> = {
+    numero: 'number', cliente: 'name', telemovel: 'phone', email: 'email', responsavel: 'responsible_name',
+    casos: 'cases_open', horas: 'billable_minutes', cobrado: 'billed', por_faturar: 'unbilled', total: 'amount', custo: 'cost', rgpd: 'rgpd_consent',
+  }
   // Pesquisa por nº de cliente, nome, NIF, telemóvel ou e-mail.
   // Telemóvel e NIF ignoram espaços e outros separadores ("912345678" encontra "912 345 678").
   const term = q.replace(/[%,()"\\:]/g, ' ').trim()
-  let or: string[] = []
+  const or: string[] = []
   if (term) {
     const like = `"%${term}%"`
-    or = [`name.ilike.${like}`, `email.ilike.${like}`, `nif.ilike.${like}`, `phone.ilike.${like}`]
+    or.push(`name.ilike.${like}`, `email.ilike.${like}`, `nif.ilike.${like}`, `phone.ilike.${like}`)
     const num = term.match(/^(?:n[º°o.]?\s*|#)?(\d{1,9})$/i)
     if (num) or.push(`number.eq.${Number(num[1])}`)
     const digits = term.replace(/\D/g, '')
@@ -74,40 +71,32 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
       or.push(`phone.imatch."${loose}"`, `nif.imatch."${loose}"`)
     }
   }
-  // Todos os clientes filtrados (em blocos), para ordenar por qualquer coluna e depois paginar
-  const [clients, totalsRows, hidden] = await Promise.all([
-    fetchAll((a, b) => (or.length ? base().or(or.join(',')) : base()).range(a, b)),
-    fetchAll((a, b) => db.from('client_totals').select('*').order('client_id').range(a, b)),
-    getHiddenColumns('clientes'),
-  ])
+  const filtered = <T,>(sel: string, opts?: { count: 'exact' }) => {
+    let b = db.from('client_list').select(sel, opts).eq('archived', archived)
+    if (or.length) b = b.or(or.join(','))
+    return b as unknown as T
+  }
+  type Row = {
+    id: string; number: number; kind: string; name: string; nif: string | null; email: string | null; phone: string | null
+    rgpd_consent: boolean; responsible_name: string | null
+    cases_total: number; cases_open: number; billable_minutes: number; nonbillable_minutes: number
+    amount: number; cost: number; unbilled: number; billed: number
+  }
+  const listQ = (from: number, to: number) => filtered<any>('*', { count: 'exact' })
+    .order(SORT_COL[sort], { ascending: dir === 'asc', nullsFirst: false }).order('number', { ascending: true }).range(from, to)
+  // Totais do topo: todos os clientes filtrados (só colunas numéricas)
+  type Sums = Pick<Row, 'cases_open' | 'billable_minutes' | 'amount' | 'unbilled' | 'cost'>
+  const sumsQ = fetchAll<Sums>((a, b) => filtered<any>('id, cases_open, billable_minutes, amount, unbilled, cost').order('id').range(a, b))
+
+  let [first, sumRows, hidden] = await Promise.all([listQ(pg.from, pg.to), sumsQ, getHiddenColumns('clientes')])
+  const total = first.error || first.count == null ? sumRows.length : first.count
+  const info = pageInfo(pg, total)
+  if (info.page !== pg.page || first.error) first = await listQ((info.page - 1) * pg.size, info.page * pg.size - 1)
+  const pageRows = (first.data ?? []) as Row[]
+
   const columns = COLUMNS.filter(c => !c.manager || manager)
   const show = (k: string) => columns.some(c => c.key === k) && !hidden.has(k)
-
-  const ids = new Set((clients ?? []).map(c => c.id))
-  const totals = new Map<string, Totals>((totalsRows ?? []).filter(t => ids.has(t.client_id)).map(t => [t.client_id, t]))
-  type C = NonNullable<typeof clients>[number]
-  const tot = (c: C, k: keyof Totals) => Number(totals.get(c.id)?.[k] ?? 0)
-  const txt = (a: string | null | undefined, b: string | null | undefined) => {
-    if (!a !== !b) return a ? -1 : 1 // vazios no fim
-    return (a ?? '').localeCompare(b ?? '', 'pt', { sensitivity: 'base', numeric: true })
-  }
-  const cmp: Record<Sort, (a: C, b: C) => number> = {
-    numero: (a, b) => a.number - b.number,
-    cliente: (a, b) => txt(a.name, b.name),
-    telemovel: (a, b) => txt(a.phone?.replace(/\D/g, ''), b.phone?.replace(/\D/g, '')),
-    email: (a, b) => txt(a.email, b.email),
-    responsavel: (a, b) => txt((a.responsible as any)?.full_name, (b.responsible as any)?.full_name),
-    casos: (a, b) => tot(a, 'cases_open') - tot(b, 'cases_open') || tot(a, 'cases_total') - tot(b, 'cases_total'),
-    horas: (a, b) => tot(a, 'billable_minutes') - tot(b, 'billable_minutes'),
-    cobrado: (a, b) => (tot(a, 'amount') - tot(a, 'unbilled')) - (tot(b, 'amount') - tot(b, 'unbilled')),
-    por_faturar: (a, b) => tot(a, 'unbilled') - tot(b, 'unbilled'),
-    total: (a, b) => tot(a, 'amount') - tot(b, 'amount'),
-    custo: (a, b) => tot(a, 'cost') - tot(b, 'cost'),
-    rgpd: (a, b) => Number(a.rgpd_consent) - Number(b.rgpd_consent),
-  }
-  clients.sort((a, b) => (dir === 'asc' ? 1 : -1) * (cmp[sort](a, b) || a.number - b.number))
-
-  const sum = (k: keyof Totals) => [...totals.values()].reduce((s, t) => s + Number(t[k] ?? 0), 0)
+  const sum = (k: keyof Sums) => sumRows.reduce((s, t) => s + Number(t[k] ?? 0), 0)
   const qs = (extra: Record<string, string | undefined>) => {
     const p = new URLSearchParams()
     if (q) p.set('q', q)
@@ -119,7 +108,6 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
     const s = p.toString()
     return `/backoffice/clientes${s ? `?${s}` : ''}`
   }
-  const { rows: pageRows, info } = slicePage(clients, pg)
   const th = { sort, dir, href: (c: string, d: 'asc' | 'desc') => qs({ ordem: c === 'numero' ? undefined : c, dir: d === 'asc' ? undefined : d }) } as const
 
   return (
@@ -127,14 +115,14 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
       <PageHead
         eyebrow="Escritório"
         title="Clientes"
-        desc={`${clients.length} ${archived ? 'arquivados' : 'ativos'}`}
+        desc={`${total} ${archived ? 'arquivados' : 'ativos'}`}
         actions={<Link className="btn btn--sm" href="/backoffice/clientes/novo">Novo cliente</Link>}
       />
 
       {apagado && <p className="alert alert--info" role="status" style={{ marginBottom: '1.25rem' }}>Cliente <strong>{apagado}</strong> apagado.</p>}
       {editado && <p className="alert alert--info" role="status" style={{ marginBottom: '1.25rem' }}>Dados de <strong>{editado}</strong> guardados.</p>}
 
-      {!!clients.length && (
+      {!!total && (
         <div className="totals">
           <div><p>Casos ativos</p><p>{sum('cases_open')}</p></div>
           <div><p>Horas faturáveis</p><p>{fmtMinutes(sum('billable_minutes'))}</p></div>
@@ -154,7 +142,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
         <ColumnPicker table="clientes" columns={columns.map(({ key, label }) => ({ key, label }))} hidden={[...hidden]} note="O nome do cliente aparece sempre." />
       </div>
 
-      {!clients.length ? (
+      {!pageRows.length ? (
         <Empty title={q ? 'Sem resultados' : archived ? 'Sem clientes arquivados' : 'Ainda sem clientes'}>
           {q ? 'Experimente outra pesquisa.' : archived ? '' : 'Crie o primeiro cliente ou converta uma lead.'}
         </Empty>
@@ -178,7 +166,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
             </tr></thead>
             <tbody>
               {pageRows.map(c => {
-                const t = totals.get(c.id)
+                const t = c
                 const amount = Number(t?.amount ?? 0), unbilled = Number(t?.unbilled ?? 0)
                 return (
                   <tr key={c.id}>
@@ -189,7 +177,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                     </td>
                     {show('telemovel') && <td className="small nowrap">{c.phone ? <a href={tel(c.phone)}>{c.phone}</a> : <span className="muted">—</span>}</td>}
                     {show('email') && <td className="small">{c.email ? <a className="cell-clip" href={`mailto:${c.email}`} title={c.email}>{c.email}</a> : <span className="muted">—</span>}</td>}
-                    {show('responsavel') && <td className="small"><MemberAvatar name={(c.responsible as any)?.full_name} /></td>}
+                    {show('responsavel') && <td className="small"><MemberAvatar name={c.responsible_name} /></td>}
                     {show('casos') && <td className="num cases-count"><b>{t?.cases_open ?? 0}</b><span className="muted small"> / {t?.cases_total ?? 0}</span></td>}
                     {show('horas') && <td className="num">
                       {fmtMinutes(t?.billable_minutes ?? 0)}

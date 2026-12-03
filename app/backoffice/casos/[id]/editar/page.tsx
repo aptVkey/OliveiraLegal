@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { getAreas, getClientsLite, getMembers } from '@/lib/queries'
+import { getAreas, getMembers } from '@/lib/queries'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { BackLink, PageHead } from '@/components/ui'
@@ -15,9 +15,9 @@ export default async function EditarCaso({ params }: { params: Promise<{ id: str
   const me = await requireMember()
   const { id } = await params
   const db = await createClient()
-  const [{ data: k }, clients, members, areas] = await Promise.all([
-    db.from('cases').select('*, client:clients(number)').eq('id', id).maybeSingle(),
-    getClientsLite(), getMembers(), getAreas(),
+  const [{ data: k }, members, areas] = await Promise.all([
+    db.from('cases').select('*, client:clients(number, name)').eq('id', id).maybeSingle(),
+    getMembers(), getAreas(),
   ])
   if (!k) notFound()
 
@@ -29,7 +29,7 @@ export default async function EditarCaso({ params }: { params: Promise<{ id: str
         <ActionForm action={updateCase} className="form">
           <input type="hidden" name="id" value={k.id} />
           <input type="hidden" name="back" value="lista" />
-          <CaseFields value={k} clients={clients} members={members} areas={areas} canEditSeq={me.role === 'socio'} />
+          <CaseFields value={k} clientLabel={(k.client as { name?: string } | null)?.name} members={members} areas={areas} canEditSeq={me.role === 'socio'} />
           <div className="form__actions"><SubmitButton>Guardar alterações</SubmitButton></div>
         </ActionForm>
       </div>

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { getMembers, getOpenCasesLite } from '@/lib/queries'
+import { getMembers } from '@/lib/queries'
 import { Empty, PageHead } from '@/components/ui'
 import { TaskForm } from './task-form'
 import { TaskNotice } from './task-notice'
@@ -36,12 +36,7 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
   }
   // Contagens de cada filtro de prazo (na vista e estado atuais)
   const dueKeys = Object.keys(DUE_FILTERS) as DueFilter[]
-  const dueCountsQ = Promise.all(dueKeys.map(k => {
-    let q = db.from('tasks').select('id', { count: 'exact', head: true })
-    if (vista === 'minhas') q = q.eq('assignee_id', me.id)
-    q = estado === 'concluidas' ? q.in('status', ['concluida', 'cancelada']) : q.not('status', 'in', '(concluida,cancelada)')
-    return applyDue(q, k)
-  }))
+  const dueCountsQ = db.rpc('task_due_counts', { p_mine: vista === 'minhas', p_closed: estado === 'concluidas' }).maybeSingle()
   // Uma página de cada vez; se a página pedida já não existir (ex.: depois de concluir tarefas), mostra a última
   let first = await query(pg.from, pg.to)
   // Página para lá do fim: o Supabase responde com erro e sem total, por isso pede só o total
@@ -49,8 +44,8 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
   const info = pageInfo(pg, total)
   if (info.page !== pg.page || first.error) first = await query((info.page - 1) * pg.size, info.page * pg.size - 1)
   const tasksQ = Promise.resolve(first)
-  const [{ data: tasks }, members, cases, { data: tt }, { data: running }] = await Promise.all([
-    tasksQ, getMembers(), getOpenCasesLite(),
+  const [{ data: tasks }, members, { data: tt }, { data: running }] = await Promise.all([
+    tasksQ, getMembers(),
     (async () => {
       const ids = ((await tasksQ).data ?? []).map(t => t.id)
       const out: any[] = []
@@ -63,8 +58,8 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
     db.from('time_entries').select('task_id').eq('member_id', me.id).is('ended_at', null).maybeSingle(),
   ])
   const totals: Record<string, TaskTotal> = Object.fromEntries((tt ?? []).map(t => [t.task_id, { minutes: t.minutes, amount: Number(t.amount), cost: Number(t.cost) }]))
-  const dueRes = await dueCountsQ
-  const dueCounts = Object.fromEntries(dueKeys.map((k, i) => [k, dueRes[i]?.count ?? 0])) as Record<DueFilter, number>
+  const dueRes = ((await dueCountsQ).data ?? {}) as Partial<Record<DueFilter, number>>
+  const dueCounts = Object.fromEntries(dueKeys.map(k => [k, Number(dueRes[k] ?? 0)])) as Record<DueFilter, number>
   const link = (v: string, e: string, d: DueFilter = due) =>
     `/backoffice/tarefas?vista=${v}&estado=${e}${d !== 'todas' ? `&prazo=${d}` : ''}${pg.size !== 25 ? `&por=${pg.size}` : ''}`
   return (
@@ -72,7 +67,7 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
       <PageHead eyebrow="Escritório" title="Tarefas" desc={`${info.total} ${estado === 'concluidas' ? 'concluídas ou canceladas' : 'em aberto'}${due !== 'todas' ? ` · prazo: ${DUE_FILTERS[due].toLowerCase()}` : ''}`} />
       <TaskNotice editada={editada} apagada={apagada} />
       <div className="card" style={{ marginBottom: '1.25rem' }}>
-        <TaskForm members={members} cases={cases} meId={me.id} />
+        <TaskForm members={members} chooseCase meId={me.id} />
       </div>
       <div className="toolbar">
         <nav className="tabs" aria-label="Vista">

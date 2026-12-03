@@ -15,7 +15,7 @@ import { SubmitButton } from '@/components/submit-button'
 import { EditIcon, TrashIcon } from '@/components/row-icons'
 import { deleteCase } from './actions'
 import { Pagination } from '@/components/pagination'
-import { fetchAll, paging, slicePage } from '@/lib/paging'
+import { fetchAll, pageInfo, paging } from '@/lib/paging'
 
 export const metadata: Metadata = { title: 'Casos' }
 
@@ -46,40 +46,30 @@ export default async function Casos({ searchParams }: {
   const dir = dirParam === 'desc' ? 'desc' : 'asc' // só a Ref. ordena: crescente ou decrescente
   const db = await createClient()
 
-  const base = () => {
-    let b = db.from('cases')
-      .select('id, reference, client_seq, title, status, opened_at, opposing_party, client:clients(id, name, number), area:practice_areas(name), responsible:profiles!cases_responsible_id_fkey(full_name)')
-      .order('id')
-    if (estado === 'ativos') b = b.neq('status', 'fechado')
-    else if (estado === 'fechado') b = b.eq('status', 'fechado')
-    return b
-  }
-  let or: string[] = []
-
+  // Lista paginada e ordenada pela Ref. na base de dados (vista case_list: cliente, área e responsável já juntos)
   // Pesquisa: ref., assunto, parte contrária, nome do cliente ou do responsável
   const term = q.replace(/[%,()"\\:]/g, ' ').trim()
-  if (term) {
-    const like = `"%${term}%"`
-    const [{ data: cl }, { data: pr }] = await Promise.all([
-      db.from('clients').select('id').ilike('name', `%${term}%`).limit(200),
-      db.from('profiles').select('id').ilike('full_name', `%${term}%`).limit(50),
-    ])
-    or = [`title.ilike.${like}`, `reference.ilike.${like}`, `opposing_party.ilike.${like}`]
-    if (cl?.length) or.push(`client_id.in.(${cl.map(c => c.id).join(',')})`)
-    if (pr?.length) or.push(`responsible_id.in.(${pr.map(p => p.id).join(',')})`)
+  const like = `"%${term}%"`
+  const listQ = (from: number, to: number) => {
+    let b = db.from('case_list')
+      .select('id, reference, client_seq, title, status, opened_at, opposing_party, client_id, client_name, client_number, area_name, responsible_name', { count: 'exact' })
+    if (estado === 'ativos') b = b.neq('status', 'fechado')
+    else if (estado === 'fechado') b = b.eq('status', 'fechado')
+    if (term) b = b.or([`title.ilike.${like}`, `reference.ilike.${like}`, `opposing_party.ilike.${like}`, `client_name.ilike.${like}`, `responsible_name.ilike.${like}`].join(','))
+    const asc = dir === 'asc'
+    return b.order('client_number', { ascending: asc }).order('client_seq', { ascending: asc }).range(from, to)
   }
-
-  // Todos os casos filtrados (em blocos), ordenados pela Ref. e depois paginados
-  const [data, hidden] = await Promise.all([
-    fetchAll((a, b) => (or.length ? base().or(or.join(',')) : base()).range(a, b)),
-    getHiddenColumns('casos'),
-  ])
-  const cases = data as unknown as Row[]
-
-  // Ordem pela Ref.: nº do cliente e depois nº do caso nesse cliente
-  const byRef = (a: Row, b: Row) => (a.client?.number ?? 0) - (b.client?.number ?? 0) || a.client_seq - b.client_seq
-  cases.sort((a, b) => (dir === 'asc' ? 1 : -1) * byRef(a, b))
-  const { rows: pageRows, info } = slicePage(cases, pg)
+  let [first, hidden] = await Promise.all([listQ(pg.from, pg.to), getHiddenColumns('casos')])
+  const total = first.error || first.count == null ? ((await listQ(0, 0)).count ?? 0) : first.count
+  const info = pageInfo(pg, total)
+  if (info.page !== pg.page || first.error) first = await listQ((info.page - 1) * pg.size, info.page * pg.size - 1)
+  const pageRows: Row[] = (first.data ?? []).map(k => ({
+    id: k.id, reference: k.reference, client_seq: k.client_seq, title: k.title, status: k.status, opened_at: k.opened_at,
+    opposing_party: k.opposing_party,
+    client: k.client_id ? { id: k.client_id, name: k.client_name, number: k.client_number } : null,
+    area: k.area_name ? { name: k.area_name } : null,
+    responsible: k.responsible_name ? { full_name: k.responsible_name } : null,
+  }))
 
   // Tarefas por caso (só os da página): total e por terminar
   const ids = pageRows.map(k => k.id)
@@ -112,7 +102,7 @@ export default async function Casos({ searchParams }: {
 
   return (
     <>
-      <PageHead eyebrow="Escritório" title="Casos" desc={`${cases.length} ${label(FILTERS, estado).toLowerCase()}`}
+      <PageHead eyebrow="Escritório" title="Casos" desc={`${total} ${label(FILTERS, estado).toLowerCase()}`}
         actions={canCreate ? <Link className="btn btn--sm" href="/backoffice/casos/novo">Novo caso</Link> : undefined} />
       {apagado && <p className="alert alert--info" role="status" style={{ marginBottom: '1.25rem' }}>Caso <strong>{apagado}</strong> apagado.</p>}
       {editado && <p className="alert alert--info" role="status" style={{ marginBottom: '1.25rem' }}>Caso <strong>{editado}</strong> guardado.</p>}
@@ -125,7 +115,7 @@ export default async function Casos({ searchParams }: {
         </nav>
         <ColumnPicker table="casos" columns={COLUMNS} hidden={[...hidden]} note="O assunto aparece sempre." />
       </div>
-      {!cases.length ? (
+      {!pageRows.length ? (
         <Empty title={q ? 'Sem resultados' : 'Sem casos'}>
           {q ? 'Experimente outra pesquisa.' : me.role === 'socio' || me.role === 'financeiro' ? 'Ainda não há casos.' : 'Só vê os casos em que faz parte da equipa.'}
         </Empty>

@@ -24,9 +24,8 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
     .select('id, number, status, total, created_at, client:clients(name)', { count: 'exact' })
     .order('created_at', { ascending: false }).order('id').range(from, to)
   const [entries, firstInv] = await Promise.all([
-    // Todas as horas por faturar (em blocos), agrupadas por cliente
-    fetchAll((a, b) => db.from('time_entries').select('id, minutes, amount, case:cases!inner(client_id, client:clients(id, name))')
-      .eq('status', 'por_faturar').eq('billable', true).not('ended_at', 'is', null).order('id').range(a, b)),
+    // Horas por faturar já agrupadas por cliente na base de dados (uma linha por cliente)
+    fetchAll((a, b) => db.from('unbilled_by_client').select('client_id, client_name, entries, minutes, amount').order('client_id').range(a, b)),
     invoicesQ(pg.from, pg.to),
   ])
   // Pré-faturas: uma página de cada vez (página para lá do fim → última página)
@@ -36,15 +35,9 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
   if (info.page !== pg.page || inv.error) inv = await invoicesQ((info.page - 1) * pg.size, info.page * pg.size - 1)
   const invoices = inv.data
 
-  const byClient = new Map<string, { id: string; name: string; minutes: number; amount: number; count: number }>()
-  for (const e of entries) {
-    const c = (e.case as any)?.client
-    if (!c) continue
-    const row = byClient.get(c.id) ?? { id: c.id, name: c.name, minutes: 0, amount: 0, count: 0 }
-    row.minutes += e.minutes ?? 0; row.amount += Number(e.amount ?? 0); row.count++
-    byClient.set(c.id, row)
-  }
-  const pending = [...byClient.values()].sort((a, b) => b.amount - a.amount)
+  const pending = entries
+    .map(r => ({ id: r.client_id, name: r.client_name, minutes: r.minutes, amount: Number(r.amount), count: r.entries }))
+    .sort((a, b) => b.amount - a.amount)
   const totalPending = pending.reduce((s, r) => s + r.amount, 0)
 
   return (

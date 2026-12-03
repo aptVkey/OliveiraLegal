@@ -6,9 +6,10 @@ import { createTask } from './actions'
 import { DueField } from './due-field'
 import { SearchSelect } from '@/components/search-select'
 
-export function TaskForm({ members, cases, caseId, meId }: {
+export function TaskForm({ members, chooseCase = false, caseId, meId }: {
   members: { id: string; full_name: string }[]
-  cases?: { id: string; reference: string; title: string; client?: string | null }[]
+  /** Mostra o campo Caso (com pesquisa; a lista é pedida só quando se abre) */
+  chooseCase?: boolean
   caseId?: string
   meId: string
 }) {
@@ -16,10 +17,9 @@ export function TaskForm({ members, cases, caseId, meId }: {
     <ActionForm action={createTask} className="inline-form" resetOnSuccess>
       {caseId && <input type="hidden" name="case_id" value={caseId} />}
       <div className="field field--grow"><label htmlFor="t-title">Nova tarefa</label><input id="t-title" name="title" required placeholder="O que é preciso fazer?" /></div>
-      {!caseId && cases && (
+      {!caseId && chooseCase && (
         <div className="field"><label htmlFor="t-case">Caso</label>
-          <SearchSelect id="t-case" name="case_id" emptyLabel="Interna" placeholder="Pesquisar caso (ref., título, cliente)…"
-            options={cases.map(c => ({ value: c.id, label: `${c.reference} · ${c.title}`, hint: c.client ?? undefined }))} /></div>
+          <SearchSelect id="t-case" name="case_id" source="casos" emptyLabel="Interna" placeholder="Pesquisar caso (ref., título, cliente)…" /></div>
       )}
       <div className="field"><label htmlFor="t-assignee">Responsável</label>
         <select id="t-assignee" name="assignee_id" defaultValue={meId}>

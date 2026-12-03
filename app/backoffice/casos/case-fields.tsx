@@ -2,10 +2,11 @@ import { BILLING, CASE_STATUS } from '@/lib/labels'
 import { Options } from '@/components/ui'
 import { SearchSelect } from '@/components/search-select'
 
-export function CaseFields({ value, clients, members, areas, canEditSeq = false }: {
+export function CaseFields({ value, clientLabel, members, areas, canEditSeq = false }: {
   value: Record<string, any> | null
   canEditSeq?: boolean
-  clients: { id: string; name: string; number?: number }[]
+  /** Nome do cliente atual (a lista de clientes é pedida só quando o campo é aberto) */
+  clientLabel?: string
   members: { id: string; full_name: string }[]
   areas: { id: string; name: string; active: boolean }[]
 }) {
@@ -14,8 +15,8 @@ export function CaseFields({ value, clients, members, areas, canEditSeq = false 
     <>
       <div className="field full"><label htmlFor="title">Assunto *</label><input id="title" name="title" required defaultValue={v('title')} /></div>
       <div className="field"><label htmlFor="client_id">Cliente *</label>
-        <SearchSelect id="client_id" name="client_id" defaultValue={v('client_id') ?? ''} placeholder="Pesquisar cliente (nome ou nº)…"
-          options={clients.map(c => ({ value: c.id, label: c.name, hint: c.number ? `Cliente nº ${c.number}` : undefined }))} /></div>
+        <SearchSelect id="client_id" name="client_id" source="clientes" defaultValue={v('client_id') ?? ''} defaultLabel={clientLabel}
+          placeholder="Pesquisar cliente (nome ou nº)…" /></div>
       {value?.id && (
         <div className="field"><label htmlFor="client_seq">Nº do caso</label>
           <div className="input-prefix">

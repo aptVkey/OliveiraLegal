@@ -20,48 +20,30 @@ export default async function Painel({ searchParams }: { searchParams: Promise<{
   const today = todayISO()
   const monthStart = `${today.slice(0, 8)}01T00:00:00Z`
   const SHOW = 10
-  // As minhas tarefas em aberto (com ou sem filtro de prazo)
-  const mine = () => db.from('tasks').select('id', { count: 'exact', head: true })
-    .eq('assignee_id', me.id).not('status', 'in', '(concluida,cancelada)')
   const keys = Object.keys(DUE_FILTERS) as DueFilter[]
+  const manager = CAN.billing(me.role)
 
-  const [leads, cases, myTasks, myTime, unbilled, ...counts] = await Promise.all([
+  // Tudo em paralelo; contagens e totais são calculados na base de dados
+  const [leads, cases, myTasks, myTime, unbilled, dueCounts, focusRes] = await Promise.all([
     db.from('leads').select('estimated_value').not('stage', 'in', '(ganho,perdido)'),
     db.from('cases').select('id', { count: 'exact', head: true }).neq('status', 'fechado'),
     applyDue(db.from('tasks').select('id, reference, title, description, billable, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name), case:cases(id, reference, title)')
       .eq('assignee_id', me.id).not('status', 'in', '(concluida,cancelada)'), due)
       .order('due_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false }).limit(SHOW),
     db.from('time_entries').select('minutes, billable, amount').eq('member_id', me.id).not('ended_at', 'is', null).gte('started_at', monthStart),
-    // Todas as horas por faturar (em blocos de 1000)
-    CAN.billing(me.role) && due === 'todas'
-      ? fetchAll((a, b) => db.from('time_entries').select('id, amount').eq('status', 'por_faturar').eq('billable', true).not('ended_at', 'is', null).order('id').range(a, b)).then(data => ({ data }))
+    // Por faturar do escritório: uma linha por cliente, já somada na base de dados
+    manager && due === 'todas'
+      ? fetchAll((a, b) => db.from('unbilled_by_client').select('client_id, amount').order('client_id').range(a, b)).then(data => ({ data }))
       : Promise.resolve({ data: null }),
-    ...keys.map(k => applyDue(mine(), k)),
+    db.rpc('task_due_counts', { p_mine: true, p_closed: false }).maybeSingle(),
+    due !== 'todas' ? db.rpc('my_due_focus', { p_filter: due }).maybeSingle() : Promise.resolve({ data: null }),
   ])
-  const count = Object.fromEntries(keys.map((k, i) => [k, counts[i]?.count ?? 0])) as Record<DueFilter, number>
-  const manager = CAN.billing(me.role)
+  const dc = (dueCounts.data ?? {}) as Partial<Record<DueFilter, number>>
+  const count = Object.fromEntries(keys.map(k => [k, Number(dc[k] ?? 0)])) as Record<DueFilter, number>
 
   // Com um filtro de prazo, os cartões descrevem as tarefas desse filtro
-  let focus: { tasks: number; high: number; cases: number; clients: number; unbilled: number; unbilledMin: number } | null = null
-  if (due !== 'todas') {
-    const rows = await fetchAll((a, b) => applyDue(db.from('tasks').select('id, priority, case_id, case:cases(client_id)')
-      .eq('assignee_id', me.id).not('status', 'in', '(concluida,cancelada)'), due).order('id').range(a, b))
-    const caseIds = [...new Set(rows.map(r => r.case_id).filter(Boolean))] as string[]
-    const clientIds = new Set(rows.map(r => (r.case as any)?.client_id).filter(Boolean))
-    // Por faturar nesses casos (em grupos de 100 casos por pedido)
-    const groups: string[][] = []
-    for (let i = 0; i < caseIds.length; i += 100) groups.push(caseIds.slice(i, i + 100))
-    const entries = (await Promise.all(groups.map(g => fetchAll((a, b) => db.from('time_entries').select('id, minutes, amount')
-      .in('case_id', g).eq('status', 'por_faturar').eq('billable', true).not('ended_at', 'is', null).order('id').range(a, b))))).flat()
-    focus = {
-      tasks: rows.length,
-      high: rows.filter(r => r.priority === 'alta').length,
-      cases: caseIds.length,
-      clients: clientIds.size,
-      unbilled: entries.reduce((s, e) => s + Number(e.amount ?? 0), 0),
-      unbilledMin: entries.reduce((s, e) => s + (e.minutes ?? 0), 0),
-    }
-  }
+  const f = focusRes.data as { tasks: number; high: number; cases: number; clients: number; unbilled: number; unbilled_minutes: number } | null
+  const focus = f ? { tasks: f.tasks, high: f.high, cases: f.cases, clients: f.clients, unbilled: Number(f.unbilled), unbilledMin: f.unbilled_minutes } : null
   const dueLabel = DUE_FILTERS[due].toLowerCase()
   const tasksHref = `/backoffice/tarefas?vista=minhas&estado=abertas${due === 'todas' ? '' : `&prazo=${due}`}`
 

@@ -4,23 +4,51 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 export type SearchOption = { value: string; label: string; hint?: string }
 
+export type OptionSource = 'casos' | 'clientes' | 'tarefas'
+
+// Listas pedidas ao servidor uma vez por página e partilhadas por todos os campos
+const cache = new Map<OptionSource, Promise<SearchOption[]>>()
+function loadOptions(src: OptionSource) {
+  let p = cache.get(src)
+  if (!p) {
+    p = fetch(`/backoffice/opcoes?tipo=${src}`, { credentials: 'same-origin' })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    p.catch(() => cache.delete(src)) // tenta de novo na próxima abertura
+    cache.set(src, p)
+  }
+  return p
+}
+
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const MAX = 60 // resultados mostrados de cada vez
 
 // Seleção com pesquisa: escreve-se parte do texto (ref., título, cliente…) e a lista filtra.
 // Envia o valor num campo escondido com o mesmo `name`, como um <select>.
-export function SearchSelect({ id, name, options, defaultValue = '', emptyLabel, placeholder = 'Pesquisar…', onChange }: {
+export function SearchSelect({ id, name, options: given, source, defaultValue = '', defaultLabel, emptyLabel, placeholder = 'Pesquisar…', onChange }: {
   id: string
   name: string
-  options: SearchOption[]
+  /** Opções já conhecidas, ou `source` para as pedir ao servidor quando o campo é aberto */
+  options?: SearchOption[]
+  source?: OptionSource
   defaultValue?: string
+  /** Texto do valor inicial enquanto a lista ainda não foi carregada */
+  defaultLabel?: string
   /** Opção sem valor (ex.: "— Sem tarefa —"); se omitida, não há opção vazia */
   emptyLabel?: string
   placeholder?: string
   onChange?: (value: string) => void
 }) {
+  const [loaded, setLoaded] = useState<SearchOption[] | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const options = given ?? loaded ?? []
   const all = useMemo(() => (emptyLabel !== undefined ? [{ value: '', label: emptyLabel }, ...options] : options), [options, emptyLabel])
-  const labelOf = (v: string) => all.find(o => o.value === v)?.label ?? ''
+  const labelOf = (v: string) => all.find(o => o.value === v)?.label ?? (v && v === defaultValue ? defaultLabel ?? '' : '')
+  const ensure = () => {
+    if (!source || loaded || loading) return
+    setLoading(true); setFailed(false)
+    loadOptions(source).then(setLoaded, () => setFailed(true)).finally(() => setLoading(false))
+  }
   const [value, setValue] = useState(defaultValue)
   const [query, setQuery] = useState<string | null>(null) // null = fechado, mostra a opção escolhida
   const [active, setActive] = useState(0)
@@ -75,7 +103,8 @@ export function SearchSelect({ id, name, options, defaultValue = '', emptyLabel,
         spellCheck={false}
         placeholder={open ? placeholder : labelOf(value) || placeholder}
         value={open ? query : labelOf(value)}
-        onFocus={e => { setQuery(''); setActive(Math.max(0, all.findIndex(o => o.value === value))); e.currentTarget.select() }}
+        onFocus={e => { ensure(); setQuery(''); setActive(Math.max(0, all.findIndex(o => o.value === value))); e.currentTarget.select() }}
+        onPointerEnter={ensure /* começa a carregar ao passar o rato */}
         onChange={e => { setQuery(e.target.value); setActive(0) }}
         onKeyDown={e => {
           if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) setQuery(''); setActive(a => Math.min(a + 1, shown.length - 1)) }
@@ -94,7 +123,8 @@ export function SearchSelect({ id, name, options, defaultValue = '', emptyLabel,
               onMouseDown={e => { e.preventDefault(); pick(o.value) }}>
               <span>{o.label}</span>{o.hint && <small>{o.hint}</small>}
             </li>
-          )) : <li className="search-select__empty">Sem resultados</li>}
+          )) : <li className="search-select__empty">{loading ? 'A carregar…' : failed ? 'Não foi possível carregar a lista. Feche e abra de novo.' : 'Sem resultados'}</li>}
+          {loading && shown.length > 0 && <li className="search-select__empty">A carregar…</li>}
           {results.length > MAX && <li className="search-select__more">Mais {results.length - MAX} resultados: continue a escrever para filtrar</li>}
         </ul>
       )}

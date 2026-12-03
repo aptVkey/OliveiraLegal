@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { requireMember } from '@/lib/auth'
 import { CAN } from '@/lib/roles'
 import { createClient } from '@/lib/supabase/server'
-import { getAreas, getClientsLite, getMembers } from '@/lib/queries'
+import { getAreas, getMembers } from '@/lib/queries'
 import { BILLING, CASE_STATUS, ENTRY_STATUS, label } from '@/lib/labels'
 import { eur, fmtDate, fmtMinutes } from '@/lib/format'
 import { ActionForm } from '@/components/action-form'
@@ -27,7 +27,7 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
   const tasksQ = db.from('tasks').select('id, reference, title, description, billable, status, created_by, priority, due_date, assignee_id, assignee:profiles!tasks_assignee_id_fkey(full_name)')
     .eq('case_id', id).order('status').order('seq').order('due_date', { nullsFirst: false })
     .then(r => r)
-  const [{ data: k }, { data: team }, { data: tasks }, { data: entries }, members, clients, areas, { data: ct }, { data: tt }, { data: running }] = await Promise.all([
+  const [{ data: k }, { data: team }, { data: tasks }, { data: entries }, members, areas, { data: ct }, { data: tt }, { data: running }] = await Promise.all([
     db.from('cases')
       .select('*, client:clients(id, name, number), area:practice_areas(name), responsible:profiles!cases_responsible_id_fkey(full_name)')
       .eq('id', id).maybeSingle(),
@@ -35,7 +35,7 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
     tasksQ,
     db.from('time_entries').select('id, started_at, minutes, billable, amount, cost_amount, status, description, task:tasks(title), member:profiles!time_entries_member_id_fkey(full_name)')
       .eq('case_id', id).not('ended_at', 'is', null).order('started_at', { ascending: false }).limit(200),
-    getMembers(), getClientsLite(), getAreas(),
+    getMembers(), getAreas(),
     db.from('case_totals').select('*').eq('case_id', id).maybeSingle(),
     (async () => {
       const ids = ((await tasksQ).data ?? []).map(t => t.id)
@@ -107,7 +107,7 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
               <summary>Editar caso</summary>
               <ActionForm action={updateCase} className="form">
                 <input type="hidden" name="id" value={k.id} />
-                <CaseFields value={k} clients={clients} members={members} areas={areas} canEditSeq={me.role === 'socio'} />
+                <CaseFields value={k} clientLabel={k.client?.name} members={members} areas={areas} canEditSeq={me.role === 'socio'} />
                 <div className="form__actions"><SubmitButton>Guardar</SubmitButton></div>
               </ActionForm>
             </details>
