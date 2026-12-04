@@ -625,3 +625,60 @@ button.link{background:none;border:0;padding:0;cursor:pointer;font:inherit}
   .fee-summary{grid-template-columns:1fr;position:static}
   .fee-summary__total{justify-items:stretch;text-align:left}
 }
+
+/* ── Página pública da nota de honorários (/nota/…) ── */
+.pnote{min-height:100vh;background:var(--ivory)}
+.pnote__band{background:var(--olive);color:var(--ivory);display:flex;justify-content:space-between;align-items:center;gap:1.5rem;padding:1.75rem max(1rem,calc((100% - 68rem)/2))}
+.pnote__logo{width:min(205px,44vw);height:auto;display:block;color:var(--ivory);flex:none}
+.pnote__id{text-align:right}
+.pnote__id p{margin:0;font-size:.625rem;letter-spacing:.18em;text-transform:uppercase;opacity:.85}
+.pnote__id h1{margin:.25rem 0;font:400 clamp(1.15rem,4.6vw,2rem)/1.1 var(--serif);color:var(--ivory);white-space:nowrap}
+.pnote__main{max-width:68rem;margin:0 auto;padding:1.75rem 1rem 3rem}
+.pnote__main > .alert{margin-bottom:1rem}
+.pnote__grid{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:1.25rem;align-items:start}
+.pnote__doc,.pnote__total{background:var(--paper);border:1px solid var(--rule);border-radius:20px;padding:1.5rem}
+.pnote__parties{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem}
+.pnote__parties > div{border:1px solid var(--rule);border-radius:14px;padding:.9rem 1rem;font-size:.875rem}
+.pnote__parties p{margin:0}
+.pnote__label{font-size:.625rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:.35rem!important}
+.pnote__intro{font-size:.9rem;margin:0 0 1rem}
+.pnote__case{margin-top:1.25rem}
+.pnote__case h2{font:400 1.2rem/1.3 var(--serif);color:var(--olive);margin:0 0 .4rem;padding-bottom:.4rem;border-bottom:1px solid var(--olive)}
+.pnote__case h2 span{font:400 .75rem var(--sans);color:var(--muted);margin-right:.4rem}
+.pnote__case table{width:100%;border-collapse:collapse;font-size:.875rem}
+.pnote__case th{font-size:.625rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:400;text-align:left;padding:.45rem 0;border-bottom:1px solid var(--rule)}
+.pnote__case td{padding:.55rem 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.pnote__case td small{display:block;font-size:.72rem;color:var(--muted)}
+.pnote__case .num{text-align:right;white-space:nowrap;padding-left:1rem;font-variant-numeric:tabular-nums}
+.pnote__case tfoot td{font-weight:600;border-bottom:0}
+.pnote__notes{margin:1.25rem 0 0;font-size:.875rem}
+.pnote__footer{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--rule);font-size:.875rem}
+.pnote__footer p{margin:0}
+.pnote__aside{position:sticky;top:1rem}
+.pnote__total dl{display:grid;grid-template-columns:1fr auto;gap:.35rem 1rem;margin:0;font-size:.875rem}
+.pnote__total dt{color:var(--muted)}
+.pnote__total dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.pnote__grand{display:flex;justify-content:space-between;margin:.75rem 0 1rem;padding-top:.6rem;border-top:1px solid var(--olive);font:400 1.5rem/1.2 var(--serif);color:var(--olive)}
+.pnote__pay,.pnote__pdf{display:flex;justify-content:center;width:100%;margin-bottom:.6rem}
+.pnote__paid{text-align:center;margin:0 0 .75rem;padding:.5rem;border:1px solid var(--olive);border-radius:999px;color:var(--olive)}
+.pnote__privacy{margin-top:1.5rem;max-width:44rem}
+@media (max-width:52em){
+  .pnote__grid{grid-template-columns:1fr}
+  .pnote__aside{position:static;order:-1}
+  .pnote__parties{grid-template-columns:1fr}
+  .pnote__doc,.pnote__total{padding:1.1rem;border-radius:16px}
+}
+
+/* ── Acompanhamento da nota (backoffice) ── */
+.track{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.6rem;margin-bottom:1rem}
+.track > div{border:1px solid var(--rule);border-radius:14px;padding:.65rem .8rem;background:var(--paper)}
+.track p{margin:0}
+.track__label{font-size:.625rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.track__value{font:400 1.15rem/1.3 var(--serif);color:var(--olive)}
+.track__hint{font-size:.6875rem;color:var(--muted)}
+.track .is-off .track__value{color:var(--muted)}
+.timeline{list-style:none;margin:0;padding:0;font-size:.8125rem}
+.timeline li{display:flex;justify-content:space-between;gap:1rem;padding:.45rem 0;border-bottom:1px solid var(--rule)}
+.timeline li:last-child{border-bottom:0}
+.scrollbar{display:inline-block;width:3rem;height:.35rem;border-radius:999px;background:var(--rule);vertical-align:middle;margin-right:.35rem;overflow:hidden}
+.scrollbar > span{display:block;height:100%;background:var(--olive)}

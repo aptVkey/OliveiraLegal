@@ -15,7 +15,7 @@ export default async function Modelo() {
   const me = await requireMember()
   if (!CAN.billing(me.role)) return <Empty title="Sem acesso">A faturação está disponível apenas para sócios e financeiro.</Empty>
   const tpl = await getTemplate(await createClient())
-  const email = feeNoteEmail(sampleNote(tpl.vat_rate), tpl)
+  const email = feeNoteEmail(sampleNote(tpl.vat_rate), tpl, { view: 'https://www.oliveiralegal.com/nota/exemplo', pay: 'https://www.oliveiralegal.com/nota/exemplo/pagar', pixel: null })
 
   return (
     <>

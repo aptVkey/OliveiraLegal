@@ -8,6 +8,8 @@ import { INVOICE_STATUS, label } from '@/lib/labels'
 import { eur, fmtDate, fmtDateTime, fmtMinutes } from '@/lib/format'
 import { loadFeeNote } from '@/lib/billing/note'
 import { isEmailConfigured } from '@/lib/billing/email'
+import { isOnlinePaymentReady, isPublicNoteReady, noteUrl } from '@/lib/billing/links'
+import { CopyButton } from '@/components/copy-button'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { Badge, BackLink, Empty, PageHead } from '@/components/ui'
@@ -15,13 +17,47 @@ import { cancelPreInvoice, markIssued, sendFeeNote } from '../actions'
 
 export const metadata: Metadata = { title: 'Nota de honorários' }
 
+const EVENT: Record<string, string> = {
+  enviada: 'Enviada por e-mail', email_aberto: 'E-mail aberto (indicativo)', visualizada: 'Nota aberta pelo cliente',
+  pdf_descarregado: 'PDF descarregado', pagamento_iniciado: 'Clicou em pagar', paga: 'Pagamento recebido',
+}
+const ORIGIN: Record<string, string> = { email: 'pelo e-mail', pdf: 'pelo PDF', pagina: 'na página', link: 'pelo link', stripe: 'Stripe' }
+
+function fmtSeconds(s: number) {
+  if (!s) return '0 s'
+  const m = Math.floor(s / 60), r = s % 60
+  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : m ? `${m} min${r ? ` ${r} s` : ''}` : `${r} s`
+}
+
+function Tile({ label, value, hint }: { label: string; value: string | null; hint?: string }) {
+  return (
+    <div className={value ? undefined : 'is-off'}>
+      <p className="track__label">{label}</p>
+      <p className="track__value">{value ?? '—'}</p>
+      {hint && value && <p className="track__hint">{hint}</p>}
+    </div>
+  )
+}
+
 export default async function NotaHonorarios({ params }: { params: Promise<{ id: string }> }) {
   const me = await requireMember()
   if (!CAN.billing(me.role)) return <Empty title="Sem acesso">A faturação está disponível apenas para sócios e financeiro.</Empty>
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
-  const note = await loadFeeNote(await createClient(), id)
+  const db = await createClient()
+  const [note, { data: views }, { data: events }] = await Promise.all([
+    loadFeeNote(db, id),
+    db.from('fee_note_views').select('id, started_at, last_seen_at, active_seconds, max_scroll, origin, device, browser, os, city, country')
+      .eq('invoice_id', id).order('started_at', { ascending: false }).limit(200),
+    db.from('fee_note_events').select('id, kind, origin, at').eq('invoice_id', id).order('at', { ascending: false }).limit(300),
+  ])
   if (!note) notFound()
+  const ev = events ?? [], vs = views ?? []
+  const first = (k: string) => ev.filter(e => e.kind === k).at(-1)?.at ?? null
+  const count = (k: string) => ev.filter(e => e.kind === k).length
+  const readSeconds = vs.reduce((s, v) => s + v.active_seconds, 0)
+  const maxScroll = vs.reduce((m, v) => Math.max(m, v.max_scroll), 0)
+  const link = isPublicNoteReady && note.token ? noteUrl(note.token, 'link') : null
   const pdf = `/backoffice/faturacao/${note.id}/pdf`
 
   return (
@@ -63,6 +99,24 @@ export default async function NotaHonorarios({ params }: { params: Promise<{ id:
             </div>
           ))}
           {!note.cases.length && <p className="small muted">Sem tarefas.</p>}
+          {vs.length > 0 && (
+            <div className="card table-wrap">
+              <h2>Visitas do cliente · {vs.length}</h2>
+              <table className="table">
+                <thead><tr><th>Quando</th><th>Origem</th><th>Dispositivo</th><th>Local</th><th className="num">Tempo</th><th>Scroll</th></tr></thead>
+                <tbody>{vs.map(v => (
+                  <tr key={v.id}>
+                    <td className="small nowrap">{fmtDateTime(v.started_at)}</td>
+                    <td className="small">{ORIGIN[v.origin ?? ''] ?? '—'}</td>
+                    <td className="small">{[v.device, v.browser, v.os].filter(Boolean).join(' · ') || '—'}</td>
+                    <td className="small">{[v.city, v.country].filter(Boolean).join(', ') || '—'}</td>
+                    <td className="num small">{fmtSeconds(v.active_seconds)}</td>
+                    <td className="small nowrap"><span className="scrollbar"><span style={{ width: `${v.max_scroll}%` }} /></span>{v.max_scroll}%</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         <div className="stack">
@@ -76,6 +130,39 @@ export default async function NotaHonorarios({ params }: { params: Promise<{ id:
             </dl>
             {note.notes && <p className="small" style={{ marginTop: '1rem' }}>{note.notes}</p>}
             {note.status === 'emitida' && <p style={{ marginTop: '1rem' }}><Badge tone="ok">Fatura oficial emitida</Badge></p>}
+          </div>
+
+          <div className="card">
+            <h2>Acompanhamento</h2>
+            <div className="track">
+              <Tile label="Enviada" value={note.sentAt ? fmtDateTime(note.sentAt) : null} />
+              <Tile label="E-mail aberto" value={first('email_aberto') ? fmtDateTime(first('email_aberto')) : null} hint="Indicativo" />
+              <Tile label="Visualizações" value={vs.length ? `${vs.length}×` : null} hint={vs.length ? `1.ª a ${fmtDateTime(vs.at(-1)!.started_at)}` : undefined} />
+              <Tile label="Tempo de leitura" value={readSeconds ? fmtSeconds(readSeconds) : null} />
+              <Tile label="Scroll máximo" value={vs.length ? `${maxScroll}%` : null} />
+              <Tile label="PDF descarregado" value={count('pdf_descarregado') ? `${count('pdf_descarregado')}×` : null} />
+              <Tile label="Pagamento" value={note.paidAt ? `Paga · ${eur(note.paidAmount)}` : count('pagamento_iniciado') ? `Iniciado ${count('pagamento_iniciado')}×` : null}
+                hint={note.paidAt ? fmtDateTime(note.paidAt) : undefined} />
+            </div>
+            {link && (
+              <div className="field">
+                <label htmlFor="note-link">Link da nota (ver e pagar online)</label>
+                <div className="inline-form" style={{ flexWrap: 'nowrap' }}>
+                  <input id="note-link" readOnly value={link} style={{ flex: 1, minWidth: 0 }} />
+                  <CopyButton text={link} />
+                  <a className="btn btn--ghost btn--sm" href={link} target="_blank" rel="noopener noreferrer">Abrir</a>
+                </div>
+                <p className="small muted">Pode enviá-lo também por WhatsApp ou SMS. As suas próprias visitas a este link também ficam registadas.</p>
+              </div>
+            )}
+            {!isPublicNoteReady && <p className="small muted">O acompanhamento precisa da chave de servidor do Supabase configurada na Vercel.</p>}
+            {isPublicNoteReady && !isOnlinePaymentReady && <p className="small muted">O pagamento online fica disponível quando o Stripe e o webhook estiverem configurados.</p>}
+            {ev.length > 0 && <>
+              <h3 className="small muted" style={{ margin: '1rem 0 .25rem', textTransform: 'uppercase', letterSpacing: '.14em', fontSize: '.625rem' }}>Linha do tempo</h3>
+              <ul className="timeline">{ev.slice(0, 40).map(e => (
+                <li key={e.id}><span>{EVENT[e.kind] ?? e.kind}{e.origin && ORIGIN[e.origin] ? <span className="muted"> · {ORIGIN[e.origin]}</span> : null}</span><span className="muted nowrap">{fmtDateTime(e.at)}</span></li>
+              ))}</ul>
+            </>}
           </div>
 
           {note.status !== 'anulada' && (

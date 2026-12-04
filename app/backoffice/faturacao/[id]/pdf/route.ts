@@ -3,6 +3,7 @@ import { CAN } from '@/lib/roles'
 import { createClient } from '@/lib/supabase/server'
 import { getTemplate, loadFeeNote } from '@/lib/billing/note'
 import { renderFeeNotePdf } from '@/lib/billing/pdf'
+import { isOnlinePaymentReady, isPublicNoteReady, noteUrl, payUrl } from '@/lib/billing/links'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -16,7 +17,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const db = await createClient()
   const [note, tpl] = await Promise.all([loadFeeNote(db, id), getTemplate(db)])
   if (!note) return new Response('Não encontrado', { status: 404 })
-  const pdf = await renderFeeNotePdf(note, tpl)
+  // Com os links da página online e do pagamento (para quando o PDF é enviado à mão)
+  const tok = isPublicNoteReady ? note.token : null
+  const pay = tok && isOnlinePaymentReady && !note.paidAt && note.total > 0 && note.status !== 'anulada'
+  const pdf = await renderFeeNotePdf(note, tpl, tok ? { view: noteUrl(tok, 'pdf'), pay: pay ? payUrl(tok, 'pdf') : null } : undefined)
   const download = new URL(req.url).searchParams.has('d')
   return new Response(new Uint8Array(pdf), {
     headers: {

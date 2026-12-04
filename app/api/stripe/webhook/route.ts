@@ -24,6 +24,13 @@ export async function POST(req: Request) {
       const s = event.data.object
       if (s.payment_status !== 'paid') break // p. ex. Multibanco: aguarda async_payment_succeeded
       const pi = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id ?? null
+      // Pagamento de uma nota de honorários (link de pagamento do e-mail, do PDF ou da página da nota)
+      const feeNote = s.metadata?.fee_note_id
+      if (feeNote) {
+        const { error } = await db.rpc('fee_note_mark_paid', { p_invoice: feeNote, p_session: s.id, p_payment_intent: pi, p_amount: s.amount_total })
+        if (error) { console.error('[webhook nota]', error); return json({ error: 'db' }, 500) }
+        break
+      }
       const { data, error } = await db.rpc('booking_mark_paid', { p_session: s.id, p_payment_intent: pi, p_amount: s.amount_total })
       if (error) { console.error('[webhook]', error); return json({ error: 'db' }, 500) } // o Stripe volta a tentar
       const paid = (data as { id: string }[] | null)?.[0]
@@ -35,6 +42,7 @@ export async function POST(req: Request) {
     }
     case 'checkout.session.expired':
     case 'checkout.session.async_payment_failed':
+      if (event.data.object.metadata?.fee_note_id) break // notas: o link de pagamento continua válido
       await db.rpc('booking_expire_session', { p_session: event.data.object.id })
       break
   }

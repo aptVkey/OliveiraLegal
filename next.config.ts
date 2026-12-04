@@ -30,6 +30,8 @@ const nextConfig: NextConfig = {
       { source: '/assets/(css|js)/:file*', headers: cache('public, max-age=300, stale-while-revalidate=86400') },
       { source: '/login', headers: noindex },
       { source: '/backoffice/:path*', headers: noindex },
+      // Notas de honorários públicas (link secreto): nunca indexadas nem com o link enviado a outros sites
+      { source: '/nota/:path*', headers: [...noindex, { key: 'Referrer-Policy', value: 'no-referrer' }, { key: 'Cache-Control', value: 'private, no-store' }] },
       { source: '/backoffice', headers: noindex },
       { source: '/auth/:path*', headers: noindex },
       { source: '/definir-palavra-passe', headers: noindex },

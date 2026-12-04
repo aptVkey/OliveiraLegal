@@ -1,5 +1,5 @@
 import 'server-only'
-import { Document, G, Page, Path, StyleSheet, Svg, Text, View, renderToBuffer } from '@react-pdf/renderer'
+import { Document, G, Link, Page, Path, StyleSheet, Svg, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import { eur, fmtDate, fmtMinutes } from '@/lib/format'
 import type { BillingTemplate, FeeNote } from './note'
 import { LOGO, LOGO_VIEWBOX, type LogoNode } from './logo'
@@ -47,6 +47,11 @@ const s = StyleSheet.create({
   grand: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.olive, paddingTop: 6, marginTop: 4 },
   grandText: { fontFamily: 'Times-Roman', fontSize: 14, color: C.olive },
   notes: { marginTop: 16 },
+  payRow: { marginTop: 14, flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 12 },
+  payHint: { fontSize: 7.5, color: C.muted, textAlign: 'right', maxWidth: 200 },
+  payBtn: { backgroundColor: C.olive, color: C.ivory, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 16, fontSize: 9.5, textDecoration: 'none' },
+  paid: { marginTop: 14, marginLeft: 'auto', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, borderColor: C.olive, color: C.olive, fontSize: 9 },
+  viewLink: { color: C.olive, textDecoration: 'none' },
   footerText: { marginTop: 18, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.rule, color: C.ink },
   pageFoot: { position: 'absolute', bottom: 22, left: 44, right: 44, flexDirection: 'row', justifyContent: 'space-between', fontSize: 7.5, color: C.muted },
 })
@@ -73,7 +78,9 @@ function Logo() {
   )
 }
 
-function FeeNoteDoc({ note, tpl }: { note: FeeNote; tpl: BillingTemplate }) {
+export type PdfLinks = { view: string; pay: string | null }
+
+function FeeNoteDoc({ note, tpl, links }: { note: FeeNote; tpl: BillingTemplate; links?: PdfLinks }) {
   return (
     <Document title={`Nota de honorários ${note.number}`} author="Margarida A. Oliveira" language="pt-PT">
       <Page size="A4" style={s.page}>
@@ -138,12 +145,22 @@ function FeeNoteDoc({ note, tpl }: { note: FeeNote; tpl: BillingTemplate }) {
             <View style={s.grand}><Text style={s.grandText}>Total</Text><Text style={s.grandText}>{money(note.total)}</Text></View>
           </View>
 
+          {note.paidAt
+            ? <Text style={s.paid}>Paga online a {t(fmtDate(note.paidAt))}</Text>
+            : links?.pay && note.status !== 'anulada' && note.total > 0 && (
+              <View style={s.payRow} wrap={false}>
+                <Text style={s.payHint}>Pagamento seguro por cartão, MB WAY ou Multibanco (Stripe)</Text>
+                <Link src={links.pay} style={s.payBtn}>Pagar online · {money(note.total)}</Link>
+              </View>
+            )}
+
           {note.notes && <View style={s.notes}><Lines text={note.notes} style={{ marginBottom: 2 }} /></View>}
           {tpl.footer_text.trim() && <View style={s.footerText} wrap={false}><Lines text={tpl.footer_text} style={{ marginBottom: 2 }} /></View>}
         </View>
 
         <View style={s.pageFoot} fixed>
-          <Text>Margarida A. Oliveira · Advogada · {note.number}</Text>
+          {links ? <Link src={links.view} style={[s.viewLink, { color: C.muted }]}>Margarida A. Oliveira · {note.number} · ver online</Link>
+            : <Text>Margarida A. Oliveira · Advogada · {note.number}</Text>}
           <Text render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`} />
         </View>
       </Page>
@@ -151,6 +168,6 @@ function FeeNoteDoc({ note, tpl }: { note: FeeNote; tpl: BillingTemplate }) {
   )
 }
 
-export async function renderFeeNotePdf(note: FeeNote, tpl: BillingTemplate): Promise<Buffer> {
-  return renderToBuffer(<FeeNoteDoc note={note} tpl={tpl} />)
+export async function renderFeeNotePdf(note: FeeNote, tpl: BillingTemplate, links?: PdfLinks): Promise<Buffer> {
+  return renderToBuffer(<FeeNoteDoc note={note} tpl={tpl} links={links} />)
 }

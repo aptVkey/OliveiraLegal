@@ -9,6 +9,7 @@ import { dbError, num, str, type FormState } from '@/lib/forms'
 import { getTemplate, loadFeeNote } from '@/lib/billing/note'
 import { renderFeeNotePdf } from '@/lib/billing/pdf'
 import { isEmailConfigured, sendFeeNoteEmail } from '@/lib/billing/email'
+import { isOnlinePaymentReady, isPublicNoteReady, noteUrl, payUrl, pixelUrl } from '@/lib/billing/links'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -65,8 +66,12 @@ export async function sendFeeNote(_: FormState, fd: FormData): Promise<FormState
   const [note, tpl] = await Promise.all([loadFeeNote(db, id), getTemplate(db)])
   if (!note) return { error: 'Nota não encontrada.' }
   if (note.status === 'anulada') return { error: 'Esta nota foi anulada.' }
-  const pdf = await renderFeeNotePdf(note, tpl)
-  const ok = await sendFeeNoteEmail(note, tpl, to, pdf)
+  // Links da página online (acompanhamento) e do pagamento: no e-mail e dentro do PDF
+  const tok = isPublicNoteReady ? note.token : null
+  const pay = tok && isOnlinePaymentReady && !note.paidAt && note.total > 0
+  const pdf = await renderFeeNotePdf(note, tpl, tok ? { view: noteUrl(tok, 'pdf'), pay: pay ? payUrl(tok, 'pdf') : null } : undefined)
+  const ok = await sendFeeNoteEmail(note, tpl, to, pdf,
+    tok ? { view: noteUrl(tok, 'email'), pay: pay ? payUrl(tok, 'email') : null, pixel: pixelUrl(tok) } : undefined)
   if (!ok) return { error: 'Não foi possível enviar o e-mail. Tente novamente.' }
   const { error } = await db.rpc('mark_fee_note_sent', { p_invoice: id, p_to: to })
   if (error) console.error('[nota enviada]', error)

@@ -166,7 +166,7 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
       clientIds = (data ?? []).map(c => c.id)
     }
     const listQ = (from: number, to: number) => {
-      let b = db.from('invoices').select('id, number, status, total, vat_rate, created_at, sent_at, client_id, client:clients(name)', { count: 'exact' })
+      let b = db.from('invoices').select('id, number, status, total, vat_rate, created_at, sent_at, paid_at, client_id, client:clients(name)', { count: 'exact' })
       if (estado !== 'todas') b = b.eq('status', estado as keyof typeof INVOICE_STATUS)
       if (term) b = b.or([`number.ilike."%${term}%"`, ...(clientIds.length ? [`client_id.in.(${clientIds.join(',')})`] : [])].join(','))
       const asc = dir === 'asc'
@@ -180,6 +180,11 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
     const info = pageInfo(pg, total)
     if (info.page !== pg.page || inv.error) inv = await listQ((info.page - 1) * pg.size, info.page * pg.size - 1)
     const invoices = inv.data ?? []
+    // Notas já abertas pelo cliente (só as desta página)
+    const { data: seenRows } = invoices.length
+      ? await db.from('fee_note_events').select('invoice_id').eq('kind', 'visualizada').in('invoice_id', invoices.map(i => i.id))
+      : { data: [] as { invoice_id: string }[] }
+    const seen = new Set((seenRows ?? []).map(r => r.invoice_id))
     const filtered = estado !== 'todas' || !!term
 
     return (
@@ -204,7 +209,7 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
                   <SortTh col="data" {...th}>Data</SortTh>
                   <SortTh col="total" {...th} className="num" title="Sem IVA">Honorários</SortTh>
                   <th>Estado</th>
-                  <th>Enviada</th>
+                  <th>Acompanhamento</th>
                 </tr></thead>
                 <tbody>{invoices.map(i => (
                   <tr key={i.id}>
@@ -213,7 +218,7 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
                     <td className="small">{fmtDate(i.created_at)}</td>
                     <td className="num">{eur(i.total)}</td>
                     <td><Badge tone={i.status === 'emitida' ? 'ok' : i.status === 'anulada' ? 'off' : undefined}>{label(INVOICE_STATUS, i.status)}</Badge></td>
-                    <td className="small">{i.sent_at ? fmtDate(i.sent_at) : <span className="muted">—</span>}</td>
+                    <td>{i.paid_at ? <Badge tone="ok">Paga</Badge> : seen.has(i.id) ? <Badge>Vista</Badge> : i.sent_at ? <Badge tone="warn">Enviada · {fmtDate(i.sent_at)}</Badge> : <span className="muted small">Por enviar</span>}</td>
                   </tr>
                 ))}</tbody>
               </table>
