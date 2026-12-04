@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
-import { stripe } from '@/lib/booking/server'
+import { checkoutBranding, stripe } from '@/lib/booking/server'
 import { loadPublicFeeNote } from '@/lib/billing/note'
 import { currentCheckout, feeNotePaymentState, syncFeeNotePayment } from '@/lib/billing/payment'
 import { isOnlinePaymentReady, noteUrl, originOf, SITE, TOKEN } from '@/lib/billing/links'
@@ -42,6 +42,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
     const session = await stripe().checkout.sessions.create({
       mode: 'payment',
       locale: 'pt',
+      branding_settings: checkoutBranding,
       ...(note.client.email && EMAIL.test(note.client.email) ? { customer_email: note.client.email } : {}),
       client_reference_id: note.id,
       metadata: { fee_note_id: note.id, number: note.number },
