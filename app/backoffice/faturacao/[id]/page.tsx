@@ -135,32 +135,35 @@ export default async function NotaHonorarios({ params }: { params: Promise<{ id:
             )}
             {!isPublicNoteReady && <p className="small muted">O acompanhamento precisa da chave de servidor do Supabase configurada na Vercel.</p>}
             {isPublicNoteReady && !isOnlinePaymentReady && <p className="small muted">O pagamento online fica disponível quando o Stripe e o webhook estiverem configurados.</p>}
-            {ev.length > 0 && <>
-              <h3 className="small muted" style={{ margin: '1rem 0 .25rem', textTransform: 'uppercase', letterSpacing: '.14em', fontSize: '.625rem' }}>Linha do tempo</h3>
-              <ul className="timeline">{ev.slice(0, 40).map(e => (
-                <li key={e.id}><span>{EVENT[e.kind] ?? e.kind}{e.origin && ORIGIN[e.origin] ? <span className="muted"> · {ORIGIN[e.origin]}</span> : null}</span><span className="muted nowrap">{fmtDateTime(e.at)}</span></li>
-              ))}</ul>
-            </>}
-          </div>
-
-          {vs.length > 0 && (
-            <div className="card table-wrap">
-              <h2>Visitas do cliente · {vs.length}</h2>
-              <table className="table">
-                <thead><tr><th>Quando</th><th>Origem</th><th>Dispositivo</th><th>Local</th><th className="num">Tempo</th><th>Scroll</th></tr></thead>
-                <tbody>{vs.map(v => (
-                  <tr key={v.id}>
-                    <td className="small nowrap">{fmtDateTime(v.started_at)}</td>
-                    <td className="small">{ORIGIN[v.origin ?? ''] ?? '—'}</td>
-                    <td className="small">{[v.device, v.browser, v.os].filter(Boolean).join(' · ') || '—'}</td>
-                    <td className="small">{[v.city, v.country].filter(Boolean).join(', ') || '—'}</td>
-                    <td className="num small">{fmtSeconds(v.active_seconds)}</td>
-                    <td className="small nowrap"><span className="scrollbar"><span style={{ width: `${v.max_scroll}%` }} /></span>{v.max_scroll}%</td>
-                  </tr>
-                ))}</tbody>
-              </table>
+            <div className="track-cols">
+              <section>
+                <h3 className="track__section">Visitas do cliente{vs.length ? ` · ${vs.length}` : ''}</h3>
+                {vs.length ? (
+                  <ul className="visits">{vs.slice(0, 12).map(v => (
+                    <li key={v.id}>
+                      <div className="visits__top">
+                        <span>{fmtDateTime(v.started_at)}{ORIGIN[v.origin ?? ''] ? <span className="muted"> · {ORIGIN[v.origin ?? '']}</span> : null}</span>
+                        <span className="nowrap">{fmtSeconds(v.active_seconds)}</span>
+                      </div>
+                      <div className="visits__meta">
+                        <span>{[[v.device, v.browser, v.os].filter(Boolean).join(' · '), [v.city, v.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ') || '—'}</span>
+                        <span className="nowrap"><span className="scrollbar"><span style={{ width: `${v.max_scroll}%` }} /></span>{v.max_scroll}%</span>
+                      </div>
+                    </li>
+                  ))}</ul>
+                ) : <p className="small muted">O cliente ainda não abriu a nota.</p>}
+                {vs.length > 12 && <p className="small muted" style={{ marginTop: '.4rem' }}>+ {vs.length - 12} visitas anteriores</p>}
+              </section>
+              <section>
+                <h3 className="track__section">Linha do tempo</h3>
+                {ev.length ? (
+                  <ul className="timeline">{ev.slice(0, 40).map(e => (
+                    <li key={e.id}><span>{EVENT[e.kind] ?? e.kind}{e.origin && ORIGIN[e.origin] ? <span className="muted"> · {ORIGIN[e.origin]}</span> : null}</span><span className="muted nowrap">{fmtDateTime(e.at)}</span></li>
+                  ))}</ul>
+                ) : <p className="small muted">Ainda sem acontecimentos.</p>}
+              </section>
             </div>
-          )}
+          </div>
         </div>
 
         <div className="stack">
