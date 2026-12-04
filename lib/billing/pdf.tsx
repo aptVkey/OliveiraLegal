@@ -57,23 +57,17 @@ const s = StyleSheet.create({
 })
 
 // ── Logótipo em vetor ──
-// As letras finas do logótipo (MARGARIDA A., ADVOGADA) quase desaparecem num PDF pequeno:
-// um contorno da mesma cor engrossa os traços sem mudar o desenho.
-// Espessura do contorno em unidades do logótipo (820 de largura), por bloco de texto.
-const STROKE: Record<string, number> = { 'MARGARIDA A.': 1.6, OLIVEIRA: 1.2, ADVOGADA: 1.4, monograma: 0.9 }
-const scaleOf = (tr?: string) => Math.abs(Number(tr?.match(/scale\(\s*(-?[\d.]+)/)?.[1] ?? 1)) || 1
-
-function LogoNodes({ nodes, label }: { nodes: LogoNode[]; label: string }) {
+// Logótipo em vetor, com o traço original da marca (sem contornos a engrossar as letras)
+function LogoNodes({ nodes }: { nodes: LogoNode[] }) {
   return <>{nodes.map((n, i) => n.t === 'g'
-    ? <G key={i} transform={n.transform}><LogoNodes nodes={n.c ?? []} label={n.label ?? label} /></G>
-    : <Path key={i} d={n.d!} transform={n.transform} fill={C.ivory} fillRule={n.rule === 'evenodd' ? 'evenodd' : undefined}
-        stroke={C.ivory} strokeWidth={(STROKE[label] ?? 1) / scaleOf(n.transform) / (label === 'monograma' ? 1.3 : 1)} strokeLinejoin="round" />)}</>
+    ? <G key={i} transform={n.transform}><LogoNodes nodes={n.c ?? []} /></G>
+    : <Path key={i} d={n.d!} transform={n.transform} fill={C.ivory} fillRule={n.rule === 'evenodd' ? 'evenodd' : undefined} />)}</>
 }
 
 function Logo() {
   return (
     <Svg style={s.logo} viewBox={`0 0 ${LOGO_VIEWBOX.width} ${LOGO_VIEWBOX.height}`}>
-      <LogoNodes nodes={LOGO} label="monograma" />
+      <LogoNodes nodes={LOGO} />
     </Svg>
   )
 }
