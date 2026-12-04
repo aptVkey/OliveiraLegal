@@ -107,3 +107,22 @@ export async function removeCaseMember(fd: FormData) {
   if (error) throw new Error(dbError(error))
   revalidatePath(`/backoffice/casos/${case_id}`)
 }
+
+const CASE_STATUSES = ['aberto', 'em_curso', 'suspenso', 'fechado']
+
+// Estado do caso mudado diretamente nas tabelas (sem abrir a edição). A RLS decide quem pode.
+export async function setCaseStatus(fd: FormData): Promise<FormState> {
+  await requireMember()
+  const id = str(fd, 'id'), status = str(fd, 'status')
+  if (!id || !status || !CASE_STATUSES.includes(status)) return { error: 'Estado inválido.' }
+  const db = await createClient()
+  const { data, error } = await db.from('cases')
+    .update({ status, closed_at: status === 'fechado' ? new Date().toISOString().slice(0, 10) : null })
+    .eq('id', id).select('id, client_id')
+  if (error) return { error: dbError(error) }
+  if (!data?.length) return { error: 'Só a equipa do caso ou um sócio pode mudar o estado.' }
+  revalidatePath('/backoffice/casos')
+  revalidatePath(`/backoffice/casos/${id}`)
+  if (data[0].client_id) revalidatePath(`/backoffice/clientes/${data[0].client_id}`)
+  return { ok: true }
+}

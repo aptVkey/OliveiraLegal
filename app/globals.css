@@ -704,3 +704,12 @@ button.link{background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .side__notice{margin:0 0 .6rem;padding:.55rem .75rem;border-radius:10px;background:rgba(243,239,229,.14);color:var(--ivory);font-size:.75rem;line-height:1.45;animation:modal-in .2s ease-out}
 .side__notice a{color:var(--ivory);text-decoration:underline;text-underline-offset:2px}
 .side__notice.is-error{background:rgba(180,60,50,.35)}
+/* Estado do caso (seleção na tabela) */
+.status-select--case-aberto{background-color:rgba(98,106,67,.1);color:var(--olive-deep)}
+.status-select--case-em_curso{background-color:rgba(64,98,130,.12);color:#2F4F6B}
+.status-select--case-suspenso{background-color:rgba(176,125,40,.14);color:#7A5517}
+.status-select--case-fechado{background-color:var(--soft);color:var(--muted)}
+/* Progresso das tarefas de um caso: concluídas / total */
+.task-progress{display:inline-flex;align-items:center;gap:.45rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+.task-progress__bar{width:2.6rem;height:.3rem;border-radius:999px;background:var(--rule);overflow:hidden}
+.task-progress__bar > span{display:block;height:100%;background:var(--olive)}

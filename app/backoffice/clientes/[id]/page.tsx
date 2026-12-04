@@ -14,6 +14,7 @@ import { DocumentsCard } from '../../documentos/documents-card'
 import { NotesPanel, type NoteRow } from '../../notas/notes-panel'
 import { addClientMember, removeClientMember, toggleArchiveClient, updateClientRecord } from '../actions'
 import { ClientFields } from '../client-fields'
+import { CaseStatusSelect } from '../../casos/case-status-select'
 
 export const metadata: Metadata = { title: 'Cliente' }
 
@@ -25,7 +26,7 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
   const db = await createClient()
   const casesQ = db.from('cases').select('id, reference, title, status, opened_at, responsible:profiles!cases_responsible_id_fkey(full_name)')
     .eq('client_id', id).order('opened_at', { ascending: false }).then(r => r)
-  const [{ data: client }, { data: cases }, { data: team }, { data: totals }, members, { data: notes }, { data: caseTotals }] = await Promise.all([
+  const [{ data: client }, { data: cases }, { data: team }, { data: totals }, members, { data: notes }, { data: caseTotals, tasks: caseTasks }] = await Promise.all([
     db.from('clients').select('*').eq('id', id).maybeSingle(),
     casesQ,
     db.from('client_members').select('member_id, member:profiles(full_name, role)').eq('client_id', id),
@@ -35,12 +36,26 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
       .eq('client_id', id).order('created_at', { ascending: false }),
     (async () => {
       const ids = ((await casesQ).data ?? []).map(k => k.id)
-      return { data: ids.length ? ((await db.from('case_totals').select('*').in('case_id', ids)).data ?? []) as any[] : [] }
+      if (!ids.length) return { data: [] as any[], tasks: [] as { case_id: string; status: string }[] }
+      const [tot, tasks] = await Promise.all([
+        db.from('case_totals').select('*').in('case_id', ids),
+        db.from('tasks').select('case_id, status').in('case_id', ids).limit(5000),
+      ])
+      return { data: (tot.data ?? []) as any[], tasks: (tasks.data ?? []) as { case_id: string; status: string }[] }
     })(),
   ])
   if (!client) notFound()
 
   const ct = new Map((caseTotals ?? []).map(t => [t.case_id, t]))
+  // Tarefas por caso: concluídas / total (as canceladas não contam)
+  const tp = new Map<string, { done: number; total: number }>()
+  for (const t of caseTasks ?? []) {
+    if (t.status === 'cancelada') continue
+    const c = tp.get(t.case_id) ?? { done: 0, total: 0 }
+    c.total++
+    if (t.status === 'concluida') c.done++
+    tp.set(t.case_id, c)
+  }
   const teamIds = new Set((team ?? []).map(t => t.member_id))
   const amount = Number(totals?.amount ?? 0), cost = Number(totals?.cost ?? 0)
 
@@ -70,25 +85,31 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
             {!cases?.length ? <Empty title="Sem casos">Abra o primeiro caso deste cliente.</Empty> : (
               <div className="table-wrap">
                 <table className="table">
-                  <thead><tr><th>Ref.</th><th>Assunto</th><th>Responsável</th><th className="num">Horas</th><th className="num">Valor</th>{manager && <th className="num">Custo</th>}<th>Estado</th></tr></thead>
+                  <thead><tr><th>Ref.</th><th>Assunto</th><th>Responsável</th><th title="Tarefas concluídas / total">Tarefas</th><th className="num">Horas</th><th className="num">Valor</th>{manager && <th className="num">Custo</th>}<th>Estado</th></tr></thead>
                   <tbody>
                     {cases.map(k => {
                       const t = ct.get(k.id)
+                      const p = tp.get(k.id) ?? { done: 0, total: 0 }
                       return (
                         <tr key={k.id}>
                           <td className="ref">{k.reference}</td>
                           <td><Link className="row-link" href={`/backoffice/casos/${k.id}`}>{k.title}</Link><div className="small muted">Aberto a {fmtDate(k.opened_at)}</div></td>
                           <td className="small">{(k.responsible as any)?.full_name ?? '—'}</td>
+                          <td className="small" title={`${p.done} concluídas de ${p.total}`}>
+                            {p.total ? <span className="task-progress"><span className="task-progress__bar"><span style={{ width: `${Math.round(p.done / p.total * 100)}%` }} /></span>{p.done}/{p.total}</span> : <span className="muted">—</span>}
+                          </td>
                           <td className="num">{fmtMinutes((t?.billable_minutes ?? 0) + (t?.nonbillable_minutes ?? 0))}</td>
                           <td className="num">{eur(t?.amount ?? 0)}</td>
                           {manager && <td className="num">{eur(t?.cost ?? 0)}</td>}
-                          <td><Badge tone={k.status === 'fechado' ? 'off' : undefined}>{label(CASE_STATUS, k.status)}</Badge></td>
+                          <td>{canTeam
+                            ? <CaseStatusSelect id={k.id} status={k.status} title={k.title} />
+                            : <Badge tone={k.status === 'fechado' ? 'off' : undefined}>{label(CASE_STATUS, k.status)}</Badge>}</td>
                         </tr>
                       )
                     })}
                   </tbody>
                   {cases.length > 1 && (
-                    <tfoot><tr><td colSpan={3}>Total do cliente</td>
+                    <tfoot><tr><td colSpan={4}>Total do cliente</td>
                       <td className="num">{fmtMinutes((totals?.billable_minutes ?? 0) + (totals?.nonbillable_minutes ?? 0))}</td>
                       <td className="num">{eur(amount)}</td>{manager && <td className="num">{eur(cost)}</td>}<td></td></tr></tfoot>
                   )}
