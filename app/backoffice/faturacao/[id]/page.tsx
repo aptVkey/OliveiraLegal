@@ -179,6 +179,24 @@ export default async function NotaHonorarios({ params }: { params: Promise<{ id:
             {note.status === 'emitida' && <p style={{ marginTop: '1rem' }}><Badge tone="ok">Fatura oficial emitida</Badge></p>}
           </div>
 
+          {note.status !== 'anulada' && (
+            <div className="card">
+              <h2>Enviar ao cliente</h2>
+              {note.sentAt && <p className="small" style={{ marginBottom: '.75rem' }}><Badge tone="ok">Enviada</Badge> para {note.sentTo} · {fmtDateTime(note.sentAt)}</p>}
+              {isEmailConfigured ? (
+                <ActionForm action={sendFeeNote} className="form">
+                  <input type="hidden" name="id" value={note.id} />
+                  <div className="field"><label htmlFor="to">E-mail do cliente</label>
+                    <input id="to" name="to" type="email" required defaultValue={note.client.email ?? ''} /></div>
+                  <p className="small muted">Vai o e-mail do <Link className="link" href="/backoffice/faturacao/modelo">modelo</Link> com o PDF em anexo.</p>
+                  <div className="form__actions">
+                    <SubmitButton pendingText="A enviar…" confirm={`Enviar a nota ${note.number} (${eur(note.total)}) ao cliente?`}>{note.sentAt ? 'Enviar de novo' : 'Enviar por e-mail'}</SubmitButton>
+                  </div>
+                </ActionForm>
+              ) : <p className="small muted">O envio de e-mails não está configurado no servidor. Descarregue o PDF e envie-o pelo seu e-mail.</p>}
+            </div>
+          )}
+
           {(note.paidAt || note.status !== 'anulada') && (
             <div className="card">
               <h2>Pagamento</h2>
@@ -199,24 +217,6 @@ export default async function NotaHonorarios({ params }: { params: Promise<{ id:
                   <MarkPaidButton noteId={note.id} number={note.number} total={note.total} today={todayISO()} />
                 </div>
               )}
-            </div>
-          )}
-
-          {note.status !== 'anulada' && (
-            <div className="card">
-              <h2>Enviar ao cliente</h2>
-              {note.sentAt && <p className="small" style={{ marginBottom: '.75rem' }}><Badge tone="ok">Enviada</Badge> para {note.sentTo} · {fmtDateTime(note.sentAt)}</p>}
-              {isEmailConfigured ? (
-                <ActionForm action={sendFeeNote} className="form">
-                  <input type="hidden" name="id" value={note.id} />
-                  <div className="field"><label htmlFor="to">E-mail do cliente</label>
-                    <input id="to" name="to" type="email" required defaultValue={note.client.email ?? ''} /></div>
-                  <p className="small muted">Vai o e-mail do <Link className="link" href="/backoffice/faturacao/modelo">modelo</Link> com o PDF em anexo.</p>
-                  <div className="form__actions">
-                    <SubmitButton pendingText="A enviar…" confirm={`Enviar a nota ${note.number} (${eur(note.total)}) ao cliente?`}>{note.sentAt ? 'Enviar de novo' : 'Enviar por e-mail'}</SubmitButton>
-                  </div>
-                </ActionForm>
-              ) : <p className="small muted">O envio de e-mails não está configurado no servidor. Descarregue o PDF e envie-o pelo seu e-mail.</p>}
             </div>
           )}
         </div>
