@@ -27,7 +27,7 @@ const PENDING_COLUMNS = [
   { key: 'ref', label: 'Ref.' },
   { key: 'cliente', label: 'Cliente', locked: true },
   { key: 'casos', label: 'Casos' },
-  { key: 'tarefas', label: 'Tarefas concluídas' },
+  { key: 'tarefas', label: 'Tarefas' },
   { key: 'registos', label: 'Registos' },
   { key: 'tempo', label: 'Tempo' },
   { key: 'valor', label: 'Valor' },
@@ -36,6 +36,12 @@ const PENDING_COLUMNS = [
 const INVOICE_SORTS = ['data', 'numero', 'total'] as const
 
 type SP = { vista?: string; q?: string; valor?: string; estado?: string; ordem?: string; dir?: string; pagina?: string; por?: string }
+
+// Barra concluídos/total (igual à de Clientes e Casos)
+function Progress({ done, total }: { done: number; total: number }) {
+  if (!total) return <span className="muted">—</span>
+  return <span className="task-progress"><span className="task-progress__bar"><span style={{ width: `${Math.round(done / total * 100)}%` }} /></span>{done}/{total}</span>
+}
 
 // Pesquisa sem acentos nem maiúsculas
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -90,7 +96,7 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
   // Horas por faturar já agrupadas por cliente na base de dados (uma linha por cliente)
   const [allPending, invCount, prefs] = await Promise.all([
     fetchAll((a, b) => db.from('unbilled_by_client')
-      .select('client_id, client_name, client_number, entries, minutes, amount, cases, tasks_total, tasks_ready, ready_entries, ready_amount')
+      .select('client_id, client_name, client_number, entries, minutes, amount, cases, tasks_total, tasks_ready, ready_entries, ready_amount, cases_done')
       .order('client_id').range(a, b)),
     db.from('invoices').select('id', { count: 'exact', head: true }),
     getTablePrefs('faturacao'),
@@ -98,7 +104,7 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
   const pendingAll = allPending.map(r => ({
     id: r.client_id as string, name: (r.client_name ?? '') as string, number: r.client_number as number | null,
     minutes: Number(r.minutes), amount: Number(r.amount), count: Number(r.entries),
-    cases: Number(r.cases ?? 0), tasksTotal: Number(r.tasks_total ?? 0), tasksReady: Number(r.tasks_ready ?? 0),
+    cases: Number(r.cases ?? 0), casesDone: Number(r.cases_done ?? 0), tasksTotal: Number(r.tasks_total ?? 0), tasksReady: Number(r.tasks_ready ?? 0),
     readyEntries: Number(r.ready_entries ?? 0), readyAmount: Number(r.ready_amount ?? 0),
   }))
   const totalPending = pendingAll.reduce((s, r) => s + r.amount, 0)
@@ -132,7 +138,7 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
       .sort((a, b) => sign * (
         ordem === 'cliente' ? a.name.localeCompare(b.name, 'pt') :
         ordem === 'ref' ? (a.number ?? 0) - (b.number ?? 0) :
-        ordem === 'casos' ? a.cases - b.cases :
+        ordem === 'casos' ? a.casesDone - b.casesDone || a.cases - b.cases :
         ordem === 'tarefas' ? a.tasksReady - b.tasksReady || a.tasksTotal - b.tasksTotal :
         ordem === 'pronto' ? a.readyAmount - b.readyAmount :
         ordem === 'registos' ? a.count - b.count :
@@ -146,8 +152,8 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
     const HEAD: Record<string, () => React.ReactNode> = {
       ref: () => <SortTh key="ref" col="ref" {...th} className="num">Ref.</SortTh>,
       cliente: () => <SortTh key="cliente" col="cliente" {...th} primary>Cliente</SortTh>,
-      casos: () => <SortTh key="casos" col="casos" {...th} className="num">Casos</SortTh>,
-      tarefas: () => <SortTh key="tarefas" col="tarefas" {...th}>Tarefas concluídas</SortTh>,
+      casos: () => <SortTh key="casos" col="casos" {...th}>Casos</SortTh>,
+      tarefas: () => <SortTh key="tarefas" col="tarefas" {...th}>Tarefas</SortTh>,
       registos: () => <SortTh key="registos" col="registos" {...th} className="num">Registos</SortTh>,
       tempo: () => <SortTh key="tempo" col="tempo" {...th} className="num">Tempo</SortTh>,
       valor: () => <SortTh key="valor" col="valor" {...th} className="num">Valor</SortTh>,
@@ -180,12 +186,11 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
                   const CELL: Record<string, () => React.ReactNode> = {
                     ref: () => <td key="ref" className="num muted">{r.number ?? '—'}</td>,
                     cliente: () => <td key="cliente"><Link className="row-link" href={`/backoffice/clientes/${r.id}`}>{r.name}</Link></td>,
-                    casos: () => <td key="casos" className="num">{r.cases}</td>,
+                    // Concluídos / total, com barra (como os casos em Clientes e as tarefas em Casos)
+                    casos: () => <td key="casos" className="small" title={`${r.casesDone} concluídos de ${r.cases} casos com tempo por faturar`}>
+                      <Progress done={r.casesDone} total={r.cases} /></td>,
                     tarefas: () => <td key="tarefas" className="small" title={r.tasksTotal ? `${r.tasksReady} concluídas de ${r.tasksTotal} tarefas com tempo por faturar` : 'Só tempo registado diretamente nos casos'}>
-                      {r.tasksTotal
-                        ? <span className="task-progress"><span className="task-progress__bar"><span style={{ width: `${Math.round(r.tasksReady / r.tasksTotal * 100)}%` }} /></span>{r.tasksReady}/{r.tasksTotal}</span>
-                        : <span className="muted">—</span>}
-                    </td>,
+                      <Progress done={r.tasksReady} total={r.tasksTotal} /></td>,
                     registos: () => <td key="registos" className="num">{r.count}</td>,
                     tempo: () => <td key="tempo" className="num">{fmtMinutes(r.minutes)}</td>,
                     valor: () => <td key="valor" className="num">{eur(r.amount)}</td>,
