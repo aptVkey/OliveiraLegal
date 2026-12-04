@@ -8,6 +8,7 @@ import { INVOICE_STATUS, label } from '@/lib/labels'
 import { eur, fmtDate, fmtDateTime, fmtMinutes } from '@/lib/format'
 import { loadFeeNote } from '@/lib/billing/note'
 import { isEmailConfigured } from '@/lib/billing/email'
+import { syncFeeNotePayment } from '@/lib/billing/payment'
 import { isOnlinePaymentReady, isPublicNoteReady, noteUrl } from '@/lib/billing/links'
 import { CopyButton } from '@/components/copy-button'
 import { ActionForm } from '@/components/action-form'
@@ -45,13 +46,19 @@ export default async function NotaHonorarios({ params }: { params: Promise<{ id:
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
   const db = await createClient()
-  const [note, { data: views }, { data: events }] = await Promise.all([
+  const load = () => Promise.all([
     loadFeeNote(db, id),
     db.from('fee_note_views').select('id, started_at, last_seen_at, active_seconds, max_scroll, origin, device, browser, os, city, country')
       .eq('invoice_id', id).order('started_at', { ascending: false }).limit(200),
     db.from('fee_note_events').select('id, kind, origin, at').eq('invoice_id', id).order('at', { ascending: false }).limit(300),
   ])
+  let [note, { data: views }, { data: events }] = await load()
   if (!note) notFound()
+  // Pagamento iniciado mas ainda sem confirmação do webhook: confirma no Stripe
+  if (!note.paidAt && note.status !== 'anulada' && (events ?? []).some(e => e.kind === 'pagamento_iniciado') && await syncFeeNotePayment(id)) {
+    ;[note, { data: views }, { data: events }] = await load()
+    if (!note) notFound()
+  }
   const ev = events ?? [], vs = views ?? []
   const first = (k: string) => ev.filter(e => e.kind === k).at(-1)?.at ?? null
   const count = (k: string) => ev.filter(e => e.kind === k).length

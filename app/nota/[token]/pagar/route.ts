@@ -10,7 +10,7 @@ const back = (token: string, q: string) => Response.redirect(`${SITE}/nota/${tok
 
 // Link de pagamento (e-mail, PDF e página): abre um Stripe Checkout novo com o valor da nota.
 // O link nunca expira; cada clique cria uma sessão de pagamento válida por 24 h.
-// Só o webhook do Stripe marca a nota como paga.
+// A nota é marcada como paga pelo webhook do Stripe ou, ao voltar do pagamento, pela confirmação no Stripe.
 export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   if (!TOKEN.test(token)) return new Response('Não encontrado', { status: 404 })
@@ -43,7 +43,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
           product_data: { name: `Nota de honorários ${note.number}`, description: `Margarida A. Oliveira · ${note.client.name}`.slice(0, 500) },
         },
       }],
-      success_url: `${noteUrl(token)}?pago=1`,
+      // {CHECKOUT_SESSION_ID} é trocado pelo Stripe: ao voltar, a página confirma o pagamento no Stripe
+      success_url: `${noteUrl(token)}?pago=1&s={CHECKOUT_SESSION_ID}`,
       cancel_url: noteUrl(token),
     })
     return Response.redirect(session.url!, 303)

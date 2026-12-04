@@ -10,6 +10,7 @@ import { SortTh } from '@/components/sort-th'
 import { Badge, Empty, PageHead } from '@/components/ui'
 import { Pagination } from '@/components/pagination'
 import { fetchAll, pageInfo, paging, slicePage } from '@/lib/paging'
+import { syncFeeNotePayment } from '@/lib/billing/payment'
 
 export const metadata: Metadata = { title: 'Faturação' }
 
@@ -181,10 +182,15 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
     if (info.page !== pg.page || inv.error) inv = await listQ((info.page - 1) * pg.size, info.page * pg.size - 1)
     const invoices = inv.data ?? []
     // Notas já abertas pelo cliente (só as desta página)
-    const { data: seenRows } = invoices.length
-      ? await db.from('fee_note_events').select('invoice_id').eq('kind', 'visualizada').in('invoice_id', invoices.map(i => i.id))
-      : { data: [] as { invoice_id: string }[] }
-    const seen = new Set((seenRows ?? []).map(r => r.invoice_id))
+    const { data: evRows } = invoices.length
+      ? await db.from('fee_note_events').select('invoice_id, kind').in('kind', ['visualizada', 'pagamento_iniciado']).in('invoice_id', invoices.map(i => i.id))
+      : { data: [] as { invoice_id: string; kind: string }[] }
+    const seen = new Set((evRows ?? []).filter(r => r.kind === 'visualizada').map(r => r.invoice_id))
+    // Pagamentos iniciados ainda sem confirmação do webhook: confirma no Stripe (só os desta página)
+    const started = new Set((evRows ?? []).filter(r => r.kind === 'pagamento_iniciado').map(r => r.invoice_id))
+    await Promise.all(invoices.filter(i => !i.paid_at && i.status !== 'anulada' && started.has(i.id)).map(async i => {
+      if (await syncFeeNotePayment(i.id)) i.paid_at = new Date().toISOString()
+    }))
     const filtered = estado !== 'todas' || !!term
 
     return (
