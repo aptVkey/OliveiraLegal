@@ -1,4 +1,4 @@
-import { bookingDb, isBookingReady, json, publicError, sameOrigin, siteUrl, stripe, UUID, checkoutBranding } from '@/lib/booking/server'
+import { bookingDb, isBookingReady, json, publicError, sameOrigin, siteUrl, stripe, UUID } from '@/lib/booking/server'
 import { MODE_LABEL, hour, longDate } from '@/lib/booking/format'
 
 export const dynamic = 'force-dynamic'
@@ -33,7 +33,6 @@ export async function POST(req: Request) {
     const session = await stripe().checkout.sessions.create({
       mode: 'payment',
       locale: 'pt',
-      branding_settings: checkoutBranding,
       customer_email: b.email,
       client_reference_id: b.id,
       metadata: { booking_id: b.id, reference: b.reference },
