@@ -540,7 +540,7 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 /* Detalhe da tarefa */
 .task-desc{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
 .page-head__actions .btn{display:inline-flex;align-items:center;gap:.45rem}
-.page-head__actions form{display:flex}
+.page-head__actions > form{display:flex}
 
 /* Painel: título da secção com filtros ao lado */
 .section-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.25rem;margin:2.5rem 0 1rem}
@@ -682,3 +682,21 @@ button.link{background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .timeline li:last-child{border-bottom:0}
 .scrollbar{display:inline-block;width:3rem;height:.35rem;border-radius:999px;background:var(--rule);vertical-align:middle;margin-right:.35rem;overflow:hidden}
 .scrollbar > span{display:block;height:100%;background:var(--olive)}
+
+/* ── Modal "Nova tarefa" ── */
+.modal p{margin-top:0}
+.modal .task-modal__case{color:var(--ink);margin:0}
+.task-modal{display:grid;grid-template-columns:minmax(0,1fr);gap:1.15rem}
+.task-modal > *{min-width:0}
+.task-modal__case{display:inline-flex;align-items:center;gap:.5rem;max-width:100%;padding:.4rem .8rem;border:1px solid var(--rule);border-radius:999px;background:var(--ivory);font-size:.8125rem;color:var(--ink)}
+.task-modal__case .ref{flex:none}
+.task-modal__case span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task-modal__title input{height:3.4rem;font-size:1.05rem}
+.task-modal__row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.task-modal .field textarea{min-height:5.5rem}
+.task-modal__bill{display:flex;gap:.8rem;align-items:flex-start;padding:.85rem 1rem;border:1px solid var(--rule);border-radius:12px;background:var(--ivory);cursor:pointer}
+.task-modal__bill input{margin-top:.15rem;width:1.05rem;height:1.05rem;accent-color:var(--olive);flex:none}
+.task-modal__bill strong{display:block;font-weight:500;font-size:.9rem;color:var(--ink)}
+.task-modal__bill > span > span{display:block;font-size:.78rem;color:var(--muted)}
+.task-modal__actions{display:flex;justify-content:flex-end;gap:.6rem;padding-top:1.1rem;margin-top:.15rem;border-top:1px solid var(--rule)}
+@media (max-width:47.5em){.task-modal__row{grid-template-columns:1fr}.task-modal__actions .btn{flex:1;justify-content:center}}
