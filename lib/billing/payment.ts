@@ -1,7 +1,7 @@
 import 'server-only'
 import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { stripe } from '@/lib/booking/server'
+import { CHECKOUT_BRAND_VERSION, stripe } from '@/lib/booking/server'
 import { isOnlinePaymentReady } from './links'
 
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]+$/
@@ -90,7 +90,12 @@ export async function currentCheckout(sessionId: string | null): Promise<
 > {
   if (!sessionId || !SESSION.test(sessionId)) return { kind: 'nenhuma' }
   const s = await stripe().checkout.sessions.retrieve(sessionId, { expand: ['payment_intent'] })
-  if (s.status === 'open' && s.url) return { kind: 'aberta', url: s.url }
+  if (s.status === 'open' && s.url) {
+    if (s.metadata?.brand === CHECKOUT_BRAND_VERSION) return { kind: 'aberta', url: s.url }
+    // Pagamento aberto com o aspeto antigo: fecha-se e o link cria um novo, já com a marca atual
+    await stripe().checkout.sessions.expire(s.id).catch(e => console.error('[nota pagar] expirar antiga', e))
+    return { kind: 'nenhuma' }
+  }
   if (s.status === 'complete' && s.payment_status === 'paid') return { kind: 'paga', id: s.id }
   const pi = typeof s.payment_intent === 'object' ? s.payment_intent : null
   if (s.status === 'complete' && pi && PENDING.includes(pi.status)) return { kind: 'pendente' }

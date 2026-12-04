@@ -22,6 +22,8 @@ export function stripe(): Stripe {
 // Aspeto da página de pagamento do Stripe com a marca do escritório (notas de honorários e marcações).
 // As imagens têm de estar num endereço público: usa sempre o site publicado, também em testes locais.
 const BRAND_SITE = (process.env.SITE_URL || 'https://www.oliveiralegal.com').replace(/\/$/, '')
+// Versão do aspeto: um pagamento ainda aberto criado com outra versão é substituído por um novo
+export const CHECKOUT_BRAND_VERSION = '1'
 export const checkoutBranding: Stripe.Checkout.SessionCreateParams.BrandingSettings = {
   display_name: 'Margarida A. Oliveira · Advogada',
   background_color: '#F3EFE5', // marfim

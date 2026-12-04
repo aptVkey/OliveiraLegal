@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin'
-import { checkoutBranding, stripe } from '@/lib/booking/server'
+import { CHECKOUT_BRAND_VERSION, checkoutBranding, stripe } from '@/lib/booking/server'
 import { loadPublicFeeNote } from '@/lib/billing/note'
 import { currentCheckout, feeNotePaymentState, syncFeeNotePayment } from '@/lib/billing/payment'
 import { isOnlinePaymentReady, noteUrl, originOf, SITE, TOKEN } from '@/lib/billing/links'
@@ -45,7 +45,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
       branding_settings: checkoutBranding,
       ...(note.client.email && EMAIL.test(note.client.email) ? { customer_email: note.client.email } : {}),
       client_reference_id: note.id,
-      metadata: { fee_note_id: note.id, number: note.number },
+      metadata: { fee_note_id: note.id, number: note.number, brand: CHECKOUT_BRAND_VERSION },
       payment_intent_data: { description: `Nota de honorários ${note.number}`, metadata: { fee_note_id: note.id, number: note.number } },
       line_items: [{
         quantity: 1,
