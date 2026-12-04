@@ -20,17 +20,24 @@ export const metadata: Metadata = { title: 'Tempo' }
 
 const hm = (iso: string) => new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' }).format(new Date(iso))
 
-const PERIODS = { semana: 'Esta semana', mes: 'Este mês', anterior: 'Mês anterior' } as const
+const PERIODS = { hoje: 'Hoje', semana: 'Esta semana', mes: 'Este mês', anterior: 'Mês anterior' } as const
+
+// Meia-noite em Lisboa (inverno UTC+0, verão UTC+1) do dia indicado, como instante ISO
+function lisbonMidnight(y: number, m: number, d: number): string {
+  const utc = new Date(Date.UTC(y, m, d))
+  const off = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Lisbon', timeZoneName: 'shortOffset' })
+    .formatToParts(utc).find(x => x.type === 'timeZoneName')?.value.match(/GMT([+-]\d+)?/)?.[1]
+  return new Date(utc.getTime() - Number(off ?? 0) * 3600000).toISOString()
+}
 
 function periodRange(p: string): [string, string | null] {
   const today = new Date(`${todayISO()}T00:00:00Z`)
-  if (p === 'mes') return [new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)).toISOString(), null]
-  if (p === 'anterior') return [
-    new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1)).toISOString(),
-    new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)).toISOString(),
-  ]
+  const y = today.getUTCFullYear(), m = today.getUTCMonth(), d = today.getUTCDate()
+  if (p === 'hoje') return [lisbonMidnight(y, m, d), null]
+  if (p === 'mes') return [lisbonMidnight(y, m, 1), null]
+  if (p === 'anterior') return [lisbonMidnight(y, m - 1, 1), lisbonMidnight(y, m, 1)]
   const dow = (today.getUTCDay() + 6) % 7
-  return [new Date(today.getTime() - dow * 86400000).toISOString(), null]
+  return [lisbonMidnight(y, m, d - dow), null]
 }
 
 export default async function Tempo({ searchParams }: { searchParams: Promise<{ periodo?: string; membro?: string; caso?: string; tarefa?: string; registado?: string; pagina?: string; por?: string }> }) {
