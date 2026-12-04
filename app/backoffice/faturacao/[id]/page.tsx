@@ -14,7 +14,8 @@ import { CopyButton } from '@/components/copy-button'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { Badge, BackLink, Empty, PageHead } from '@/components/ui'
-import { cancelPreInvoice, markFeeNotePaid, markIssued, sendFeeNote, undoFeeNotePayment } from '../actions'
+import { cancelPreInvoice, markIssued, sendFeeNote, undoFeeNotePayment } from '../actions'
+import { MarkPaidButton } from './pay-modal'
 
 export const metadata: Metadata = { title: 'Nota de honorários' }
 
@@ -25,7 +26,7 @@ const EVENT: Record<string, string> = {
 }
 const ORIGIN: Record<string, string> = { email: 'pelo e-mail', pdf: 'pelo PDF', pagina: 'na página', link: 'pelo link', stripe: 'Stripe',
   transferencia: 'transferência', numerario: 'numerário', mbway: 'MB WAY', outro: 'outro meio' }
-const METHOD: Record<string, string> = { transferencia: 'Transferência bancária', numerario: 'Numerário', mbway: 'MB WAY', outro: 'Outro' }
+const METHOD: Record<string, string> = { transferencia: 'transferência bancária', numerario: 'numerário', mbway: 'MB WAY', outro: 'outro meio' }
 
 function fmtSeconds(s: number) {
   if (!s) return '0 s'
@@ -182,7 +183,7 @@ export default async function NotaHonorarios({ params }: { params: Promise<{ id:
                 <>
                   <p className="small" style={{ marginBottom: '.75rem' }}>
                     <Badge tone="ok">Paga</Badge> {eur(note.paidAmount)} · {fmtDateTime(note.paidAt)}
-                    {' · '}{note.paidMethod === 'stripe' || !note.paidMethod ? 'online (Stripe)' : (METHOD[note.paidMethod] ?? note.paidMethod).toLowerCase()}
+                    {' · '}{note.paidMethod === 'stripe' || !note.paidMethod ? 'online (Stripe)' : (METHOD[note.paidMethod] ?? note.paidMethod)}
                   </p>
                   {note.paidMethod && note.paidMethod !== 'stripe' && (
                     <form action={undoFeeNotePayment}><input type="hidden" name="id" value={note.id} />
@@ -190,21 +191,10 @@ export default async function NotaHonorarios({ params }: { params: Promise<{ id:
                   )}
                 </>
               ) : (
-                <ActionForm action={markFeeNotePaid} className="form">
-                  <input type="hidden" name="id" value={note.id} />
-                  <p className="small muted full">Recebeu o pagamento por transferência ou outro meio? Registe-o aqui e a nota passa a <strong>Paga</strong>. Os pagamentos online pelo Stripe ficam registados sozinhos.</p>
-                  <div className="field full"><label htmlFor="pay-method">Meio de pagamento</label>
-                    <select id="pay-method" name="method" defaultValue="transferencia" required>
-                      {Object.entries(METHOD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                    </select></div>
-                  <div className="field"><label htmlFor="pay-date">Data</label>
-                    <input id="pay-date" name="date" type="date" required defaultValue={todayISO()} max={todayISO()} /></div>
-                  <div className="field"><label htmlFor="pay-amount">Valor recebido (€)</label>
-                    <input id="pay-amount" name="amount" inputMode="decimal" required defaultValue={note.total.toFixed(2).replace('.', ',')} /></div>
-                  <div className="form__actions">
-                    <SubmitButton pendingText="A registar…" confirm={`Marcar a nota ${note.number} como paga?`}>Marcar como paga</SubmitButton>
-                  </div>
-                </ActionForm>
+                <div className="pay-due">
+                  <p className="small"><Badge tone="warn">Por pagar</Badge> {eur(note.total)}</p>
+                  <MarkPaidButton noteId={note.id} number={note.number} total={note.total} today={todayISO()} />
+                </div>
               )}
             </div>
           )}
