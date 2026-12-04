@@ -54,6 +54,9 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
   const cost = Number(ct?.cost ?? 0)
   const unbilled = Number(ct?.unbilled ?? 0)
   const teamIds = new Set((team ?? []).map(t => t.member_id))
+  // Caso concluído, todas as tarefas concluídas (as canceladas não contam) e tempo por faturar
+  const billReady = manager && k.status === 'fechado' && unbilled > 0
+    && (tasks ?? []).every(t => t.status === 'concluida' || t.status === 'cancelada')
   const canEdit = me.role === 'socio' || k.responsible_id === me.id || k.created_by === me.id || teamIds.has(me.id)
 
   return (
@@ -63,7 +66,10 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
         eyebrow={`Caso ${k.reference}`}
         title={k.title}
         desc={<><Link className="link" href={`/backoffice/clientes/${k.client?.id}`}>{k.client?.name}</Link>{k.opposing_party ? ` · vs. ${k.opposing_party}` : ''}</>}
-        actions={canEdit ? <NewTaskButton members={members} caseId={k.id} caseLabel={`${k.reference} · ${k.title}`} meId={me.id} /> : undefined}
+        actions={(billReady || canEdit) ? <>
+          {billReady && <Link className="btn btn--sm" href={`/backoffice/faturacao/nova?cliente=${k.client?.id}&caso=${k.id}`}>Criar nota de honorários</Link>}
+          {canEdit && <NewTaskButton members={members} caseId={k.id} caseLabel={`${k.reference} · ${k.title}`} meId={me.id} />}
+        </> : undefined}
       />
       <TaskNotice {...notice} />
       <div className="cols">

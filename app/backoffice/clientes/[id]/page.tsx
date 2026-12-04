@@ -90,12 +90,19 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
                     {cases.map(k => {
                       const t = ct.get(k.id)
                       const p = tp.get(k.id) ?? { done: 0, total: 0 }
+                      // Caso concluído, todas as tarefas concluídas e tempo por faturar: pronto para a nota
+                      const billReady = manager && k.status === 'fechado' && p.done === p.total && Number(t?.unbilled ?? 0) > 0
                       return (
                         <tr key={k.id}>
                           <td data-primary>
                             <span className="client-cases__ref">{k.reference}</span>
                             <Link className="row-link client-cases__title" href={`/backoffice/casos/${k.id}`}>{k.title}</Link>
                             <span className="client-cases__meta">{[(k.responsible as any)?.full_name, `aberto a ${fmtDate(k.opened_at)}`].filter(Boolean).join(' · ')}</span>
+                            {billReady && (
+                              <Link className="btn btn--sm client-cases__bill" href={`/backoffice/faturacao/nova?cliente=${client.id}&caso=${k.id}`}>
+                                Criar nota de honorários · {eur(t?.unbilled ?? 0)}
+                              </Link>
+                            )}
                           </td>
                           <td className="small nowrap" title={`${p.done} concluídas de ${p.total}`}>
                             {p.total ? <span className="task-progress"><span className="task-progress__bar"><span style={{ width: `${Math.round(p.done / p.total * 100)}%` }} /></span>{p.done}/{p.total}</span> : <span className="muted">—</span>}
