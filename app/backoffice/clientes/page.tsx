@@ -126,7 +126,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
     responsavel: () => <SortTh key="responsavel" col="responsavel" {...th}>Responsável</SortTh>,
     casos: () => <SortTh key="casos" col="casos" className="num" title="Ativos / total" {...th}>Casos</SortTh>,
     horas: () => <SortTh key="horas" col="horas" className="num" {...th}>Horas</SortTh>,
-    cobrado: () => <SortTh key="cobrado" col="cobrado" className="num" title="Já faturado (pré-faturas)" {...th}>Cobrado</SortTh>,
+    cobrado: () => <SortTh key="cobrado" col="cobrado" className="num" title="Já faturado (notas de honorários)" {...th}>Cobrado</SortTh>,
     por_faturar: () => <SortTh key="por_faturar" col="por_faturar" className="num" {...th}>Por faturar</SortTh>,
     total: () => <SortTh key="total" col="total" className="num" {...th}>Valor total</SortTh>,
     custo: () => <SortTh key="custo" col="custo" className="num" title="Custo interno do escritório com este cliente" {...th}>Custo</SortTh>,

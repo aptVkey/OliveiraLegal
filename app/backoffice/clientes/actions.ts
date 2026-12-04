@@ -110,7 +110,7 @@ export async function removeClientMember(_: FormState, fd: FormData): Promise<Fo
 }
 
 // Só sócios apagam clientes (a base de dados aplica a mesma regra).
-// Clientes com casos ou pré-faturas não podem ser apagados: o histórico tem de ficar — arquive-os.
+// Clientes com casos ou notas de honorários não podem ser apagados: o histórico tem de ficar — arquive-os.
 export async function deleteClientRecord(_: FormState, fd: FormData): Promise<FormState> {
   const me = await requireMember()
   if (me.role !== 'socio') return { error: 'Só um sócio pode apagar clientes.' }
@@ -124,7 +124,7 @@ export async function deleteClientRecord(_: FormState, fd: FormData): Promise<Fo
   ])
   if (!client) return { error: 'Cliente não encontrado.' }
   if (cases || invoices) {
-    const what = [cases ? `${cases} ${cases === 1 ? 'caso' : 'casos'}` : '', invoices ? `${invoices} ${invoices === 1 ? 'pré-fatura' : 'pré-faturas'}` : '']
+    const what = [cases ? `${cases} ${cases === 1 ? 'caso' : 'casos'}` : '', invoices ? `${invoices} ${invoices === 1 ? 'nota de honorários' : 'notas de honorários'}` : '']
       .filter(Boolean).join(' e ')
     return { error: `Não é possível apagar: o cliente tem ${what}. Arquive-o em vez disso.` }
   }

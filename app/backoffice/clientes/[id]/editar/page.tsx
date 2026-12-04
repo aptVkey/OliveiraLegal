@@ -37,7 +37,7 @@ export default async function EditarCliente({ params }: { params: Promise<{ id: 
       {me.role === 'socio' && (
         <div className="card danger-zone" style={{ marginTop: '1.25rem' }}>
           <h2>Apagar cliente</h2>
-          <p className="small muted">Apaga o cliente, a equipa associada e as notas. Só é possível se não tiver casos nem pré-faturas; caso contrário, arquive-o.</p>
+          <p className="small muted">Apaga o cliente, a equipa associada e as notas. Só é possível se não tiver casos nem notas de honorários; caso contrário, arquive-o.</p>
           <ActionForm action={deleteClientRecord}>
             <input type="hidden" name="id" value={client.id} />
             <SubmitButton className="btn btn--danger btn--sm" pendingText="A apagar…"

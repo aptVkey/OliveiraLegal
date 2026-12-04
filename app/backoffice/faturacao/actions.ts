@@ -5,7 +5,13 @@ import { redirect } from 'next/navigation'
 import { requireMember } from '@/lib/auth'
 import { CAN } from '@/lib/roles'
 import { createClient } from '@/lib/supabase/server'
-import { dbError, str, type FormState } from '@/lib/forms'
+import { dbError, num, str, type FormState } from '@/lib/forms'
+import { getTemplate, loadFeeNote } from '@/lib/billing/note'
+import { renderFeeNotePdf } from '@/lib/billing/pdf'
+import { isEmailConfigured, sendFeeNoteEmail } from '@/lib/billing/email'
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 async function requireManager() {
   const me = await requireMember()
@@ -13,15 +19,60 @@ async function requireManager() {
   return me
 }
 
-export async function createPreInvoice(_: FormState, fd: FormData): Promise<FormState> {
+// Nota de honorários com as tarefas escolhidas (e o tempo sem tarefa dos casos escolhidos)
+export async function createFeeNote(_: FormState, fd: FormData): Promise<FormState> {
   await requireManager()
   const client = str(fd, 'client_id')
-  if (!client) return { error: 'Cliente em falta.' }
+  if (!client || !UUID.test(client)) return { error: 'Cliente em falta.' }
+  const ids = (k: string) => [...new Set(fd.getAll(k).map(String).filter(v => UUID.test(v)))]
+  const tasks = ids('task'), cases = ids('case_other')
+  if (!tasks.length && !cases.length) return { error: 'Escolha pelo menos uma tarefa.' }
   const db = await createClient()
-  const { data, error } = await db.rpc('create_pre_invoice', { p_client: client, p_notes: str(fd, 'notes') })
+  const { data, error } = await db.rpc('create_fee_note', { p_client: client, p_tasks: tasks, p_cases: cases, p_notes: str(fd, 'notes') })
   if (error) return { error: dbError(error) }
   revalidatePath('/backoffice', 'layout')
   redirect(`/backoffice/faturacao/${data}`)
+}
+
+export async function saveTemplate(_: FormState, fd: FormData): Promise<FormState> {
+  await requireManager()
+  const text = (k: string, max = 4000) => (String(fd.get(k) ?? '')).replace(/\r\n/g, '\n').trim().slice(0, max)
+  const vat = num(fd, 'vat_rate')
+  if (vat == null || vat < 0 || vat > 100) return { error: 'IVA inválido (0 a 100).' }
+  const reply = str(fd, 'reply_to'), bcc = str(fd, 'bcc')
+  if (reply && !EMAIL.test(reply)) return { error: 'O e-mail de resposta não é válido.' }
+  if (bcc && !EMAIL.test(bcc)) return { error: 'O e-mail de cópia não é válido.' }
+  const subject = text('email_subject', 200)
+  if (!subject) return { error: 'O assunto do e-mail não pode ficar vazio.' }
+  const db = await createClient()
+  const { error } = await db.from('billing_template').update({
+    office_details: text('office_details'), intro_text: text('intro_text'), footer_text: text('footer_text'),
+    vat_rate: vat, email_subject: subject, email_body: text('email_body', 8000),
+    reply_to: reply, bcc, updated_at: new Date().toISOString(),
+  }).eq('id', 1)
+  if (error) return { error: dbError(error) }
+  revalidatePath('/backoffice/faturacao/modelo')
+  return { ok: true, message: 'Modelo guardado.' }
+}
+
+export async function sendFeeNote(_: FormState, fd: FormData): Promise<FormState> {
+  await requireManager()
+  const id = str(fd, 'id'), to = str(fd, 'to')
+  if (!id || !UUID.test(id)) return { error: 'Nota em falta.' }
+  if (!to || !EMAIL.test(to)) return { error: 'Indique um e-mail válido.' }
+  if (!isEmailConfigured) return { error: 'O envio de e-mails não está configurado no servidor.' }
+  const db = await createClient()
+  const [note, tpl] = await Promise.all([loadFeeNote(db, id), getTemplate(db)])
+  if (!note) return { error: 'Nota não encontrada.' }
+  if (note.status === 'anulada') return { error: 'Esta nota foi anulada.' }
+  const pdf = await renderFeeNotePdf(note, tpl)
+  const ok = await sendFeeNoteEmail(note, tpl, to, pdf)
+  if (!ok) return { error: 'Não foi possível enviar o e-mail. Tente novamente.' }
+  const { error } = await db.rpc('mark_fee_note_sent', { p_invoice: id, p_to: to })
+  if (error) console.error('[nota enviada]', error)
+  revalidatePath(`/backoffice/faturacao/${id}`)
+  revalidatePath('/backoffice/faturacao')
+  return { ok: true, message: `Enviada para ${to}.` }
 }
 
 export async function markIssued(fd: FormData) {

@@ -5,12 +5,9 @@ import { CAN } from '@/lib/roles'
 import { createClient } from '@/lib/supabase/server'
 import { INVOICE_STATUS, label } from '@/lib/labels'
 import { eur, fmtDate, fmtMinutes } from '@/lib/format'
-import { ActionForm } from '@/components/action-form'
-import { SubmitButton } from '@/components/submit-button'
 import { LiveSearch } from '@/components/live-search'
 import { SortTh } from '@/components/sort-th'
 import { Badge, Empty, PageHead } from '@/components/ui'
-import { createPreInvoice } from './actions'
 import { Pagination } from '@/components/pagination'
 import { fetchAll, pageInfo, paging, slicePage } from '@/lib/paging'
 
@@ -33,7 +30,7 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
   if (!CAN.billing(me.role)) return <Empty title="Sem acesso">A faturação está disponível apenas para sócios e financeiro.</Empty>
 
   const sp = await searchParams
-  const vista = sp.vista === 'pre-faturas' ? 'pre-faturas' : 'por-faturar'
+  const vista = sp.vista === 'notas' || sp.vista === 'pre-faturas' ? 'notas' : 'por-faturar'
   const q = (sp.q ?? '').trim()
   const valor = sp.valor && sp.valor in VALUE_FILTERS ? sp.valor : 'todos'
   const estado = sp.estado && sp.estado in STATUS_FILTERS ? sp.estado : 'todas'
@@ -51,7 +48,7 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
       vista: vista !== 'por-faturar' ? vista : undefined,
       q: q || undefined,
       valor: vista === 'por-faturar' && valor !== 'todos' ? valor : undefined,
-      estado: vista === 'pre-faturas' && estado !== 'todas' ? estado : undefined,
+      estado: vista === 'notas' && estado !== 'todas' ? estado : undefined,
       ordem: ordem !== sorts[0] ? ordem : undefined,
       dir: dir !== defaultDir ? dir : undefined,
       ...extra,
@@ -86,14 +83,18 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
   const tabs = (
     <nav className="tabs" aria-label="Separador">
       <Link href={PATH} aria-current={vista === 'por-faturar' ? 'page' : undefined}>Por faturar · {eur(totalPending)}</Link>
-      <Link href={`${PATH}?vista=pre-faturas`} aria-current={vista === 'pre-faturas' ? 'page' : undefined}>Pré-faturas{invCount.count ? ` · ${invCount.count}` : ''}</Link>
+      <Link href={`${PATH}?vista=notas`} aria-current={vista === 'notas' ? 'page' : undefined}>Notas de honorários{invCount.count ? ` · ${invCount.count}` : ''}</Link>
     </nav>
   )
 
   return (
     <>
       <PageHead eyebrow="Escritório" title="Faturação"
-        desc="Pré-faturas com as horas faturáveis. A fatura oficial é emitida no software certificado pela AT." />
+        desc="Notas de honorários com o tempo de cada caso e tarefa. A fatura oficial é emitida no software certificado pela AT."
+        actions={<>
+          <Link className="btn btn--ghost btn--sm" href={`${PATH}/modelo`}>Configurar modelo</Link>
+          <Link className="btn btn--sm" href={`${PATH}/nova`}>Nova nota de honorários</Link>
+        </>} />
       {vista === 'por-faturar' ? await pendingView() : await invoicesView()}
     </>
   )
@@ -143,12 +144,7 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
                     <td className="num">{r.count}</td>
                     <td className="num">{fmtMinutes(r.minutes)}</td>
                     <td className="num">{eur(r.amount)}</td>
-                    <td className="num">
-                      <ActionForm action={createPreInvoice}>
-                        <input type="hidden" name="client_id" value={r.id} />
-                        <SubmitButton className="btn btn--sm" pendingText="A criar…" confirm={`Criar pré-fatura para ${r.name} (${eur(r.amount)})?`}>Criar pré-fatura</SubmitButton>
-                      </ActionForm>
-                    </td>
+                    <td className="num"><Link className="btn btn--sm" href={`${PATH}/nova?cliente=${r.id}`}>Criar nota</Link></td>
                   </tr>
                 ))}</tbody>
               </table>
@@ -160,9 +156,9 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
     )
   }
 
-  // ── Pré-faturas ────────────────────────────────────────────────────────
+  // ── Notas de honorários ────────────────────────────────────────────────────────
   async function invoicesView() {
-    // Pesquisa: número da pré-fatura ou nome do cliente
+    // Pesquisa: número da nota ou nome do cliente
     const term = q.replace(/[%,()"\\:]/g, ' ').trim()
     let clientIds: string[] = []
     if (term) {
@@ -170,7 +166,7 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
       clientIds = (data ?? []).map(c => c.id)
     }
     const listQ = (from: number, to: number) => {
-      let b = db.from('invoices').select('id, number, status, total, created_at, client_id, client:clients(name)', { count: 'exact' })
+      let b = db.from('invoices').select('id, number, status, total, vat_rate, created_at, sent_at, client_id, client:clients(name)', { count: 'exact' })
       if (estado !== 'todas') b = b.eq('status', estado as keyof typeof INVOICE_STATUS)
       if (term) b = b.or([`number.ilike."%${term}%"`, ...(clientIds.length ? [`client_id.in.(${clientIds.join(',')})`] : [])].join(','))
       const asc = dir === 'asc'
@@ -198,16 +194,17 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
           </nav>
         </div>
         <div className="card">
-          <h2>Pré-faturas{total ? ` · ${total}` : ''}</h2>
-          {!invoices.length ? <p className="small muted">{filtered ? 'Nenhuma pré-fatura corresponde aos filtros.' : 'Ainda não há pré-faturas.'}</p> : (
+          <h2>Notas de honorários{total ? ` · ${total}` : ''}</h2>
+          {!invoices.length ? <p className="small muted">{filtered ? 'Nenhuma nota corresponde aos filtros.' : 'Ainda não há notas de honorários.'}</p> : (
             <div className="table-wrap">
               <table className="table">
                 <thead><tr>
                   <SortTh col="numero" {...th} primary>Número</SortTh>
                   <th>Cliente</th>
                   <SortTh col="data" {...th}>Data</SortTh>
-                  <SortTh col="total" {...th} className="num">Total</SortTh>
+                  <SortTh col="total" {...th} className="num" title="Sem IVA">Honorários</SortTh>
                   <th>Estado</th>
+                  <th>Enviada</th>
                 </tr></thead>
                 <tbody>{invoices.map(i => (
                   <tr key={i.id}>
@@ -216,12 +213,13 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
                     <td className="small">{fmtDate(i.created_at)}</td>
                     <td className="num">{eur(i.total)}</td>
                     <td><Badge tone={i.status === 'emitida' ? 'ok' : i.status === 'anulada' ? 'off' : undefined}>{label(INVOICE_STATUS, i.status)}</Badge></td>
+                    <td className="small">{i.sent_at ? fmtDate(i.sent_at) : <span className="muted">—</span>}</td>
                   </tr>
                 ))}</tbody>
               </table>
             </div>
           )}
-          <Pagination info={info} path={PATH} label="pré-faturas" params={params()} />
+          <Pagination info={info} path={PATH} label="notas" params={params()} />
         </div>
       </>
     )

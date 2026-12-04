@@ -18,19 +18,19 @@ export type EmailContext = {
 }
 
 // Cores e tipografia da marca (iguais às do site)
-const C = { olive: '#626A43', ivory: '#F3EFE5', paper: '#FBF9F4', rule: '#E6E1D6', ink: '#3f4530', muted: '#7a7f66' }
+export const C = { olive: '#626A43', ivory: '#F3EFE5', paper: '#FBF9F4', rule: '#E6E1D6', ink: '#3f4530', muted: '#7a7f66' }
 const SERIF = "Georgia,'Times New Roman',serif"
 const SANS = "'Helvetica Neue',Helvetica,Arial,sans-serif"
 
-const h = (s: string | null | undefined) =>
+export const h = (s: string | null | undefined) =>
   (s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-const nl = (s: string | null | undefined) => h(s).replace(/\r?\n/g, '<br>')
-const fromEmail = () => from.match(/<([^>]+)>/)?.[1] ?? from
+export const nl = (s: string | null | undefined) => h(s).replace(/\r?\n/g, '<br>')
+export const fromEmail = () => from.match(/<([^>]+)>/)?.[1] ?? from
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 // Só ligações http(s) viram botões; texto livre do backoffice nunca vira HTML
 const firstUrl = (s: string | null | undefined) => s?.match(/https?:\/\/[^\s<>"']+/)?.[0] ?? null
 
-function shell(opts: { title: string; preheader: string; body: string; footer: string }) {
+export function shell(opts: { title: string; preheader: string; body: string; footer: string }) {
   const { title, preheader, body, footer } = opts
   return `<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${h(title)}</title></head>
@@ -71,7 +71,7 @@ function dateCard(start: Date, end: Date, mode: string) {
 <div style="margin-top:4px;font-size:15px;color:${C.ink}">${hour(start)}–${hour(end)} · ${h(MODE_LABEL[mode])}</div></td></tr></table>`
 }
 
-async function send(payload: Record<string, unknown>) {
+export async function send(payload: Record<string, unknown>) {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },

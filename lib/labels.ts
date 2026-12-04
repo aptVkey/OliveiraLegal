@@ -10,7 +10,7 @@ export const TASK_STATUS = { por_fazer: 'Por começar', em_curso: 'Em curso', em
 export const TASK_CLOSED = ['concluida', 'cancelada'] as const
 export const isTaskStatus = (v: string | null | undefined): v is keyof typeof TASK_STATUS => !!v && v in TASK_STATUS
 export const ENTRY_STATUS = { por_faturar: 'Por faturar', faturado: 'Faturado' } as const
-export const INVOICE_STATUS = { rascunho: 'Rascunho', emitida: 'Emitida', anulada: 'Anulada' } as const
+export const INVOICE_STATUS = { rascunho: 'Aberta', emitida: 'Fatura emitida', anulada: 'Anulada' } as const
 export const CLIENT_KIND = { particular: 'Particular', empresa: 'Empresa' } as const
 
 export function label(map: Record<string, string>, key: string | null | undefined) {
