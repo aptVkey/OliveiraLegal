@@ -1,7 +1,7 @@
 import { createAdminClient } from '@/lib/supabase/admin'
 import { stripe } from '@/lib/booking/server'
 import { loadPublicFeeNote } from '@/lib/billing/note'
-import { currentCheckout, syncFeeNotePayment } from '@/lib/billing/payment'
+import { currentCheckout, feeNotePaymentState, syncFeeNotePayment } from '@/lib/billing/payment'
 import { isOnlinePaymentReady, noteUrl, originOf, SITE, TOKEN } from '@/lib/billing/links'
 
 export const dynamic = 'force-dynamic'
@@ -33,8 +33,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
   await db.rpc('fee_note_event', { p_token: token, p_kind: 'pagamento_iniciado', p_view: null, p_origin: origin })
   const cents = Math.round(note.total * 100)
   try {
-    const { data: row } = await db.from('invoices').select('checkout_session_id').eq('id', note.id).maybeSingle()
-    const current = (row?.checkout_session_id as string | null) ?? null
+    const current = (await feeNotePaymentState(note.id))?.checkout_session_id ?? null
     const existing = await currentCheckout(current)
     if (existing.kind === 'aberta') return Response.redirect(existing.url, 303)
     if (existing.kind === 'paga') { await syncFeeNotePayment(note.id, existing.id); return back(token, 'pago=1') }
@@ -60,12 +59,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ token: s
       cancel_url: noteUrl(token),
     })
     // Guarda a sessão na nota. Se outro clique ganhou entretanto ou a nota ficou paga, esta sessão é fechada.
-    const { data: claimed } = await db.rpc('fee_note_claim_checkout', { p_invoice: note.id, p_old: current ?? '', p_new: session.id })
+    const { data: claimed, error: claimError } = await db.rpc('fee_note_claim_checkout', { p_invoice: note.id, p_old: current ?? '', p_new: session.id })
+    if (claimError) console.error('[nota pagar] guardar sessão', claimError)
     if (claimed) return Response.redirect(session.url!, 303)
     await stripe().checkout.sessions.expire(session.id).catch(e => console.error('[nota pagar] expirar', e))
-    const { data: now } = await db.from('invoices').select('paid_at, checkout_session_id').eq('id', note.id).maybeSingle()
+    const now = await feeNotePaymentState(note.id)
     if (now?.paid_at) return back(token, 'pago=1')
-    const winner = await currentCheckout((now?.checkout_session_id as string | null) ?? null)
+    const winner = await currentCheckout(now?.checkout_session_id ?? null)
     if (winner.kind === 'aberta') return Response.redirect(winner.url, 303)
     return back(token, 'pagamento=erro')
   } catch (e) {

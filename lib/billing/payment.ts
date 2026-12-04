@@ -11,6 +11,18 @@ const CANCELLABLE: Stripe.PaymentIntent.Status[] = ['requires_action', 'requires
 
 type Recorded = 'paga' | 'ja_registado' | 'reembolsado'
 
+export type FeeNotePaymentState = {
+  number: string; status: string; paid_at: string | null; checkout_session_id: string | null; stripe_payment_intent: string | null
+}
+
+// Estado de pagamento da nota. O servidor não lê as tabelas diretamente: usa a função da base de dados.
+// Devolve null se a nota não existir; lança erro se a leitura falhar.
+export async function feeNotePaymentState(noteId: string): Promise<FeeNotePaymentState | null> {
+  const { data, error } = await createAdminClient().rpc('fee_note_payment_state', { p_invoice: noteId })
+  if (error) throw new Error(`fee_note_payment_state: ${error.message}`)
+  return ((data as FeeNotePaymentState[] | null) ?? [])[0] ?? null
+}
+
 // Regista no backoffice um pagamento do Stripe de uma nota (webhook ou confirmação no Stripe).
 // Uma nota só recebe UM pagamento: se já estiver paga por outro meio ou outro pagamento, anulada ou apagada,
 // este pagamento é reembolsado na totalidade e fica na linha do tempo da nota.
@@ -27,8 +39,7 @@ export async function recordFeeNoteStripePayment(p: {
     await closeFeeNoteCheckout(p.noteId, p.session)
     return 'paga'
   }
-  const { data: inv, error: readError } = await db.from('invoices').select('number, stripe_payment_intent').eq('id', p.noteId).maybeSingle()
-  if (readError) throw new Error(`invoices: ${readError.message}`)
+  const inv = await feeNotePaymentState(p.noteId)
   // O mesmo pagamento a chegar outra vez (webhook repetido ou já confirmado ao voltar do Stripe)
   if (!p.paymentIntent || inv?.stripe_payment_intent === p.paymentIntent) return 'ja_registado'
   const created = await refundExtraPayment(p.paymentIntent, p.noteId, inv?.number ?? p.number ?? '')
@@ -60,8 +71,7 @@ async function refundExtraPayment(paymentIntent: string, noteId: string, number:
 export async function closeFeeNoteCheckout(noteId: string, keepSession?: string | null): Promise<void> {
   if (!isOnlinePaymentReady) return
   try {
-    const { data } = await createAdminClient().from('invoices').select('checkout_session_id').eq('id', noteId).maybeSingle()
-    const id = data?.checkout_session_id as string | null | undefined
+    const id = (await feeNotePaymentState(noteId))?.checkout_session_id
     if (!id || id === keepSession) return
     const s = await stripe().checkout.sessions.retrieve(id, { expand: ['payment_intent'] })
     if (s.status === 'open') { await stripe().checkout.sessions.expire(id); return }
