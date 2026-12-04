@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
+import { redirect, unstable_rethrow } from 'next/navigation'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { bool, dbError, str, type FormState } from '@/lib/forms'
@@ -68,8 +68,8 @@ export async function resumeTimer() {
   refresh()
 }
 
-// Concluir: guarda o registo (as pausas não contam) e mostra o tempo calculado na página Tempo
-export async function finishTimer(fd: FormData) {
+// Concluir: guarda o registo (as pausas não contam) e, se pedido, marca a tarefa como concluída
+async function stopTimer(fd: FormData) {
   await requireMember()
   const db = await createClient()
   const { data: id, error } = await db.rpc('timer_stop')
@@ -79,7 +79,30 @@ export async function finishTimer(fd: FormData) {
     if (entry?.task_id) await db.from('tasks').update({ status: 'concluida' }).eq('id', entry.task_id)
   }
   refresh()
+  return { db, id: id as string | null }
+}
+
+// Na página Tempo: mostra o tempo calculado nessa página
+export async function finishTimer(fd: FormData) {
+  const { id } = await stopTimer(fd)
   redirect(id ? `/backoffice/tempo?registado=${id}` : '/backoffice/tempo')
+}
+
+// No cronómetro da barra lateral: fica na página onde está e mostra o tempo guardado
+export async function finishTimerHere(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    const { db, id } = await stopTimer(fd)
+    if (!id) return { ok: true, message: 'Cronómetro parado.' }
+    const { data: e } = await db.from('time_entries').select('minutes, billable, amount').eq('id', id).maybeSingle()
+    if (!e) return { ok: true, message: 'Tempo registado.' }
+    const h = Math.floor((e.minutes ?? 0) / 60), m = (e.minutes ?? 0) % 60
+    const dur = h ? `${h}h${m ? ` ${String(m).padStart(2, '0')}m` : ''}` : `${m}m`
+    const val = e.billable ? ` · ${new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(Number(e.amount ?? 0))}` : ' · não faturável'
+    return { ok: true, message: `Tempo registado: ${dur}${val}` }
+  } catch (err) {
+    unstable_rethrow(err) // sessão expirada → página de entrada
+    return { error: err instanceof Error ? err.message : 'Não foi possível guardar o tempo.' }
+  }
 }
 
 export async function addManualEntry(_: FormState, fd: FormData): Promise<FormState> {

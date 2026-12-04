@@ -700,3 +700,7 @@ button.link{background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .task-modal__bill > span > span{display:block;font-size:.78rem;color:var(--muted)}
 .task-modal__actions{display:flex;justify-content:flex-end;gap:.6rem;padding-top:1.1rem;margin-top:.15rem;border-top:1px solid var(--rule)}
 @media (max-width:47.5em){.task-modal__row{grid-template-columns:1fr}.task-modal__actions .btn{flex:1;justify-content:center}}
+/* Aviso depois de concluir o cronómetro na barra lateral */
+.side__notice{margin:0 0 .6rem;padding:.55rem .75rem;border-radius:10px;background:rgba(243,239,229,.14);color:var(--ivory);font-size:.75rem;line-height:1.45;animation:modal-in .2s ease-out}
+.side__notice a{color:var(--ivory);text-decoration:underline;text-underline-offset:2px}
+.side__notice.is-error{background:rgba(180,60,50,.35)}

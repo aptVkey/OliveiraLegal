@@ -2,12 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
+import { useActionState, useEffect, useState } from 'react'
+import type { FormState } from '@/lib/forms'
 import type { Role } from '@/lib/roles'
 import { Elapsed } from '@/components/elapsed'
 import { SECTIONS } from './sections'
 import { signOut } from './actions'
-import { finishTimer, pauseTimer, resumeTimer } from './tempo/actions'
+import { finishTimerHere, pauseTimer, resumeTimer } from './tempo/actions'
 
 type Running = { started_at: string; paused_at: string | null; paused_seconds: number; label: string } | null
 
@@ -16,6 +17,15 @@ export function Sidebar({ name, role, roleLabel, running, children }: {
 }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  // Concluir o cronómetro sem sair da página; o aviso desaparece sozinho
+  const [finished, finishAction, finishing] = useActionState(finishTimerHere, {} as FormState)
+  const [notice, setNotice] = useState<FormState | null>(null)
+  useEffect(() => {
+    if (!finished.ok && !finished.error) return
+    setNotice(finished)
+    const t = setTimeout(() => setNotice(null), 6000)
+    return () => clearTimeout(t)
+  }, [finished])
   let lastGroup = ''
 
   return (
@@ -56,9 +66,15 @@ export function Sidebar({ name, role, roleLabel, running, children }: {
                 {running.paused_at
                   ? <form action={resumeTimer}><button type="submit">Continuar</button></form>
                   : <form action={pauseTimer}><button type="submit">Pausar</button></form>}
-                <form action={finishTimer}><button type="submit" className="is-primary">Concluir</button></form>
+                <form action={finishAction}><button type="submit" className="is-primary" disabled={finishing}>{finishing ? 'A guardar…' : 'Concluir'}</button></form>
               </div>
             </div>
+          )}
+          {notice && (
+            <p className={`side__notice${notice.error ? ' is-error' : ''}`} role="status">
+              {notice.error ?? notice.message}
+              {!notice.error && <> · <Link href="/backoffice/tempo">Ver</Link></>}
+            </p>
           )}
           <div className="side__user"><strong>{name}</strong><span>{roleLabel}</span></div>
           <form action={signOut}><button className="side__logout" type="submit">Terminar sessão</button></form>
