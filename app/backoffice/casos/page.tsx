@@ -73,18 +73,19 @@ export default async function Casos({ searchParams }: {
     responsible: k.responsible_name ? { full_name: k.responsible_name } : null,
   }))
 
-  // Tarefas por caso (só os da página): total e por terminar
+  // Tarefas por caso (só os da página): concluídas e total (as canceladas não contam)
   const ids = pageRows.map(k => k.id)
   // Em grupos de 100 casos (o endereço do pedido não pode ser demasiado longo)
   const chunks: string[][] = []
   for (let i = 0; i < ids.length; i += 100) chunks.push(ids.slice(i, i + 100))
   const taskRows = (await Promise.all(chunks.map(c =>
     fetchAll((a, b) => db.from('tasks').select('case_id, status').in('case_id', c).order('id').range(a, b))))).flat()
-  const tasks = new Map<string, { open: number; total: number }>()
+  const tasks = new Map<string, { done: number; total: number }>()
   for (const t of taskRows ?? []) {
-    const c = tasks.get(t.case_id!) ?? { open: 0, total: 0 }
+    if (t.status === 'cancelada') continue
+    const c = tasks.get(t.case_id!) ?? { done: 0, total: 0 }
     c.total++
-    if (t.status !== 'concluida' && t.status !== 'cancelada') c.open++
+    if (t.status === 'concluida') c.done++
     tasks.set(t.case_id!, c)
   }
 
@@ -132,7 +133,7 @@ export default async function Casos({ searchParams }: {
                 assunto: <th key={c} data-primary>Assunto</th>,
                 cliente: <th key={c}>Cliente</th>,
                 responsavel: <th key={c}>Responsável</th>,
-                tarefas: <th key={c} className="num" title="Por terminar / total">Tarefas</th>,
+                tarefas: <th key={c} title="Tarefas concluídas / total">Tarefas</th>,
                 estado: <th key={c}>Estado</th>,
               } as Record<string, React.ReactNode>)[c])}
               {admin && <th className="num"><span className="sr-only">Ações</span></th>}
@@ -148,7 +149,8 @@ export default async function Casos({ searchParams }: {
                         <div className="small muted">{[k.area?.name, k.opposing_party && `vs. ${k.opposing_party}`].filter(Boolean).join(' · ') || `Aberto a ${fmtDate(k.opened_at)}`}</div></td>,
                       cliente: <td key={c}>{k.client ? <Link className="row-link" data-aside href={`/backoffice/clientes/${k.client.id}`}>{k.client.name}</Link> : '—'}</td>,
                       responsavel: <td key={c} className="small"><MemberAvatar name={k.responsible?.full_name} /></td>,
-                      tarefas: <td key={c} className="num cases-count"><b>{t?.open ?? 0}</b><span className="muted small"> / {t?.total ?? 0}</span></td>,
+                      tarefas: <td key={c} className="small" title={t ? `${t.done} concluídas de ${t.total}` : undefined}>
+                        {t?.total ? <span className="task-progress"><span className="task-progress__bar"><span style={{ width: `${Math.round(t.done / t.total * 100)}%` }} /></span>{t.done}/{t.total}</span> : <span className="muted">—</span>}</td>,
                       estado: <td key={c}><Badge tone={k.status === 'fechado' ? 'off' : k.status === 'suspenso' ? 'warn' : undefined}>{label(CASE_STATUS, k.status)}</Badge></td>,
                     } as Record<string, React.ReactNode>)[c])}
                     {admin && (
