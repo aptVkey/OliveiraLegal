@@ -14,7 +14,7 @@ export function TaskForm({ members, chooseCase = false, caseId, meId }: {
   meId: string
 }) {
   return (
-    <ActionForm action={createTask} className="inline-form" resetOnSuccess>
+    <ActionForm action={createTask} className="inline-form task-quick" resetOnSuccess>
       {caseId && <input type="hidden" name="case_id" value={caseId} />}
       <div className="field field--grow"><label htmlFor="t-title">Nova tarefa</label><input id="t-title" name="title" required placeholder="O que é preciso fazer?" /></div>
       {!caseId && chooseCase && (
@@ -25,8 +25,8 @@ export function TaskForm({ members, chooseCase = false, caseId, meId }: {
         <select id="t-assignee" name="assignee_id" defaultValue={meId}>
           {members.map(m => <option key={m.id} value={m.id}>{m.full_name || '—'}</option>)}
         </select></div>
-      <DueField id="t-due" />
-      <div className="field"><label htmlFor="t-priority">Prioridade</label>
+      <DueField id="t-due" withDue />
+      <div className="field task-quick__prio"><label htmlFor="t-priority">Prioridade</label>
         <select id="t-priority" name="priority" defaultValue="media"><Options map={PRIORITY} /></select></div>
       <label className="check" style={{ height: '3rem' }} title="O tempo registado nesta tarefa conta para faturar"><input type="checkbox" name="billable" defaultChecked /> Faturável</label>
       <SubmitButton className="btn" pendingText="A criar…">Adicionar</SubmitButton>

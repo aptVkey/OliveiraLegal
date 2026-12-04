@@ -2,9 +2,11 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 
-// Prazo da tarefa: escolha "Sem prazo" / "Com prazo"; com prazo aparece o calendário ao lado
-export function DueField({ id, defaultValue, className = 'field' }: { id: string; defaultValue?: string | null; className?: string }) {
-  const [has, setHas] = useState(!!defaultValue)
+// Prazo da tarefa: escolha "Sem prazo" / "Com prazo"; com prazo aparece o calendário ao lado.
+// `withDue`: começa em "Com prazo" mesmo sem data (nas tarefas novas)
+export function DueField({ id, defaultValue, className = 'field', withDue = false }: { id: string; defaultValue?: string | null; className?: string; withDue?: boolean }) {
+  const startHas = withDue || !!defaultValue
+  const [has, setHas] = useState(startHas)
   const [value, setValue] = useState(defaultValue ?? '')
   const date = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -13,10 +15,10 @@ export function DueField({ id, defaultValue, className = 'field' }: { id: string
   useEffect(() => {
     const form = box.current?.closest('form')
     if (!form) return
-    const reset = () => { setHas(!!defaultValue); setValue(defaultValue ?? '') }
+    const reset = () => { setHas(startHas); setValue(defaultValue ?? '') }
     form.addEventListener('reset', reset)
     return () => form.removeEventListener('reset', reset)
-  }, [defaultValue])
+  }, [defaultValue, startHas])
   const pick = (v: boolean) => {
     setHas(v)
     // Ao escolher "Com prazo", abre logo o calendário

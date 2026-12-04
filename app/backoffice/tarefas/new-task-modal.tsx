@@ -48,7 +48,7 @@ function NewTaskForm({ members, caseId, caseLabel, meId, onDone }: {
         <div className="field"><label htmlFor="nt-priority">Prioridade</label>
           <select id="nt-priority" name="priority" defaultValue="media"><Options map={PRIORITY} /></select></div>
       </div>
-      <DueField id="nt-due" />
+      <DueField id="nt-due" withDue />
       <div className="field"><label htmlFor="nt-desc">Descrição / notas <span style={{ textTransform: 'none', letterSpacing: 0 }}>(opcional)</span></label>
         <textarea id="nt-desc" name="description" placeholder="Detalhes, documentos necessários, contactos…" /></div>
       <label className="task-modal__bill">

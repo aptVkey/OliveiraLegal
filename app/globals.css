@@ -735,3 +735,14 @@ button.link{background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .fee-task.is-pending{cursor:not-allowed;color:var(--muted)}
 .fee-task.is-pending:hover{background:none}
 .fee-task.is-pending .num{opacity:.7}
+/* Nova tarefa (lista de tarefas e ficha do caso): tudo numa linha em ecrãs largos */
+.task-quick .field{flex:1 1 9rem;min-width:0}
+.task-quick .field--grow{flex:3 1 11rem}
+.task-quick .due-field{flex:0 0 auto}
+.task-quick .due-control{flex-wrap:nowrap}
+.task-quick .due-toggle label{padding:0 .6rem;gap:.3rem;font-size:.78rem}
+.task-quick .due-control input[type="date"]{flex:0 0 9.5rem;width:9.5rem;min-width:0}
+.task-quick .task-quick__prio{flex:0 1 7.25rem}
+.task-quick > .check{flex:none}
+.task-quick > .btn{flex:none}
+.task-quick .search-select{min-width:0}
