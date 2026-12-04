@@ -1,6 +1,7 @@
 import type Stripe from 'stripe'
 import { bookingDb, isBookingReady, json, stripe, webhookSecret } from '@/lib/booking/server'
 import { deliverBookingEmails } from '@/lib/booking/deliver'
+import { recordFeeNoteStripePayment } from '@/lib/billing/payment'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,8 +28,13 @@ export async function POST(req: Request) {
       // Pagamento de uma nota de honorários (link de pagamento do e-mail, do PDF ou da página da nota)
       const feeNote = s.metadata?.fee_note_id
       if (feeNote) {
-        const { error } = await db.rpc('fee_note_mark_paid', { p_invoice: feeNote, p_session: s.id, p_payment_intent: pi, p_amount: s.amount_total })
-        if (error) { console.error('[webhook nota]', error); return json({ error: 'db' }, 500) }
+        // Uma nota só recebe um pagamento: um pagamento a mais (nota já paga ou anulada) é reembolsado
+        try {
+          await recordFeeNoteStripePayment({ noteId: feeNote, session: s.id, paymentIntent: pi, amount: s.amount_total, number: s.metadata?.number })
+        } catch (e) {
+          console.error('[webhook nota]', e)
+          return json({ error: 'db' }, 500) // o Stripe volta a tentar
+        }
         break
       }
       const { data, error } = await db.rpc('booking_mark_paid', { p_session: s.id, p_payment_intent: pi, p_amount: s.amount_total })

@@ -10,6 +10,7 @@ import { getTemplate, loadFeeNote } from '@/lib/billing/note'
 import { renderFeeNotePdf } from '@/lib/billing/pdf'
 import { isEmailConfigured, sendFeeNoteEmail } from '@/lib/billing/email'
 import { isOnlinePaymentReady, isPublicNoteReady, noteUrl, payUrl, pixelUrl } from '@/lib/billing/links'
+import { closeFeeNoteCheckout } from '@/lib/billing/payment'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
@@ -100,6 +101,7 @@ export async function cancelPreInvoice(fd: FormData) {
   const db = await createClient()
   const { error } = await db.rpc('cancel_pre_invoice', { p_invoice: id })
   if (error) throw new Error(dbError(error))
+  await closeFeeNoteCheckout(id) // o link de pagamento deixa de aceitar pagamentos
   revalidatePath('/backoffice', 'layout')
 }
 
@@ -113,6 +115,7 @@ export async function markFeeNotePaid(_: FormState, fd: FormData): Promise<FormS
   const db = await createClient()
   const { error } = await db.rpc('mark_fee_note_paid', { p_invoice: id, p_method: method, p_date: date, p_amount: amount })
   if (error) return { error: dbError(error) }
+  await closeFeeNoteCheckout(id) // o link de pagamento deixa de aceitar pagamentos
   revalidatePath('/backoffice/faturacao')
   revalidatePath(`/backoffice/faturacao/${id}`)
   return { ok: true, message: 'Pagamento registado. A nota está paga.' }

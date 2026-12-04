@@ -27,6 +27,7 @@ export function PublicNote({ note, tpl, token, origin, canPay, sp }: {
         {cancelled && <p className="alert alert--error">Esta nota de honorários foi anulada.</p>}
         {note.paidAt && <p className="alert alert--info" role="status">Pagamento recebido a {fmtDate(note.paidAt)}. Obrigado.</p>}
         {justPaid && <p className="alert alert--info" role="status">Pagamento concluído. A confirmação pode demorar alguns instantes a aparecer aqui.</p>}
+        {sp.pagamento === 'pendente' && !note.paidAt && <p className="alert alert--info" role="status">Já existe um pagamento desta nota a aguardar confirmação (por exemplo, uma referência Multibanco). Assim que for pago, a nota fica marcada como paga.</p>}
         {sp.pagamento === 'erro' && <p className="alert alert--error">Não foi possível abrir o pagamento. Tente novamente dentro de instantes.</p>}
 
         <div className="pnote__grid">

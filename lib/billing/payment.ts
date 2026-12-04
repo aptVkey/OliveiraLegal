@@ -5,6 +5,87 @@ import { stripe } from '@/lib/booking/server'
 import { isOnlinePaymentReady } from './links'
 
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]+$/
+// Estados de um pagamento ainda por concluir (p. ex. referência Multibanco gerada mas por pagar)
+const PENDING: Stripe.PaymentIntent.Status[] = ['requires_action', 'processing']
+const CANCELLABLE: Stripe.PaymentIntent.Status[] = ['requires_action', 'requires_payment_method', 'requires_confirmation', 'requires_capture']
+
+type Recorded = 'paga' | 'ja_registado' | 'reembolsado'
+
+// Regista no backoffice um pagamento do Stripe de uma nota (webhook ou confirmação no Stripe).
+// Uma nota só recebe UM pagamento: se já estiver paga por outro meio ou outro pagamento, anulada ou apagada,
+// este pagamento é reembolsado na totalidade e fica na linha do tempo da nota.
+// Lança erro se a base de dados ou o reembolso falharem (o webhook responde 500 e o Stripe tenta de novo).
+export async function recordFeeNoteStripePayment(p: {
+  noteId: string; session: string | null; paymentIntent: string | null; amount: number | null; number?: string | null
+}): Promise<Recorded> {
+  const db = createAdminClient()
+  const { data: marked, error } = await db.rpc('fee_note_mark_paid', {
+    p_invoice: p.noteId, p_session: p.session ?? '', p_payment_intent: p.paymentIntent ?? '', p_amount: p.amount ?? 0,
+  })
+  if (error) throw new Error(`fee_note_mark_paid: ${error.message}`)
+  if (marked) {
+    await closeFeeNoteCheckout(p.noteId, p.session)
+    return 'paga'
+  }
+  const { data: inv, error: readError } = await db.from('invoices').select('number, stripe_payment_intent').eq('id', p.noteId).maybeSingle()
+  if (readError) throw new Error(`invoices: ${readError.message}`)
+  // O mesmo pagamento a chegar outra vez (webhook repetido ou já confirmado ao voltar do Stripe)
+  if (!p.paymentIntent || inv?.stripe_payment_intent === p.paymentIntent) return 'ja_registado'
+  const created = await refundExtraPayment(p.paymentIntent, p.noteId, inv?.number ?? p.number ?? '')
+  if (created && inv) await db.rpc('fee_note_log_duplicate', { p_invoice: p.noteId })
+  console.warn('[nota pagamento] pagamento a mais reembolsado', p.noteId, p.paymentIntent)
+  return 'reembolsado'
+}
+
+// Reembolso total de um pagamento a mais. Idempotente: devolve false se já tinha sido reembolsado.
+async function refundExtraPayment(paymentIntent: string, noteId: string, number: string): Promise<boolean> {
+  const s = stripe()
+  const existing = await s.refunds.list({ payment_intent: paymentIntent, limit: 10 })
+  if (existing.data.some(r => r.status !== 'failed' && r.status !== 'canceled')) return false
+  try {
+    await s.refunds.create(
+      { payment_intent: paymentIntent, reason: 'duplicate', metadata: { fee_note_id: noteId, number } },
+      { idempotencyKey: `nota-reembolso-${paymentIntent}` },
+    )
+    return true
+  } catch (e) {
+    if ((e as { code?: string }).code === 'charge_already_refunded') return false
+    throw e
+  }
+}
+
+// Fecha no Stripe a sessão de pagamento em aberto da nota, para que o link deixe de aceitar pagamentos:
+// quando a nota fica paga (online ou à mão) ou é anulada. Uma referência Multibanco por pagar é cancelada.
+// Nunca lança erro (um pagamento que ainda assim chegue é reembolsado por recordFeeNoteStripePayment).
+export async function closeFeeNoteCheckout(noteId: string, keepSession?: string | null): Promise<void> {
+  if (!isOnlinePaymentReady) return
+  try {
+    const { data } = await createAdminClient().from('invoices').select('checkout_session_id').eq('id', noteId).maybeSingle()
+    const id = data?.checkout_session_id as string | null | undefined
+    if (!id || id === keepSession) return
+    const s = await stripe().checkout.sessions.retrieve(id, { expand: ['payment_intent'] })
+    if (s.status === 'open') { await stripe().checkout.sessions.expire(id); return }
+    const pi = typeof s.payment_intent === 'object' ? s.payment_intent : null
+    if (s.status === 'complete' && s.payment_status === 'unpaid' && pi && CANCELLABLE.includes(pi.status)) {
+      await stripe().paymentIntents.cancel(pi.id)
+    }
+  } catch (e) {
+    console.error('[nota fechar pagamento]', e)
+  }
+}
+
+// Estado da sessão de pagamento guardada na nota, para o link de pagamento decidir o que fazer
+export async function currentCheckout(sessionId: string | null): Promise<
+  { kind: 'aberta'; url: string } | { kind: 'paga'; id: string } | { kind: 'pendente' } | { kind: 'nenhuma' }
+> {
+  if (!sessionId || !SESSION.test(sessionId)) return { kind: 'nenhuma' }
+  const s = await stripe().checkout.sessions.retrieve(sessionId, { expand: ['payment_intent'] })
+  if (s.status === 'open' && s.url) return { kind: 'aberta', url: s.url }
+  if (s.status === 'complete' && s.payment_status === 'paid') return { kind: 'paga', id: s.id }
+  const pi = typeof s.payment_intent === 'object' ? s.payment_intent : null
+  if (s.status === 'complete' && pi && PENDING.includes(pi.status)) return { kind: 'pendente' }
+  return { kind: 'nenhuma' }
+}
 
 // Confirmação do pagamento diretamente no Stripe, para além do webhook.
 // Se o webhook falhar ou se atrasar, a nota passa a "Paga" quando o cliente volta do Stripe
@@ -20,18 +101,20 @@ export async function syncFeeNotePayment(noteId: string, sessionId?: string | nu
       session = await stripe().checkout.sessions.retrieve(sessionId)
       if (session.metadata?.fee_note_id !== noteId || session.payment_status !== 'paid') return false
     } else {
-      const found = await stripe().paymentIntents.search({ query: `metadata['fee_note_id']:'${noteId}' AND status:'succeeded'`, limit: 1 })
-      pi = found.data[0] ?? null
-      if (!pi || pi.metadata?.fee_note_id !== noteId) return false
+      // Ignora pagamentos já reembolsados (p. ex. um pagamento a mais)
+      const found = await stripe().paymentIntents.search({
+        query: `metadata['fee_note_id']:'${noteId}' AND status:'succeeded'`, limit: 10, expand: ['data.latest_charge'],
+      })
+      pi = found.data.find(x => {
+        const charge = typeof x.latest_charge === 'object' ? x.latest_charge : null
+        return x.metadata?.fee_note_id === noteId && !(charge && charge.amount_refunded > 0)
+      }) ?? null
+      if (!pi) return false
       session = (await stripe().checkout.sessions.list({ payment_intent: pi.id, limit: 1 })).data[0] ?? null
     }
     const piId = pi?.id ?? (typeof session?.payment_intent === 'string' ? session.payment_intent : session?.payment_intent?.id ?? null)
     const amount = session?.amount_total ?? pi?.amount_received ?? null
-    const { error } = await createAdminClient().rpc('fee_note_mark_paid', {
-      p_invoice: noteId, p_session: session?.id ?? '', p_payment_intent: piId ?? '', p_amount: amount ?? 0,
-    })
-    if (error) { console.error('[nota pagamento]', error); return false }
-    return true
+    return (await recordFeeNoteStripePayment({ noteId, session: session?.id ?? null, paymentIntent: piId, amount })) === 'paga'
   } catch (e) {
     console.error('[nota pagamento]', e)
     return false

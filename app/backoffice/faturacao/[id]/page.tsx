@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: 'Nota de honorários' }
 const EVENT: Record<string, string> = {
   enviada: 'Enviada por e-mail', email_aberto: 'E-mail aberto (indicativo)', visualizada: 'Nota aberta pelo cliente',
   pdf_descarregado: 'PDF descarregado', pagamento_iniciado: 'Clicou em pagar', paga: 'Pagamento recebido',
-  pagamento_anulado: 'Pagamento desfeito',
+  pagamento_anulado: 'Pagamento desfeito', pagamento_duplicado: 'Pagamento a mais reembolsado',
 }
 const ORIGIN: Record<string, string> = { email: 'pelo e-mail', pdf: 'pelo PDF', pagina: 'na página', link: 'pelo link', stripe: 'Stripe',
   transferencia: 'transferência', numerario: 'numerário', mbway: 'MB WAY', outro: 'outro meio' }
