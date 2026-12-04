@@ -23,14 +23,14 @@ export function stripe(): Stripe {
 // As imagens têm de estar num endereço público: usa sempre o site publicado, também em testes locais.
 const BRAND_SITE = (process.env.SITE_URL || 'https://www.oliveiralegal.com').replace(/\/$/, '')
 // Versão do aspeto: um pagamento ainda aberto criado com outra versão é substituído por um novo
-export const CHECKOUT_BRAND_VERSION = '1'
+export const CHECKOUT_BRAND_VERSION = '2'
 export const checkoutBranding: Stripe.Checkout.SessionCreateParams.BrandingSettings = {
   display_name: 'Margarida A. Oliveira · Advogada',
   background_color: '#F3EFE5', // marfim
   button_color: '#626A43',     // oliva
   border_style: 'rounded',
   font_family: 'lora',         // a serifa mais próxima da do site entre as que o Stripe aceita
-  logo: { type: 'url', url: `${BRAND_SITE}/assets/brand/stripe-logo.png` },
+  logo: { type: 'url', url: `${BRAND_SITE}/assets/brand/stripe-logo-2.png` },
   icon: { type: 'url', url: `${BRAND_SITE}/assets/brand/stripe-icon.png` },
 }
 
