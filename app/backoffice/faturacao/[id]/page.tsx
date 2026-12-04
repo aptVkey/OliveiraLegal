@@ -5,7 +5,7 @@ import { requireMember } from '@/lib/auth'
 import { CAN } from '@/lib/roles'
 import { createClient } from '@/lib/supabase/server'
 import { INVOICE_STATUS, label } from '@/lib/labels'
-import { eur, fmtDate, fmtDateTime, fmtMinutes } from '@/lib/format'
+import { eur, fmtDate, fmtDateTime, fmtMinutes, todayISO } from '@/lib/format'
 import { loadFeeNote } from '@/lib/billing/note'
 import { isEmailConfigured } from '@/lib/billing/email'
 import { syncFeeNotePayment } from '@/lib/billing/payment'
@@ -14,15 +14,18 @@ import { CopyButton } from '@/components/copy-button'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { Badge, BackLink, Empty, PageHead } from '@/components/ui'
-import { cancelPreInvoice, markIssued, sendFeeNote } from '../actions'
+import { cancelPreInvoice, markFeeNotePaid, markIssued, sendFeeNote, undoFeeNotePayment } from '../actions'
 
 export const metadata: Metadata = { title: 'Nota de honorários' }
 
 const EVENT: Record<string, string> = {
   enviada: 'Enviada por e-mail', email_aberto: 'E-mail aberto (indicativo)', visualizada: 'Nota aberta pelo cliente',
   pdf_descarregado: 'PDF descarregado', pagamento_iniciado: 'Clicou em pagar', paga: 'Pagamento recebido',
+  pagamento_anulado: 'Pagamento desfeito',
 }
-const ORIGIN: Record<string, string> = { email: 'pelo e-mail', pdf: 'pelo PDF', pagina: 'na página', link: 'pelo link', stripe: 'Stripe' }
+const ORIGIN: Record<string, string> = { email: 'pelo e-mail', pdf: 'pelo PDF', pagina: 'na página', link: 'pelo link', stripe: 'Stripe',
+  transferencia: 'transferência', numerario: 'numerário', mbway: 'MB WAY', outro: 'outro meio' }
+const METHOD: Record<string, string> = { transferencia: 'Transferência bancária', numerario: 'Numerário', mbway: 'MB WAY', outro: 'Outro' }
 
 function fmtSeconds(s: number) {
   if (!s) return '0 s'
@@ -171,6 +174,40 @@ export default async function NotaHonorarios({ params }: { params: Promise<{ id:
               ))}</ul>
             </>}
           </div>
+
+          {(note.paidAt || note.status !== 'anulada') && (
+            <div className="card">
+              <h2>Pagamento</h2>
+              {note.paidAt ? (
+                <>
+                  <p className="small" style={{ marginBottom: '.75rem' }}>
+                    <Badge tone="ok">Paga</Badge> {eur(note.paidAmount)} · {fmtDateTime(note.paidAt)}
+                    {' · '}{note.paidMethod === 'stripe' || !note.paidMethod ? 'online (Stripe)' : (METHOD[note.paidMethod] ?? note.paidMethod).toLowerCase()}
+                  </p>
+                  {note.paidMethod && note.paidMethod !== 'stripe' && (
+                    <form action={undoFeeNotePayment}><input type="hidden" name="id" value={note.id} />
+                      <SubmitButton className="btn btn--ghost btn--sm" pendingText="A desfazer…" confirm="Desfazer o registo deste pagamento? A nota volta a ficar por pagar.">Desfazer pagamento</SubmitButton></form>
+                  )}
+                </>
+              ) : (
+                <ActionForm action={markFeeNotePaid} className="form">
+                  <input type="hidden" name="id" value={note.id} />
+                  <p className="small muted full">Recebeu o pagamento por transferência ou outro meio? Registe-o aqui e a nota passa a <strong>Paga</strong>. Os pagamentos online pelo Stripe ficam registados sozinhos.</p>
+                  <div className="field full"><label htmlFor="pay-method">Meio de pagamento</label>
+                    <select id="pay-method" name="method" defaultValue="transferencia" required>
+                      {Object.entries(METHOD).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select></div>
+                  <div className="field"><label htmlFor="pay-date">Data</label>
+                    <input id="pay-date" name="date" type="date" required defaultValue={todayISO()} max={todayISO()} /></div>
+                  <div className="field"><label htmlFor="pay-amount">Valor recebido (€)</label>
+                    <input id="pay-amount" name="amount" inputMode="decimal" required defaultValue={note.total.toFixed(2).replace('.', ',')} /></div>
+                  <div className="form__actions">
+                    <SubmitButton pendingText="A registar…" confirm={`Marcar a nota ${note.number} como paga?`}>Marcar como paga</SubmitButton>
+                  </div>
+                </ActionForm>
+              )}
+            </div>
+          )}
 
           {note.status !== 'anulada' && (
             <div className="card">

@@ -100,3 +100,29 @@ export async function cancelPreInvoice(fd: FormData) {
   if (error) throw new Error(dbError(error))
   revalidatePath('/backoffice', 'layout')
 }
+
+// Pagamento recebido fora do Stripe (transferência, numerário, MB WAY…)
+export async function markFeeNotePaid(_: FormState, fd: FormData): Promise<FormState> {
+  await requireManager()
+  const id = str(fd, 'id'), method = str(fd, 'method'), date = str(fd, 'date'), amount = num(fd, 'amount')
+  if (!id || !UUID.test(id)) return { error: 'Nota em falta.' }
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: 'Indique a data do pagamento.' }
+  if (amount == null || amount <= 0) return { error: 'Indique o valor recebido.' }
+  const db = await createClient()
+  const { error } = await db.rpc('mark_fee_note_paid', { p_invoice: id, p_method: method, p_date: date, p_amount: amount })
+  if (error) return { error: dbError(error) }
+  revalidatePath('/backoffice/faturacao')
+  revalidatePath(`/backoffice/faturacao/${id}`)
+  return { ok: true, message: 'Pagamento registado. A nota está paga.' }
+}
+
+export async function undoFeeNotePayment(fd: FormData) {
+  await requireManager()
+  const id = str(fd, 'id')
+  if (!id || !UUID.test(id)) return
+  const db = await createClient()
+  const { error } = await db.rpc('undo_fee_note_payment', { p_invoice: id })
+  if (error) throw new Error(dbError(error))
+  revalidatePath('/backoffice/faturacao')
+  revalidatePath(`/backoffice/faturacao/${id}`)
+}
