@@ -84,18 +84,20 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
             <h2>Casos</h2>
             {!cases?.length ? <Empty title="Sem casos">Abra o primeiro caso deste cliente.</Empty> : (
               <div className="table-wrap">
-                <table className="table">
-                  <thead><tr><th>Ref.</th><th>Assunto</th><th>Responsável</th><th title="Tarefas concluídas / total">Tarefas</th><th className="num">Horas</th><th className="num">Valor</th>{manager && <th className="num">Custo</th>}<th>Estado</th></tr></thead>
+                <table className="table table--dense client-cases">
+                  <thead><tr><th>Caso</th><th title="Tarefas concluídas / total">Tarefas</th><th className="num">Tempo</th><th className="num">Valor</th>{manager && <th className="num">Custo</th>}<th>Estado</th></tr></thead>
                   <tbody>
                     {cases.map(k => {
                       const t = ct.get(k.id)
                       const p = tp.get(k.id) ?? { done: 0, total: 0 }
                       return (
                         <tr key={k.id}>
-                          <td className="ref">{k.reference}</td>
-                          <td><Link className="row-link" href={`/backoffice/casos/${k.id}`}>{k.title}</Link><div className="small muted">Aberto a {fmtDate(k.opened_at)}</div></td>
-                          <td className="small">{(k.responsible as any)?.full_name ?? '—'}</td>
-                          <td className="small" title={`${p.done} concluídas de ${p.total}`}>
+                          <td data-primary>
+                            <span className="client-cases__ref">{k.reference}</span>
+                            <Link className="row-link client-cases__title" href={`/backoffice/casos/${k.id}`}>{k.title}</Link>
+                            <span className="client-cases__meta">{[(k.responsible as any)?.full_name, `aberto a ${fmtDate(k.opened_at)}`].filter(Boolean).join(' · ')}</span>
+                          </td>
+                          <td className="small nowrap" title={`${p.done} concluídas de ${p.total}`}>
                             {p.total ? <span className="task-progress"><span className="task-progress__bar"><span style={{ width: `${Math.round(p.done / p.total * 100)}%` }} /></span>{p.done}/{p.total}</span> : <span className="muted">—</span>}
                           </td>
                           <td className="num">{fmtMinutes((t?.billable_minutes ?? 0) + (t?.nonbillable_minutes ?? 0))}</td>
@@ -109,7 +111,7 @@ export default async function ClientePage({ params }: { params: Promise<{ id: st
                     })}
                   </tbody>
                   {cases.length > 1 && (
-                    <tfoot><tr><td colSpan={4}>Total do cliente</td>
+                    <tfoot><tr><td colSpan={2}>Total do cliente</td>
                       <td className="num">{fmtMinutes((totals?.billable_minutes ?? 0) + (totals?.nonbillable_minutes ?? 0))}</td>
                       <td className="num">{eur(amount)}</td>{manager && <td className="num">{eur(cost)}</td>}<td></td></tr></tfoot>
                   )}

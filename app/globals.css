@@ -185,7 +185,8 @@ details.card[open] summary::after{content:" −"}
 .note-tip__bubble.is-above{transform:translateY(-100%)}
 /* Estado da tarefa: select com aspeto de etiqueta */
 .status-select{appearance:none;-webkit-appearance:none;width:auto;min-width:0;height:auto;margin:0;padding:.28rem 1.6rem .28rem .7rem;border:0;border-radius:999px;font:inherit;font-size:.75rem;font-weight:500;line-height:1.2;white-space:nowrap;cursor:pointer;background-color:rgba(98,106,67,.1);color:var(--olive-deep);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23777' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .6rem center;box-shadow:none}
-.status-select:focus-visible{outline:2px solid var(--olive);outline-offset:2px}
+.status-select:focus{outline:0}
+.status-select:focus-visible{box-shadow:0 0 0 3px rgba(98,106,67,.28)}
 .status-select:disabled{opacity:.6;cursor:progress}
 .status-select--por_fazer,.status-select--cancelada{background-color:var(--soft);color:var(--muted)}
 .status-select--em_pausa{background-color:rgba(176,125,40,.14);color:#7A5517}
@@ -713,3 +714,10 @@ button.link{background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .task-progress{display:inline-flex;align-items:center;gap:.45rem;white-space:nowrap;font-variant-numeric:tabular-nums}
 .task-progress__bar{width:2.6rem;height:.3rem;border-radius:999px;background:var(--rule);overflow:hidden}
 .task-progress__bar > span{display:block;height:100%;background:var(--olive)}
+/* Casos na ficha do cliente: referência, assunto e responsável numa só coluna */
+.client-cases td{vertical-align:middle}
+.client-cases td[data-primary]{width:100%;min-width:14rem}
+.client-cases__ref{display:block;font-size:.6875rem;letter-spacing:.08em;color:var(--muted);font-variant-numeric:tabular-nums}
+.client-cases__title{display:block;margin:.1rem 0 .15rem;font-size:.9375rem;line-height:1.35}
+.client-cases__meta{display:block;font-size:.75rem;color:var(--muted)}
+.client-cases .status-select{min-width:6.5rem}
