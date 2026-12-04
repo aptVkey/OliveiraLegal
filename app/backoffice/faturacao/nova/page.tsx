@@ -23,7 +23,7 @@ export default async function NovaNota({ searchParams }: { searchParams: Promise
   const [{ data: client }, rows] = clientId ? await Promise.all([
     db.from('clients').select('id, name, nif, email').eq('id', clientId).maybeSingle(),
     fetchAll((a, b) => db.from('unbilled_by_task')
-      .select('case_id, case_reference, case_title, task_id, task_reference, task_title, entries, minutes, billable_minutes, amount')
+      .select('case_id, case_reference, case_title, task_id, task_reference, task_title, task_status, entries, minutes, billable_minutes, amount')
       .eq('client_id', clientId).order('case_id').order('task_id', { nullsFirst: false }).range(a, b)),
   ]) : [{ data: null }, []]
 
@@ -34,6 +34,8 @@ export default async function NovaNota({ searchParams }: { searchParams: Promise
     c.tasks.push({
       id: r.task_id ?? null, reference: r.task_reference ?? null, title: r.task_id ? (r.task_title ?? 'Tarefa') : 'Outros serviços (tempo sem tarefa)',
       entries: r.entries, minutes: r.minutes, billableMinutes: r.billable_minutes, amount: Number(r.amount),
+      // Só tarefas concluídas podem ser faturadas; o tempo sem tarefa entra sempre
+      ready: !r.task_id || r.task_status === 'concluida',
     })
   }
   const cases = [...byCase.values()].sort((a, b) => a.reference.localeCompare(b.reference, 'pt', { numeric: true }))
@@ -43,7 +45,7 @@ export default async function NovaNota({ searchParams }: { searchParams: Promise
     <>
       <BackLink href="/backoffice/faturacao">Faturação</BackLink>
       <PageHead eyebrow="Faturação" title="Nova nota de honorários"
-        desc="Escolha o cliente, os casos e as tarefas. O que ficar de fora continua por faturar." />
+        desc="Escolha o cliente, os casos e as tarefas concluídas. O que ficar de fora continua por faturar." />
 
       <div className="card" style={{ marginBottom: '1.25rem' }}>
         <h2>1 · Cliente</h2>

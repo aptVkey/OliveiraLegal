@@ -732,3 +732,6 @@ button.link{background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .visits__top,.visits__meta{display:flex;justify-content:space-between;align-items:center;gap:1rem}
 .visits__meta{margin-top:.15rem;font-size:.75rem;color:var(--muted)}
 @media (max-width:640px){.track{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.fee-task.is-pending{cursor:not-allowed;color:var(--muted)}
+.fee-task.is-pending:hover{background:none}
+.fee-task.is-pending .num{opacity:.7}

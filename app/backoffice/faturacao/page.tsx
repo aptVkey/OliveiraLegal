@@ -11,6 +11,9 @@ import { Badge, Empty, PageHead } from '@/components/ui'
 import { Pagination } from '@/components/pagination'
 import { fetchAll, pageInfo, paging, slicePage } from '@/lib/paging'
 import { syncFeeNotePayment } from '@/lib/billing/payment'
+import { getTablePrefs } from '@/lib/queries'
+import { orderColumns } from '@/lib/columns'
+import { ColumnPicker } from '@/components/column-picker'
 
 export const metadata: Metadata = { title: 'Faturação' }
 
@@ -18,7 +21,18 @@ const PATH = '/backoffice/faturacao'
 const VALUE_FILTERS = { todos: 'Todos', com: 'Com valor', sem: 'Sem valor (0 €)' } as const
 const STATUS_FILTERS = { todas: 'Todas', ...INVOICE_STATUS } as const
 // Ordenações possíveis em cada separador (a 1.ª é a predefinida)
-const PENDING_SORTS = ['valor', 'cliente', 'registos', 'tempo'] as const
+const PENDING_SORTS = ['valor', 'cliente', 'ref', 'casos', 'tarefas', 'registos', 'tempo', 'pronto'] as const
+// Colunas do separador "Por faturar" (o utilizador escolhe quais vê e por que ordem)
+const PENDING_COLUMNS = [
+  { key: 'ref', label: 'Ref.' },
+  { key: 'cliente', label: 'Cliente', locked: true },
+  { key: 'casos', label: 'Casos' },
+  { key: 'tarefas', label: 'Tarefas concluídas' },
+  { key: 'registos', label: 'Registos' },
+  { key: 'tempo', label: 'Tempo' },
+  { key: 'valor', label: 'Valor' },
+  { key: 'pronto', label: 'Pronto a faturar' },
+]
 const INVOICE_SORTS = ['data', 'numero', 'total'] as const
 
 type SP = { vista?: string; q?: string; valor?: string; estado?: string; ordem?: string; dir?: string; pagina?: string; por?: string }
@@ -38,7 +52,7 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
   const sorts: readonly string[] = vista === 'por-faturar' ? PENDING_SORTS : INVOICE_SORTS
   const ordem = sp.ordem && sorts.includes(sp.ordem) ? sp.ordem : sorts[0]
   // Valores e datas começam pelo maior/mais recente; textos por ordem alfabética
-  const defaultDir = ordem === 'cliente' || ordem === 'numero' ? 'asc' : 'desc'
+  const defaultDir = ordem === 'cliente' || ordem === 'numero' || ordem === 'ref' ? 'asc' : 'desc'
   const dir: 'asc' | 'desc' = sp.dir === 'asc' || sp.dir === 'desc' ? sp.dir : defaultDir
   const pg = paging(sp)
   const db = await createClient()
@@ -67,18 +81,26 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
     sort: ordem, dir,
     href: (col: string, d: 'asc' | 'desc') => {
       // 1.º clique numa coluna usa a ordem natural dessa coluna
-      const natural = col === 'cliente' || col === 'numero' ? 'asc' : 'desc'
+      const natural = col === 'cliente' || col === 'numero' || col === 'ref' ? 'asc' : 'desc'
       const next = col === ordem ? d : natural
       return href({ ordem: col === sorts[0] ? undefined : col, dir: next === natural ? undefined : next, pagina: undefined })
     },
   }
 
   // Horas por faturar já agrupadas por cliente na base de dados (uma linha por cliente)
-  const [allPending, invCount] = await Promise.all([
-    fetchAll((a, b) => db.from('unbilled_by_client').select('client_id, client_name, entries, minutes, amount').order('client_id').range(a, b)),
+  const [allPending, invCount, prefs] = await Promise.all([
+    fetchAll((a, b) => db.from('unbilled_by_client')
+      .select('client_id, client_name, client_number, entries, minutes, amount, cases, tasks_total, tasks_ready, ready_entries, ready_amount')
+      .order('client_id').range(a, b)),
     db.from('invoices').select('id', { count: 'exact', head: true }),
+    getTablePrefs('faturacao'),
   ])
-  const pendingAll = allPending.map(r => ({ id: r.client_id as string, name: (r.client_name ?? '') as string, minutes: Number(r.minutes), amount: Number(r.amount), count: Number(r.entries) }))
+  const pendingAll = allPending.map(r => ({
+    id: r.client_id as string, name: (r.client_name ?? '') as string, number: r.client_number as number | null,
+    minutes: Number(r.minutes), amount: Number(r.amount), count: Number(r.entries),
+    cases: Number(r.cases ?? 0), tasksTotal: Number(r.tasks_total ?? 0), tasksReady: Number(r.tasks_ready ?? 0),
+    readyEntries: Number(r.ready_entries ?? 0), readyAmount: Number(r.ready_amount ?? 0),
+  }))
   const totalPending = pendingAll.reduce((s, r) => s + r.amount, 0)
 
   const tabs = (
@@ -109,12 +131,28 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
       .filter(r => !term || fold(r.name).includes(term))
       .sort((a, b) => sign * (
         ordem === 'cliente' ? a.name.localeCompare(b.name, 'pt') :
+        ordem === 'ref' ? (a.number ?? 0) - (b.number ?? 0) :
+        ordem === 'casos' ? a.cases - b.cases :
+        ordem === 'tarefas' ? a.tasksReady - b.tasksReady || a.tasksTotal - b.tasksTotal :
+        ordem === 'pronto' ? a.readyAmount - b.readyAmount :
         ordem === 'registos' ? a.count - b.count :
         ordem === 'tempo' ? a.minutes - b.minutes :
         a.amount - b.amount) || a.name.localeCompare(b.name, 'pt'))
     const { rows: page, info } = slicePage(rows, pg)
     const filtered = valor !== 'todos' || !!term
     const sum = rows.reduce((s, r) => s + r.amount, 0)
+    // Colunas visíveis pela ordem escolhida (o nome do cliente aparece sempre)
+    const cols = orderColumns(PENDING_COLUMNS.map(c => c.key), prefs.order).filter(k => k === 'cliente' || !prefs.hidden.has(k))
+    const HEAD: Record<string, () => React.ReactNode> = {
+      ref: () => <SortTh key="ref" col="ref" {...th} className="num">Ref.</SortTh>,
+      cliente: () => <SortTh key="cliente" col="cliente" {...th} primary>Cliente</SortTh>,
+      casos: () => <SortTh key="casos" col="casos" {...th} className="num">Casos</SortTh>,
+      tarefas: () => <SortTh key="tarefas" col="tarefas" {...th}>Tarefas concluídas</SortTh>,
+      registos: () => <SortTh key="registos" col="registos" {...th} className="num">Registos</SortTh>,
+      tempo: () => <SortTh key="tempo" col="tempo" {...th} className="num">Tempo</SortTh>,
+      valor: () => <SortTh key="valor" col="valor" {...th} className="num">Valor</SortTh>,
+      pronto: () => <SortTh key="pronto" col="pronto" {...th} className="num">Pronto a faturar</SortTh>,
+    }
 
     return (
       <>
@@ -126,28 +164,42 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
               <Link key={k} href={href({ valor: k === 'todos' ? undefined : k, pagina: undefined })} aria-current={valor === k ? 'page' : undefined}>{v}</Link>
             ))}
           </nav>
+          <ColumnPicker table="faturacao" columns={PENDING_COLUMNS} hidden={[...prefs.hidden]} order={prefs.order} note="O nome do cliente aparece sempre." />
         </div>
         <div className="card">
           <h2>Por faturar · {eur(filtered ? sum : totalPending)}{filtered && <span className="small muted"> · {rows.length} de {pendingAll.length} clientes</span>}</h2>
+          <p className="small muted" style={{ margin: '-.25rem 0 .75rem' }}>Só as tarefas concluídas entram na nota de honorários. O tempo registado diretamente no caso, sem tarefa, entra sempre.</p>
           {!page.length ? <p className="small muted">{filtered ? 'Nenhum cliente corresponde aos filtros.' : 'Não há horas faturáveis por faturar.'}</p> : (
             <div className="table-wrap">
               <table className="table">
                 <thead><tr>
-                  <SortTh col="cliente" {...th} primary>Cliente</SortTh>
-                  <SortTh col="registos" {...th} className="num">Registos</SortTh>
-                  <SortTh col="tempo" {...th} className="num">Tempo</SortTh>
-                  <SortTh col="valor" {...th} className="num">Valor</SortTh>
+                  {cols.map(c => HEAD[c]())}
                   <th><span className="sr-only">Ações</span></th>
                 </tr></thead>
-                <tbody>{page.map(r => (
-                  <tr key={r.id}>
-                    <td><Link className="row-link" href={`/backoffice/clientes/${r.id}`}>{r.name}</Link></td>
-                    <td className="num">{r.count}</td>
-                    <td className="num">{fmtMinutes(r.minutes)}</td>
-                    <td className="num">{eur(r.amount)}</td>
-                    <td className="num"><Link className="btn btn--sm" href={`${PATH}/nova?cliente=${r.id}`}>Criar nota</Link></td>
-                  </tr>
-                ))}</tbody>
+                <tbody>{page.map(r => {
+                  const CELL: Record<string, () => React.ReactNode> = {
+                    ref: () => <td key="ref" className="num muted">{r.number ?? '—'}</td>,
+                    cliente: () => <td key="cliente"><Link className="row-link" href={`/backoffice/clientes/${r.id}`}>{r.name}</Link></td>,
+                    casos: () => <td key="casos" className="num">{r.cases}</td>,
+                    tarefas: () => <td key="tarefas" className="small" title={r.tasksTotal ? `${r.tasksReady} concluídas de ${r.tasksTotal} tarefas com tempo por faturar` : 'Só tempo registado diretamente nos casos'}>
+                      {r.tasksTotal
+                        ? <span className="task-progress"><span className="task-progress__bar"><span style={{ width: `${Math.round(r.tasksReady / r.tasksTotal * 100)}%` }} /></span>{r.tasksReady}/{r.tasksTotal}</span>
+                        : <span className="muted">—</span>}
+                    </td>,
+                    registos: () => <td key="registos" className="num">{r.count}</td>,
+                    tempo: () => <td key="tempo" className="num">{fmtMinutes(r.minutes)}</td>,
+                    valor: () => <td key="valor" className="num">{eur(r.amount)}</td>,
+                    pronto: () => <td key="pronto" className={`num${r.readyAmount < r.amount ? ' muted' : ''}`}>{eur(r.readyAmount)}</td>,
+                  }
+                  return (
+                    <tr key={r.id}>
+                      {cols.map(c => CELL[c]())}
+                      <td className="num">{r.readyEntries
+                        ? <Link className="btn btn--sm" href={`${PATH}/nova?cliente=${r.id}`}>Criar nota</Link>
+                        : <button type="button" className="btn btn--sm" disabled title="Ainda não há tarefas concluídas para faturar">Criar nota</button>}</td>
+                    </tr>
+                  )
+                })}</tbody>
               </table>
             </div>
           )}

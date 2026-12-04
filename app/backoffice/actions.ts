@@ -14,6 +14,7 @@ export async function signOut() {
 // Guarda as colunas escondidas e a ordem das colunas de uma tabela na conta do utilizador
 const TABLES: Record<string, { all: string[]; locked: string[] }> = {
   casos: { all: ['ref', 'assunto', 'cliente', 'responsavel', 'tarefas', 'estado'], locked: ['assunto'] },
+  faturacao: { all: ['ref', 'cliente', 'casos', 'tarefas', 'registos', 'tempo', 'valor', 'pronto'], locked: ['cliente'] },
   clientes: { all: ['numero', 'cliente', 'telemovel', 'email', 'responsavel', 'casos', 'horas', 'cobrado', 'por_faturar', 'total', 'custo', 'rgpd'], locked: ['cliente'] },
 }
 
