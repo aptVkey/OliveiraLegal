@@ -59,7 +59,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
   // Lista paginada, ordenada e filtrada na base de dados (vista client_list já traz os totais)
   const SORT_COL: Record<Sort, string> = {
     numero: 'number', cliente: 'name', telemovel: 'phone', email: 'email', responsavel: 'responsible_name',
-    casos: 'cases_open', horas: 'billable_minutes', cobrado: 'billed', por_faturar: 'unbilled', total: 'amount', custo: 'cost', rgpd: 'rgpd_consent',
+    casos: 'cases_total', horas: 'billable_minutes', cobrado: 'billed', por_faturar: 'unbilled', total: 'amount', custo: 'cost', rgpd: 'rgpd_consent',
   }
   // Pesquisa por nº de cliente, nome, NIF, telemóvel ou e-mail.
   // Telemóvel e NIF ignoram espaços e outros separadores ("912345678" encontra "912 345 678").
@@ -124,7 +124,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
     telemovel: () => <SortTh key="telemovel" col="telemovel" {...th}>Telemóvel</SortTh>,
     email: () => <SortTh key="email" col="email" {...th}>E-mail</SortTh>,
     responsavel: () => <SortTh key="responsavel" col="responsavel" {...th}>Responsável</SortTh>,
-    casos: () => <SortTh key="casos" col="casos" className="num" title="Ativos / total" {...th}>Casos</SortTh>,
+    casos: () => <SortTh key="casos" col="casos" title="Casos fechados / total" {...th}>Casos</SortTh>,
     horas: () => <SortTh key="horas" col="horas" className="num" {...th}>Horas</SortTh>,
     cobrado: () => <SortTh key="cobrado" col="cobrado" className="num" title="Já faturado (notas de honorários)" {...th}>Cobrado</SortTh>,
     por_faturar: () => <SortTh key="por_faturar" col="por_faturar" className="num" {...th}>Por faturar</SortTh>,
@@ -191,7 +191,12 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                   telemovel: () => <td key="telemovel" className="small nowrap">{c.phone ? <a href={tel(c.phone)}>{c.phone}</a> : <span className="muted">—</span>}</td>,
                   email: () => <td key="email" className="small">{c.email ? <a className="cell-clip" href={`mailto:${c.email}`} title={c.email}>{c.email}</a> : <span className="muted">—</span>}</td>,
                   responsavel: () => <td key="responsavel" className="small"><MemberAvatar name={c.responsible_name} /></td>,
-                  casos: () => <td key="casos" className="num cases-count"><b>{t?.cases_open ?? 0}</b><span className="muted small"> / {t?.cases_total ?? 0}</span></td>,
+                  // Casos fechados / total, como as tarefas nos casos
+                  casos: () => {
+                    const total = t?.cases_total ?? 0, done = total - (t?.cases_open ?? 0)
+                    return <td key="casos" className="small" title={`${done} fechados de ${total} · ${t?.cases_open ?? 0} ativos`}>
+                      {total ? <span className="task-progress"><span className="task-progress__bar"><span style={{ width: `${Math.round(done / total * 100)}%` }} /></span>{done}/{total}</span> : <span className="muted">—</span>}</td>
+                  },
                   horas: () => <td key="horas" className="num">
                     {fmtMinutes(t?.billable_minutes ?? 0)}
                     {!!t?.nonbillable_minutes && <div className="small muted">+{fmtMinutes(t.nonbillable_minutes)} n/ fat.</div>}
