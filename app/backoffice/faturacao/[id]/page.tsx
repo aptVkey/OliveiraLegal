@@ -110,39 +110,6 @@ export default async function NotaHonorarios({ params }: { params: Promise<{ id:
             </div>
           ))}
           {!note.cases.length && <p className="small muted">Sem tarefas.</p>}
-          {vs.length > 0 && (
-            <div className="card table-wrap">
-              <h2>Visitas do cliente · {vs.length}</h2>
-              <table className="table">
-                <thead><tr><th>Quando</th><th>Origem</th><th>Dispositivo</th><th>Local</th><th className="num">Tempo</th><th>Scroll</th></tr></thead>
-                <tbody>{vs.map(v => (
-                  <tr key={v.id}>
-                    <td className="small nowrap">{fmtDateTime(v.started_at)}</td>
-                    <td className="small">{ORIGIN[v.origin ?? ''] ?? '—'}</td>
-                    <td className="small">{[v.device, v.browser, v.os].filter(Boolean).join(' · ') || '—'}</td>
-                    <td className="small">{[v.city, v.country].filter(Boolean).join(', ') || '—'}</td>
-                    <td className="num small">{fmtSeconds(v.active_seconds)}</td>
-                    <td className="small nowrap"><span className="scrollbar"><span style={{ width: `${v.max_scroll}%` }} /></span>{v.max_scroll}%</td>
-                  </tr>
-                ))}</tbody>
-              </table>
-            </div>
-          )}
-        </div>
-
-        <div className="stack">
-          <div className="card">
-            <h2>Total</h2>
-            <dl className="dl">
-              <dt>Tempo total</dt><dd>{fmtMinutes(note.minutes)}</dd>
-              <dt>Honorários</dt><dd>{eur(note.subtotal)}</dd>
-              {note.vatRate > 0 && <><dt>IVA ({String(note.vatRate).replace('.', ',')}%)</dt><dd>{eur(note.vat)}</dd></>}
-              <dt><strong>Total</strong></dt><dd><strong>{eur(note.total)}</strong></dd>
-            </dl>
-            {note.notes && <p className="small" style={{ marginTop: '1rem' }}>{note.notes}</p>}
-            {note.status === 'emitida' && <p style={{ marginTop: '1rem' }}><Badge tone="ok">Fatura oficial emitida</Badge></p>}
-          </div>
-
           <div className="card">
             <h2>Acompanhamento</h2>
             <div className="track">
@@ -174,6 +141,39 @@ export default async function NotaHonorarios({ params }: { params: Promise<{ id:
                 <li key={e.id}><span>{EVENT[e.kind] ?? e.kind}{e.origin && ORIGIN[e.origin] ? <span className="muted"> · {ORIGIN[e.origin]}</span> : null}</span><span className="muted nowrap">{fmtDateTime(e.at)}</span></li>
               ))}</ul>
             </>}
+          </div>
+
+          {vs.length > 0 && (
+            <div className="card table-wrap">
+              <h2>Visitas do cliente · {vs.length}</h2>
+              <table className="table">
+                <thead><tr><th>Quando</th><th>Origem</th><th>Dispositivo</th><th>Local</th><th className="num">Tempo</th><th>Scroll</th></tr></thead>
+                <tbody>{vs.map(v => (
+                  <tr key={v.id}>
+                    <td className="small nowrap">{fmtDateTime(v.started_at)}</td>
+                    <td className="small">{ORIGIN[v.origin ?? ''] ?? '—'}</td>
+                    <td className="small">{[v.device, v.browser, v.os].filter(Boolean).join(' · ') || '—'}</td>
+                    <td className="small">{[v.city, v.country].filter(Boolean).join(', ') || '—'}</td>
+                    <td className="num small">{fmtSeconds(v.active_seconds)}</td>
+                    <td className="small nowrap"><span className="scrollbar"><span style={{ width: `${v.max_scroll}%` }} /></span>{v.max_scroll}%</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div className="stack">
+          <div className="card">
+            <h2>Total</h2>
+            <dl className="dl">
+              <dt>Tempo total</dt><dd>{fmtMinutes(note.minutes)}</dd>
+              <dt>Honorários</dt><dd>{eur(note.subtotal)}</dd>
+              {note.vatRate > 0 && <><dt>IVA ({String(note.vatRate).replace('.', ',')}%)</dt><dd>{eur(note.vat)}</dd></>}
+              <dt><strong>Total</strong></dt><dd><strong>{eur(note.total)}</strong></dd>
+            </dl>
+            {note.notes && <p className="small" style={{ marginTop: '1rem' }}>{note.notes}</p>}
+            {note.status === 'emitida' && <p style={{ marginTop: '1rem' }}><Badge tone="ok">Fatura oficial emitida</Badge></p>}
           </div>
 
           {(note.paidAt || note.status !== 'anulada') && (
