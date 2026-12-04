@@ -19,7 +19,8 @@ export const metadata: Metadata = { title: 'Faturação' }
 
 const PATH = '/backoffice/faturacao'
 const VALUE_FILTERS = { todos: 'Todos', com: 'Com valor', sem: 'Sem valor (0 €)' } as const
-const STATUS_FILTERS = { todas: 'Todas', ...INVOICE_STATUS } as const
+// "Paga" não é um estado da nota: filtra as notas com pagamento registado (online ou à mão)
+const STATUS_FILTERS = { todas: 'Todas', rascunho: INVOICE_STATUS.rascunho, paga: 'Paga', emitida: INVOICE_STATUS.emitida, anulada: INVOICE_STATUS.anulada } as const
 // Ordenações possíveis em cada separador (a 1.ª é a predefinida)
 const PENDING_SORTS = ['valor', 'cliente', 'ref', 'casos', 'tarefas', 'registos', 'tempo', 'pronto'] as const
 // Colunas do separador "Por faturar" (o utilizador escolhe quais vê e por que ordem)
@@ -225,7 +226,8 @@ export default async function Faturacao({ searchParams }: { searchParams: Promis
     }
     const listQ = (from: number, to: number) => {
       let b = db.from('invoices').select('id, number, status, total, vat_rate, created_at, sent_at, paid_at, client_id, client:clients(name)', { count: 'exact' })
-      if (estado !== 'todas') b = b.eq('status', estado as keyof typeof INVOICE_STATUS)
+      if (estado === 'paga') b = b.not('paid_at', 'is', null)
+      else if (estado !== 'todas') b = b.eq('status', estado as keyof typeof INVOICE_STATUS)
       if (term) b = b.or([`number.ilike."%${term}%"`, ...(clientIds.length ? [`client_id.in.(${clientIds.join(',')})`] : [])].join(','))
       const asc = dir === 'asc'
       if (ordem === 'numero') b = b.order('number', { ascending: asc })
