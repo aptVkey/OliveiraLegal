@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['@react-pdf/renderer'],
   // O logótipo do PDF é lido do disco nas funções da Vercel
   outputFileTracingIncludes: {
-    '/backoffice/faturacao/**': ['./public/assets/brand/email-logo.png'],
+    '/backoffice/faturacao/**': ['./public/assets/brand/pdf-logo.png'],
   },
   poweredByHeader: false,
   // O site público continua a ser o HTML estático em public/index.html

@@ -19,8 +19,8 @@ function Lines({ text, style }: { text: string | null | undefined; style?: any }
 
 const s = StyleSheet.create({
   page: { paddingTop: 0, paddingBottom: 54, paddingHorizontal: 0, fontFamily: 'Helvetica', fontSize: 9.5, color: C.ink, backgroundColor: '#ffffff' },
-  band: { backgroundColor: C.olive, paddingVertical: 26, paddingHorizontal: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  logo: { width: 150, height: 43 },
+  band: { backgroundColor: C.olive, paddingVertical: 24, paddingHorizontal: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  logo: { width: 235, height: 67.6 },
   brand: { fontFamily: 'Times-Roman', fontSize: 18, color: C.ivory },
   bandRight: { alignItems: 'flex-end' },
   docTitle: { fontSize: 8, letterSpacing: 2, color: C.ivory, textTransform: 'uppercase' },
@@ -55,7 +55,7 @@ const s = StyleSheet.create({
 let logoCache: Buffer | null | undefined
 async function logo() {
   if (logoCache !== undefined) return logoCache
-  try { logoCache = await readFile(path.join(process.cwd(), 'public/assets/brand/email-logo.png')) } catch { logoCache = null }
+  try { logoCache = await readFile(path.join(process.cwd(), 'public/assets/brand/pdf-logo.png')) } catch { logoCache = null }
   return logoCache
 }
 
