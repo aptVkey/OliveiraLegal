@@ -19,6 +19,19 @@ export function stripe(): Stripe {
   return (_stripe ??= new Stripe(stripeKey, { maxNetworkRetries: 2, appInfo: { name: 'Oliveira Legal' } }))
 }
 
+// Aspeto da página de pagamento do Stripe com a marca do escritório (notas de honorários e marcações).
+// As imagens têm de estar num endereço público: usa sempre o site publicado, também em testes locais.
+const BRAND_SITE = (process.env.SITE_URL || 'https://www.oliveiralegal.com').replace(/\/$/, '')
+export const checkoutBranding: Stripe.Checkout.SessionCreateParams.BrandingSettings = {
+  display_name: 'Margarida A. Oliveira · Advogada',
+  background_color: '#F3EFE5', // marfim
+  button_color: '#626A43',     // oliva
+  border_style: 'rounded',
+  font_family: 'lora',         // a serifa mais próxima da do site entre as que o Stripe aceita
+  logo: { type: 'url', url: `${BRAND_SITE}/assets/brand/stripe-logo.png` },
+  icon: { type: 'url', url: `${BRAND_SITE}/assets/brand/stripe-icon.png` },
+}
+
 // Funções da base de dados reservadas ao servidor (service_role, sem acesso às tabelas)
 export const bookingDb = () => createAdminClient()
 
