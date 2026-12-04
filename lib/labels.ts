@@ -1,6 +1,6 @@
 export const LEAD_STAGES = { novo: 'Novo', contactado: 'Contactado', reuniao: 'Reunião', proposta: 'Proposta', ganho: 'Ganho', perdido: 'Perdido' } as const
 export const LEAD_SOURCES = { site: 'Site', indicacao: 'Indicação', redes_sociais: 'Redes sociais', telefone: 'Telefone', outro: 'Outro' } as const
-export const CASE_STATUS = { aberto: 'Aberto', em_curso: 'Em curso', suspenso: 'Suspenso', fechado: 'Fechado' } as const
+export const CASE_STATUS = { aberto: 'Aberto', em_curso: 'Em curso', suspenso: 'Suspenso', fechado: 'Concluído' } as const
 export const BILLING = { hora: 'À hora', fixo: 'Valor fixo', avenca: 'Avença' } as const
 /** Taxa horária do membro que se aplica num caso */
 export const RATE_TIER = { normal: 'Normal', prioritaria: 'Prioritária', desconto: 'Com desconto' } as const

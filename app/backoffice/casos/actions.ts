@@ -79,7 +79,7 @@ export async function deleteCase(_: FormState, fd: FormData): Promise<FormState>
   ])
   if (!k) return { error: 'Caso não encontrado.' }
   const blocked = (n?: number | null) =>
-    `Não é possível apagar: o caso tem ${n ? `${n} ${n === 1 ? 'registo' : 'registos'} de tempo` : 'tempo registado'}. Feche-o em vez disso.`
+    `Não é possível apagar: o caso tem ${n ? `${n} ${n === 1 ? 'registo' : 'registos'} de tempo` : 'tempo registado'}. Marque-o como concluído em vez disso.`
   if (entries) return { error: blocked(entries) }
   const { error } = await db.from('cases').delete().eq('id', id)
   if (error) return { error: error.code === '23503' ? blocked() : dbError(error) }

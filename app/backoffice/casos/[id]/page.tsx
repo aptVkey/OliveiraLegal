@@ -128,7 +128,7 @@ export default async function CasoPage({ params, searchParams }: { params: Promi
               <dt>Honorários</dt><dd>{label(BILLING, k.billing_type)}{k.fixed_fee != null && k.billing_type !== 'hora' ? ` · ${eur(k.fixed_fee)}` : ''}</dd>
               <dt>Taxa horária</dt><dd>{label(RATE_TIER, k.rate_tier)}</dd>
               <dt>Aberto a</dt><dd>{fmtDate(k.opened_at)}</dd>
-              {k.closed_at && <><dt>Fechado a</dt><dd>{fmtDate(k.closed_at)}</dd></>}
+              {k.closed_at && <><dt>Concluído a</dt><dd>{fmtDate(k.closed_at)}</dd></>}
             </dl>
             {k.description && <p className="small" style={{ marginTop: '1rem', whiteSpace: 'pre-line' }}>{k.description}</p>}
           </div>

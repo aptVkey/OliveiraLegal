@@ -13,8 +13,9 @@ export function CaseStatusSelect({ id, status, title }: { id: string; status: st
       className={`status-select status-select--case-${value}`}
       onChange={e => {
         const next = e.target.value, prev = value
-        if (next === 'fechado' && !window.confirm(`Fechar o caso "${title}"?`)) return
+        if (next === 'fechado' && !window.confirm(`Marcar o caso "${title}" como concluído?`)) return
         setValue(next)
+        e.currentTarget.blur() // sem o contorno de foco depois de escolher
         start(async () => {
           const fd = new FormData()
           fd.set('id', id); fd.set('status', next)

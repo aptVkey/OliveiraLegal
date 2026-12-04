@@ -20,7 +20,7 @@ import { fetchAll, pageInfo, paging } from '@/lib/paging'
 
 export const metadata: Metadata = { title: 'Casos' }
 
-const FILTERS = { ativos: 'Ativos', fechado: 'Fechados', todos: 'Todos' } as const
+const FILTERS = { ativos: 'Ativos', fechado: 'Concluídos', todos: 'Todos' } as const
 
 const COLUMNS = [
   { key: 'ref', label: 'Ref.' },

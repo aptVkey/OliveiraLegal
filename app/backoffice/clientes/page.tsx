@@ -124,7 +124,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
     telemovel: () => <SortTh key="telemovel" col="telemovel" {...th}>Telemóvel</SortTh>,
     email: () => <SortTh key="email" col="email" {...th}>E-mail</SortTh>,
     responsavel: () => <SortTh key="responsavel" col="responsavel" {...th}>Responsável</SortTh>,
-    casos: () => <SortTh key="casos" col="casos" title="Casos fechados / total" {...th}>Casos</SortTh>,
+    casos: () => <SortTh key="casos" col="casos" title="Casos concluídos / total" {...th}>Casos</SortTh>,
     horas: () => <SortTh key="horas" col="horas" className="num" {...th}>Horas</SortTh>,
     cobrado: () => <SortTh key="cobrado" col="cobrado" className="num" title="Já faturado (notas de honorários)" {...th}>Cobrado</SortTh>,
     por_faturar: () => <SortTh key="por_faturar" col="por_faturar" className="num" {...th}>Por faturar</SortTh>,
@@ -191,10 +191,10 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                   telemovel: () => <td key="telemovel" className="small nowrap">{c.phone ? <a href={tel(c.phone)}>{c.phone}</a> : <span className="muted">—</span>}</td>,
                   email: () => <td key="email" className="small">{c.email ? <a className="cell-clip" href={`mailto:${c.email}`} title={c.email}>{c.email}</a> : <span className="muted">—</span>}</td>,
                   responsavel: () => <td key="responsavel" className="small"><MemberAvatar name={c.responsible_name} /></td>,
-                  // Casos fechados / total, como as tarefas nos casos
+                  // Casos concluídos / total, como as tarefas nos casos
                   casos: () => {
                     const total = t?.cases_total ?? 0, done = total - (t?.cases_open ?? 0)
-                    return <td key="casos" className="small" title={`${done} fechados de ${total} · ${t?.cases_open ?? 0} ativos`}>
+                    return <td key="casos" className="small" title={`${done} concluídos de ${total} · ${t?.cases_open ?? 0} ativos`}>
                       {total ? <span className="task-progress"><span className="task-progress__bar"><span style={{ width: `${Math.round(done / total * 100)}%` }} /></span>{done}/{total}</span> : <span className="muted">—</span>}</td>
                   },
                   horas: () => <td key="horas" className="num">

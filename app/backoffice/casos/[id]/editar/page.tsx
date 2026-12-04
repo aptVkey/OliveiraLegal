@@ -37,7 +37,7 @@ export default async function EditarCaso({ params }: { params: Promise<{ id: str
       {me.role === 'socio' && (
         <div className="card danger-zone" style={{ marginTop: '1.25rem' }}>
           <h2>Apagar caso</h2>
-          <p className="small muted">Apaga o caso, as tarefas e a equipa do caso. Só é possível se não tiver tempo registado; caso contrário, feche-o.</p>
+          <p className="small muted">Apaga o caso, as tarefas e a equipa do caso. Só é possível se não tiver tempo registado; caso contrário, marque-o como concluído.</p>
           <ActionForm action={deleteCase}>
             <input type="hidden" name="id" value={k.id} />
             <SubmitButton className="btn btn--danger btn--sm" pendingText="A apagar…"
