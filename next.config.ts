@@ -16,10 +16,6 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   // Gerador de PDF das notas de honorários: corre em Node, fora do bundle
   serverExternalPackages: ['@react-pdf/renderer'],
-  // O logótipo do PDF é lido do disco nas funções da Vercel
-  outputFileTracingIncludes: {
-    '/backoffice/faturacao/**': ['./public/assets/brand/pdf-logo.png'],
-  },
   poweredByHeader: false,
   // O site público continua a ser o HTML estático em public/index.html
   async rewrites() {

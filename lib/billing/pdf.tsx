@@ -1,11 +1,11 @@
 import 'server-only'
-import { readFile } from 'node:fs/promises'
-import path from 'node:path'
-import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from '@react-pdf/renderer'
+import { Document, G, Page, Path, StyleSheet, Svg, Text, View, renderToBuffer } from '@react-pdf/renderer'
 import { eur, fmtDate, fmtMinutes } from '@/lib/format'
 import type { BillingTemplate, FeeNote } from './note'
+import { LOGO, LOGO_VIEWBOX, type LogoNode } from './logo'
 
 // Cores da marca (iguais às do site e dos e-mails)
+const LOGO_W = 160 // pt
 const C = { olive: '#626A43', ivory: '#F3EFE5', paper: '#FBF9F4', rule: '#E6E1D6', ink: '#3f4530', muted: '#7a7f66' }
 
 // As fontes base do PDF não têm os espaços finos que o Intl usa nos números ("1 230,00 €")
@@ -20,8 +20,7 @@ function Lines({ text, style }: { text: string | null | undefined; style?: any }
 const s = StyleSheet.create({
   page: { paddingTop: 0, paddingBottom: 54, paddingHorizontal: 0, fontFamily: 'Helvetica', fontSize: 9.5, color: C.ink, backgroundColor: '#ffffff' },
   band: { backgroundColor: C.olive, paddingVertical: 24, paddingHorizontal: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  logo: { width: 235, height: 67.6 },
-  brand: { fontFamily: 'Times-Roman', fontSize: 18, color: C.ivory },
+  logo: { width: LOGO_W, height: LOGO_W * LOGO_VIEWBOX.height / LOGO_VIEWBOX.width },
   bandRight: { alignItems: 'flex-end' },
   docTitle: { fontSize: 8, letterSpacing: 2, color: C.ivory, textTransform: 'uppercase' },
   docNumber: { fontFamily: 'Times-Roman', fontSize: 20, color: C.ivory, marginTop: 4 },
@@ -52,19 +51,34 @@ const s = StyleSheet.create({
   pageFoot: { position: 'absolute', bottom: 22, left: 44, right: 44, flexDirection: 'row', justifyContent: 'space-between', fontSize: 7.5, color: C.muted },
 })
 
-let logoCache: Buffer | null | undefined
-async function logo() {
-  if (logoCache !== undefined) return logoCache
-  try { logoCache = await readFile(path.join(process.cwd(), 'public/assets/brand/pdf-logo.png')) } catch { logoCache = null }
-  return logoCache
+// ── Logótipo em vetor ──
+// As letras finas do logótipo (MARGARIDA A., ADVOGADA) quase desaparecem num PDF pequeno:
+// um contorno da mesma cor engrossa os traços sem mudar o desenho.
+// Espessura do contorno em unidades do logótipo (820 de largura), por bloco de texto.
+const STROKE: Record<string, number> = { 'MARGARIDA A.': 1.6, OLIVEIRA: 1.2, ADVOGADA: 1.4, monograma: 0.9 }
+const scaleOf = (tr?: string) => Math.abs(Number(tr?.match(/scale\(\s*(-?[\d.]+)/)?.[1] ?? 1)) || 1
+
+function LogoNodes({ nodes, label }: { nodes: LogoNode[]; label: string }) {
+  return <>{nodes.map((n, i) => n.t === 'g'
+    ? <G key={i} transform={n.transform}><LogoNodes nodes={n.c ?? []} label={n.label ?? label} /></G>
+    : <Path key={i} d={n.d!} transform={n.transform} fill={C.ivory} fillRule={n.rule === 'evenodd' ? 'evenodd' : undefined}
+        stroke={C.ivory} strokeWidth={(STROKE[label] ?? 1) / scaleOf(n.transform) / (label === 'monograma' ? 1.3 : 1)} strokeLinejoin="round" />)}</>
 }
 
-function FeeNoteDoc({ note, tpl, logoData }: { note: FeeNote; tpl: BillingTemplate; logoData: Buffer | null }) {
+function Logo() {
+  return (
+    <Svg style={s.logo} viewBox={`0 0 ${LOGO_VIEWBOX.width} ${LOGO_VIEWBOX.height}`}>
+      <LogoNodes nodes={LOGO} label="monograma" />
+    </Svg>
+  )
+}
+
+function FeeNoteDoc({ note, tpl }: { note: FeeNote; tpl: BillingTemplate }) {
   return (
     <Document title={`Nota de honorários ${note.number}`} author="Margarida A. Oliveira" language="pt-PT">
       <Page size="A4" style={s.page}>
         <View style={s.band}>
-          {logoData ? <Image style={s.logo} src={{ data: logoData, format: 'png' }} /> : <Text style={s.brand}>Margarida A. Oliveira</Text>}
+          <Logo />
           <View style={s.bandRight}>
             <Text style={s.docTitle}>Nota de honorários</Text>
             <Text style={s.docNumber}>{note.number}</Text>
@@ -138,5 +152,5 @@ function FeeNoteDoc({ note, tpl, logoData }: { note: FeeNote; tpl: BillingTempla
 }
 
 export async function renderFeeNotePdf(note: FeeNote, tpl: BillingTemplate): Promise<Buffer> {
-  return renderToBuffer(<FeeNoteDoc note={note} tpl={tpl} logoData={await logo()} />)
+  return renderToBuffer(<FeeNoteDoc note={note} tpl={tpl} />)
 }
