@@ -93,8 +93,9 @@ export async function deleteTask(_: FormState, fd: FormData): Promise<FormState>
   const id = str(fd, 'id')
   if (!id) return { error: 'Tarefa em falta.' }
   const db = await createClient()
-  const { data: t } = await db.from('tasks').select('case_id, reference, title').eq('id', id).maybeSingle()
+  const { data: t } = await db.from('tasks').select('case_id, reference, title, status').eq('id', id).maybeSingle()
   if (!t) return { error: 'Tarefa não encontrada.' }
+  if (t.status === 'concluida') return { error: 'Uma tarefa concluída não pode ser apagada. Reabra-a primeiro.' }
   const { data, error } = await db.from('tasks').delete().eq('id', id).select('id')
   if (error) return { error: dbError(error) }
   if (!data?.length) return { error: 'Só um sócio ou quem criou a tarefa a pode apagar.' }

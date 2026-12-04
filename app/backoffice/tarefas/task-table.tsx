@@ -71,7 +71,8 @@ export function TaskTable({ tasks, showCase = true, totals, meId, meRole, showCo
                         aria-label={t.status === 'concluida' ? `Reabrir ${t.title}` : `Marcar ${t.title} como realizada`}><CheckIcon /></button>
                     </form>
                     <Link className="icon-btn" href={editHref} title="Editar tarefa" aria-label={`Editar ${t.title}`}><EditIcon /></Link>
-                    {canDelete && (
+                    {/* Uma tarefa concluída não pode ser apagada (reabra-a primeiro) */}
+                    {canDelete && t.status !== 'concluida' && (
                       <ActionForm action={deleteTask}>
                         <input type="hidden" name="id" value={t.id} />
                         <input type="hidden" name="voltar" value={back} />

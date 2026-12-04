@@ -66,7 +66,10 @@ export default async function EditarTarefa({ params, searchParams }: {
         </ActionForm>
       </div>
 
-      {canDelete && (
+      {canDelete && t.status === 'concluida' && (
+        <p className="small muted" style={{ marginTop: '1.25rem' }}>Esta tarefa está concluída e por isso não pode ser apagada. Para a apagar, mude primeiro o estado.</p>
+      )}
+      {canDelete && t.status !== 'concluida' && (
         <div className="card danger-zone" style={{ marginTop: '1.25rem' }}>
           <h2>Apagar tarefa</h2>
           <p className="small muted">O tempo já registado nesta tarefa continua no caso, mas deixa de estar ligado à tarefa.</p>
