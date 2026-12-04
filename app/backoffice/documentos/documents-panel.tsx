@@ -4,6 +4,7 @@ import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { fmtDateTime } from '@/lib/format'
 import { TrashIcon } from '@/components/row-icons'
+import { confirmDialog } from '@/components/dialogs'
 import { supabaseAnonKey, supabaseUrl } from '@/lib/supabase/config'
 import { confirmDocumentUpload, deleteDocument, prepareDocumentUpload } from './actions'
 import { DOC_BUCKET, DOC_MAX_BYTES, fmtBytes, type DocKind } from './kinds'
@@ -55,8 +56,8 @@ export function DocumentsPanel({ kind, targetId, docs, hint }: { kind: DocKind; 
     router.refresh()
   }
 
-  function remove(d: DocRow) {
-    if (!confirm(`Apagar "${d.name}"? Esta ação não pode ser anulada.`)) return
+  async function remove(d: DocRow) {
+    if (!(await confirmDialog({ message: `Apagar "${d.name}"? Esta ação não pode ser anulada.`, confirmLabel: 'Apagar' }))) return
     startDelete(async () => {
       const r = await deleteDocument(d.id)
       setStatus(null)
