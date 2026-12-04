@@ -5,6 +5,7 @@ import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { eur, fmtMinutes } from '@/lib/format'
 import { createFeeNote } from '../actions'
+import { VAT_RATES, vatLabel } from '@/lib/billing/vat'
 
 export type BuilderTask = { id: string | null; reference: string | null; title: string; entries: number; minutes: number; billableMinutes: number; amount: number; ready: boolean }
 export type BuilderCase = { id: string; reference: string; title: string; tasks: BuilderTask[] }
@@ -18,7 +19,11 @@ function CaseCheckbox({ state, onChange, label, disabled }: { state: 'all' | 'so
   return <input ref={ref} type="checkbox" checked={state === 'all' && !disabled} disabled={disabled} onChange={e => onChange(e.target.checked)} aria-label={label} />
 }
 
-export function FeeNoteBuilder({ clientId, clientName, cases, onlyCase }: { clientId: string; clientName: string; cases: BuilderCase[]; onlyCase?: string }) {
+export function FeeNoteBuilder({ clientId, clientName, cases, onlyCase, defaultVat }: { clientId: string; clientName: string; cases: BuilderCase[]; onlyCase?: string; defaultVat: number }) {
+  // Taxa de IVA: começa na do modelo; se o modelo tiver uma taxa fora da lista, entra como opção
+  const rates = VAT_RATES.some(r => r.rate === defaultVat) ? [...VAT_RATES] : [{ key: String(defaultVat), rate: defaultVat, label: `${vatLabel(defaultVat)} · Taxa do modelo` }, ...VAT_RATES]
+  const [vatKey, setVatKey] = useState(rates.find(r => r.rate === defaultVat)!.key)
+  const vatRate = rates.find(r => r.key === vatKey)?.rate ?? defaultVat
   // Só as tarefas concluídas (e o tempo sem tarefa) podem ser escolhidas
   const readyKeys = (c: BuilderCase) => c.tasks.filter(t => t.ready).map(t => keyOf(c, t))
   const all = useMemo(() => cases.flatMap(readyKeys), [cases]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -37,6 +42,8 @@ export function FeeNoteBuilder({ clientId, clientName, cases, onlyCase }: { clie
   }
   const picked = cases.flatMap(c => c.tasks.filter(t => sel.has(keyOf(c, t))))
   const sum = { minutes: picked.reduce((s, t) => s + t.minutes, 0), amount: picked.reduce((s, t) => s + t.amount, 0) }
+  const vat = Math.round(sum.amount * vatRate) / 100
+  const total = Math.round((sum.amount + vat) * 100) / 100
   const nCases = cases.filter(c => caseState(c) !== 'none').length
   const pending = cases.reduce((s, c) => s + c.tasks.filter(t => !t.ready).length, 0)
 
@@ -108,14 +115,27 @@ export function FeeNoteBuilder({ clientId, clientName, cases, onlyCase }: { clie
       </div>
 
       <div className="card fee-summary">
-        <div className="field field--grow">
-          <label htmlFor="notes">Observações na nota (opcional)</label>
-          <textarea id="notes" name="notes" rows={2} maxLength={2000} placeholder="Ex.: Provisão de 500 € já recebida." />
+        <div className="fee-summary__fields">
+          <div className="field field--grow">
+            <label htmlFor="notes">Observações na nota (opcional)</label>
+            <textarea id="notes" name="notes" rows={2} maxLength={2000} placeholder="Ex.: Provisão de 500 € já recebida." />
+          </div>
+          <div className="field fee-summary__vat">
+            <label htmlFor="vat_key">Taxa de IVA</label>
+            <select id="vat_key" value={vatKey} onChange={e => setVatKey(e.target.value)}>
+              {rates.map(r => <option key={r.key} value={r.key}>{r.label}</option>)}
+            </select>
+            <input type="hidden" name="vat_rate" value={String(vatRate)} />
+          </div>
         </div>
         <div className="fee-summary__total">
           <p className="small muted">{nCases} {nCases === 1 ? 'caso' : 'casos'} · {picked.length} {picked.length === 1 ? 'tarefa' : 'tarefas'} · {fmtMinutes(sum.minutes)}</p>
-          <p className="fee-summary__amount">{eur(sum.amount)} <span className="small muted">sem IVA</span></p>
-          <SubmitButton pendingText="A criar…" confirm={picked.length ? `Criar a nota de honorários para ${clientName} (${eur(sum.amount)} sem IVA)?` : undefined}>Criar nota de honorários</SubmitButton>
+          <dl className="fee-summary__lines">
+            <dt>Subtotal</dt><dd>{eur(sum.amount)}</dd>
+            <dt>IVA ({vatLabel(vatRate)})</dt><dd>{eur(vat)}</dd>
+          </dl>
+          <p className="fee-summary__amount">{eur(total)} <span className="small muted">com IVA</span></p>
+          <SubmitButton pendingText="A criar…" confirm={picked.length ? `Criar a nota de honorários para ${clientName}? Subtotal ${eur(sum.amount)} + IVA ${vatLabel(vatRate)} (${eur(vat)}) = ${eur(total)}.` : undefined}>Criar nota de honorários</SubmitButton>
         </div>
       </div>
     </ActionForm>

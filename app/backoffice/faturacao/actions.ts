@@ -28,8 +28,10 @@ export async function createFeeNote(_: FormState, fd: FormData): Promise<FormSta
   const ids = (k: string) => [...new Set(fd.getAll(k).map(String).filter(v => UUID.test(v)))]
   const tasks = ids('task'), cases = ids('case_other')
   if (!tasks.length && !cases.length) return { error: 'Escolha pelo menos uma tarefa.' }
+  const vat = num(fd, 'vat_rate')
+  if (vat == null || vat < 0 || vat > 100) return { error: 'Escolha a taxa de IVA.' }
   const db = await createClient()
-  const { data, error } = await db.rpc('create_fee_note', { p_client: client, p_tasks: tasks, p_cases: cases, p_notes: str(fd, 'notes') })
+  const { data, error } = await db.rpc('create_fee_note', { p_client: client, p_tasks: tasks, p_cases: cases, p_notes: str(fd, 'notes'), p_vat: vat })
   if (error) return { error: dbError(error) }
   revalidatePath('/backoffice', 'layout')
   redirect(`/backoffice/faturacao/${data}`)

@@ -4,6 +4,7 @@ import { requireMember } from '@/lib/auth'
 import { CAN } from '@/lib/roles'
 import { createClient } from '@/lib/supabase/server'
 import { fetchAll } from '@/lib/paging'
+import { getTemplate } from '@/lib/billing/note'
 import { BackLink, Empty, PageHead } from '@/components/ui'
 import { SearchSelect } from '@/components/search-select'
 import { FeeNoteBuilder, type BuilderCase } from './builder'
@@ -20,12 +21,13 @@ export default async function NovaNota({ searchParams }: { searchParams: Promise
   const db = await createClient()
   const clientId = cliente && UUID.test(cliente) ? cliente : null
 
-  const [{ data: client }, rows] = clientId ? await Promise.all([
+  const [{ data: client }, rows, tpl] = clientId ? await Promise.all([
     db.from('clients').select('id, name, nif, email').eq('id', clientId).maybeSingle(),
     fetchAll((a, b) => db.from('unbilled_by_task')
       .select('case_id, case_reference, case_title, task_id, task_reference, task_title, task_status, entries, minutes, billable_minutes, amount')
       .eq('client_id', clientId).order('case_id').order('task_id', { nullsFirst: false }).range(a, b)),
-  ]) : [{ data: null }, []]
+    getTemplate(db),
+  ]) : [{ data: null }, [], null]
 
   const byCase = new Map<string, BuilderCase>()
   for (const r of rows as any[]) {
@@ -63,7 +65,7 @@ export default async function NovaNota({ searchParams }: { searchParams: Promise
 
       {client && (!cases.length
         ? <Empty title="Nada por faturar">Este cliente não tem tempo registado por faturar.</Empty>
-        : <FeeNoteBuilder clientId={client.id} clientName={client.name} cases={cases} onlyCase={caso && byCase.has(caso) ? caso : undefined} />)}
+        : <FeeNoteBuilder clientId={client.id} clientName={client.name} cases={cases} onlyCase={caso && byCase.has(caso) ? caso : undefined} defaultVat={tpl?.vat_rate ?? 23} />)}
     </>
   )
 }
