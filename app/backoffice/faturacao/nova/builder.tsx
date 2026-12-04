@@ -126,16 +126,17 @@ export function FeeNoteBuilder({ clientId, clientName, cases, onlyCase, defaultV
               {rates.map(r => <option key={r.key} value={r.key}>{r.label}</option>)}
             </select>
             <input type="hidden" name="vat_rate" value={String(vatRate)} />
+            <p className="fee-summary__hint">{vatRate === defaultVat ? 'Taxa definida no modelo da nota.' : `A taxa do modelo é ${vatLabel(defaultVat)}; esta nota usa ${vatLabel(vatRate)}.`}</p>
           </div>
         </div>
-        <div className="fee-summary__total">
-          <p className="small muted">{nCases} {nCases === 1 ? 'caso' : 'casos'} · {picked.length} {picked.length === 1 ? 'tarefa' : 'tarefas'} · {fmtMinutes(sum.minutes)}</p>
+        <div className="fee-summary__total" aria-live="polite">
+          <p className="fee-summary__meta">{nCases} {nCases === 1 ? 'caso' : 'casos'} · {picked.length} {picked.length === 1 ? 'tarefa' : 'tarefas'} · {fmtMinutes(sum.minutes)}</p>
           <dl className="fee-summary__lines">
             <dt>Subtotal</dt><dd>{eur(sum.amount)}</dd>
-            <dt>IVA ({vatLabel(vatRate)})</dt><dd>{eur(vat)}</dd>
+            <dt>IVA {vatLabel(vatRate)}</dt><dd>{eur(vat)}</dd>
           </dl>
-          <p className="fee-summary__amount">{eur(total)} <span className="small muted">com IVA</span></p>
-          <SubmitButton pendingText="A criar…" confirm={picked.length ? `Criar a nota de honorários para ${clientName}? Subtotal ${eur(sum.amount)} + IVA ${vatLabel(vatRate)} (${eur(vat)}) = ${eur(total)}.` : undefined}>Criar nota de honorários</SubmitButton>
+          <p className="fee-summary__grand"><span>Total</span><strong>{eur(total)}</strong></p>
+          <SubmitButton className="btn fee-summary__submit" pendingText="A criar…" confirm={picked.length ? `Criar a nota de honorários para ${clientName}? Subtotal ${eur(sum.amount)} + IVA ${vatLabel(vatRate)} (${eur(vat)}) = ${eur(total)}.` : undefined}>Criar nota de honorários</SubmitButton>
         </div>
       </div>
     </ActionForm>

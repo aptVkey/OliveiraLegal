@@ -615,16 +615,11 @@ button.link{background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .fee-task:hover{background:rgba(98,106,67,.04)}
 .fee-task__title{overflow-wrap:anywhere}
 .fee-case input[type=checkbox]{width:1rem;height:1rem;accent-color:var(--olive)}
-.fee-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.25rem;align-items:end;position:sticky;bottom:1rem}
-.fee-summary__total{text-align:right;display:grid;gap:.4rem;justify-items:end}
-.fee-summary__amount{font-family:var(--serif,Georgia,serif);font-size:1.6rem;color:var(--olive);margin:0}
 .email-preview{width:100%;height:46rem;border:1px solid var(--rule);border-radius:12px;background:#fff}
 @media (max-width:47.5em){
   .fee-case__head,.fee-task{grid-template-columns:auto minmax(0,1fr) auto;padding:.7rem .8rem}
   .fee-case__head .num.small,.fee-task .num.small{display:none}
   .fee-task{padding-left:1.6rem}
-  .fee-summary{grid-template-columns:1fr;position:static}
-  .fee-summary__total{justify-items:stretch;text-align:left}
 }
 
 /* ── Página pública da nota de honorários (/nota/…) ── */
@@ -758,10 +753,22 @@ button.link{background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .btn--danger-solid{background:var(--danger);border-color:var(--danger);color:#fff}
 .btn--danger-solid:hover{background:#86321f;border-color:#86321f}
 
-/* Nova nota: observações + taxa de IVA, e o resumo com IVA */
-.fee-summary__fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(15rem,19rem);gap:1rem;align-items:start}
+/* Nova nota: observações e taxa de IVA à esquerda, resumo (tipo recibo) à direita */
+.fee-summary{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:1.75rem;align-items:stretch;position:sticky;bottom:1rem}
+.fee-summary__fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(14rem,18rem);gap:1rem;align-items:stretch}
 .fee-summary__fields > *{min-width:0}
+.fee-summary__fields .field{display:flex;flex-direction:column}
+.fee-summary__fields textarea{flex:1;min-height:7.5rem}
 .fee-summary__vat select{width:100%}
-.fee-summary__lines{display:grid;grid-template-columns:auto auto;gap:.15rem 1.25rem;margin:0;font-size:.85rem;color:var(--muted);text-align:right}
-.fee-summary__lines dd{margin:0;color:var(--ink);font-variant-numeric:tabular-nums}
-@media (max-width:860px){.fee-summary__fields{grid-template-columns:1fr}.fee-summary__lines{justify-content:start;text-align:left}}
+.fee-summary__hint{margin:.55rem 0 0;font-size:.75rem;line-height:1.45;color:var(--muted)}
+.fee-summary__total{display:flex;flex-direction:column;gap:.9rem;padding:1.1rem 1.25rem 1.25rem;border:1px solid var(--rule);border-radius:14px;background:var(--ivory)}
+.fee-summary__meta{margin:0;font-size:.75rem;letter-spacing:.03em;color:var(--muted)}
+.fee-summary__lines{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:.45rem 0;margin:0;font-size:.875rem}
+.fee-summary__lines dt{color:var(--muted)}
+.fee-summary__lines dd{margin:0;padding-left:1rem;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.fee-summary__grand{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin:0;padding-top:.85rem;border-top:1px solid var(--rule)}
+.fee-summary__grand span{font-size:.6875rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+.fee-summary__grand strong{font:400 1.75rem/1 var(--serif);color:var(--olive);font-variant-numeric:tabular-nums}
+.fee-summary__submit{width:100%;margin-top:auto}
+@media (max-width:1100px){.fee-summary{grid-template-columns:1fr;position:static}.fee-summary__total{max-width:none}}
+@media (max-width:640px){.fee-summary__fields{grid-template-columns:1fr}}
