@@ -1,7 +1,7 @@
 /* Consentimento de cookies — Silktide Consent Manager (open source, servido localmente).
    Google Consent Mode v2: os valores por defeito (todos negados) estão em index.html, antes deste ficheiro;
-   as categorias abaixo atualizam o Google via a opção `gtag`. Neste momento o site só usa armazenamento
-   estritamente necessário; para ligar GA4/Ads basta carregar as tags depois deste gestor. */
+   as categorias abaixo atualizam o Google via a opção `gtag`. A etiqueta Google (GTM-PMW4M3RW, Google Analytics)
+   está no <head> de index.html, logo a seguir aos valores por defeito: só guarda cookies depois do consentimento. */
 window.silktideConsentManager.init({
   prompt: { position: 'bottomRight' },
   icon: { position: 'bottomLeft' },
