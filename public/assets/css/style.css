@@ -727,7 +727,7 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 .svcp-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2rem}
 .svcp-trust{margin-top:2rem}
 .svcp-body{padding-top:clamp(2.5rem,5vw,4rem)}
-.svcp-body h2:first-child{margin-top:0}
+.svcp-body h2:first-child{margin-top:0;padding-top:0;border-top:0}
 .legal h3{margin:2rem 0 .6rem;font:400 1.2rem/1.3 var(--serif)}
 .svcp-faq{padding:0 var(--gutter) clamp(3.5rem,7vw,6rem)}
 .svcp-h2{font:400 clamp(1.75rem,3.2vw,2.6rem)/1.1 var(--serif);letter-spacing:-.015em;margin-bottom:1.5rem}

@@ -126,7 +126,7 @@ export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: bo
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/vendor/silktide/silktide-consent-manager.css?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=45">
+<link rel="stylesheet" href="/assets/css/style.css?v=46">
 ${ld.map(o => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 ${CONSENT}
 </head>

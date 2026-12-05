@@ -55,7 +55,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
 function notFound() {
   return html(`<!doctype html><html lang="pt-PT"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>Página não encontrada | Margarida A. Oliveira</title>
-<link rel="stylesheet" href="/assets/css/style.css?v=45"></head>
+<link rel="stylesheet" href="/assets/css/style.css?v=46"></head>
 <body class="legal-page"><main class="legal"><div class="legal__in"><p class="eyebrow">Erro 404</p>
 <h1 class="legal__title">Página não <em>encontrada</em></h1><p class="legal__lead">A página que procura não existe ou foi removida.</p>
 <p style="margin-top:2rem"><a class="hero__btn hero__btn--solid" href="/">Voltar ao site</a></p></div></main></body></html>`, 'public, max-age=0, s-maxage=60', 404)
