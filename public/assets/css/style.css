@@ -838,3 +838,7 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 .svcp-byline{display:block;line-height:1.75rem}
 .svcp-byline img{display:inline-block;vertical-align:middle;margin-right:.55rem}
 @media (max-width:52em){.svcp-hero__grid{grid-template-columns:1fr}.svcp-card{margin-top:0;padding:1.5rem 0 0;border-left:0;border-top:.0625rem solid var(--rule)}}
+/* Logótipo do cabeçalho das páginas de serviço e guias: maior, para o nome e "Advogada" lerem-se bem */
+.svcp-head__in{padding-block:1rem}
+.svcp-head__logo{height:4.5rem}
+@media (max-width:40em){.svcp-head__logo{height:3.4rem}}
