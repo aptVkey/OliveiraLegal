@@ -50,6 +50,20 @@ export function bodyHtml(src: string): string {
   return out.join('\n')
 }
 
+// Corpo das páginas de serviço: cada "## Título" abre uma secção (título à esquerda, conteúdo à direita)
+export function sectionsHtml(src: string): string {
+  const chunks: { title: string | null; body: string[] }[] = [{ title: null, body: [] }]
+  for (const line of src.replace(/\r/g, '').split('\n')) {
+    const m = /^##\s+(?!#)(.+)$/.exec(line.trim())
+    if (m) chunks.push({ title: m[1], body: [] })
+    else chunks[chunks.length - 1].body.push(line)
+  }
+  return chunks.filter(c => c.title || c.body.join('').trim()).map(c => `<section class="svcp-sec">
+  <div class="svcp-sec__head">${c.title ? `<h2 class="svcp-sec__title">${inline(c.title)}</h2>` : ''}</div>
+  <div class="svcp-sec__body svcp-prose">${bodyHtml(c.body.join('\n'))}</div>
+</section>`).join('\n')
+}
+
 // Perguntas frequentes escritas no backoffice: blocos separados por linha em branco;
 // 1.ª linha = pergunta, restantes = resposta
 export function parseFaq(src: string): FaqItem[] {
@@ -126,71 +140,85 @@ export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: bo
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/vendor/silktide/silktide-consent-manager.css?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=46">
+<link rel="stylesheet" href="/assets/css/style.css?v=48">
 ${ld.map(o => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 ${CONSENT}
 </head>
 <body class="legal-page svcp-page">
 ${opts.preview ? '<p class="svcp-preview">Pré-visualização · esta página ainda não está publicada e só a equipa a vê.</p>' : ''}
 <a class="skip" href="#conteudo">Saltar para o conteúdo</a>
-<header class="legal-nav">
-  <a class="legal-nav__brand" href="/" aria-label="Margarida A. Oliveira — página inicial"><img class="nav__logo" src="/assets/brand/logo-site.svg" alt="" width="820" height="236"></a>
-  <a class="hero__btn hero__btn--solid svcp-nav-cta" href="/#contactos">Marcar consulta${ARROW}</a>
+<header class="svcp-head">
+  <div class="svcp-wrap svcp-head__in">
+    <a class="svcp-head__brand" href="/" aria-label="Margarida A. Oliveira — página inicial"><img class="svcp-head__logo" src="/assets/brand/logo-site.svg" alt="" width="820" height="236"></a>
+    <nav class="svcp-head__nav" aria-label="Navegação"><a class="link" href="/#servicos">Áreas de prática</a><a class="link" href="/#sobre">Sobre</a><a class="link" href="/#contactos">Contactos</a></nav>
+    <a class="hero__btn hero__btn--solid svcp-head__cta" href="/#contactos" data-cta="marcar">Marcar consulta${ARROW}</a>
+  </div>
 </header>
 <main id="conteudo">
   <section class="svcp-hero">
-    <div class="svcp-in">
-      <nav class="svcp-crumbs" aria-label="Localização"><a class="link" href="/">Início</a><span aria-hidden="true">/</span><a class="link" href="/#servicos">Áreas de prática</a><span aria-hidden="true">/</span><span aria-current="page">${esc(p.nav_label)}</span></nav>
-      ${p.eyebrow ? `<p class="eyebrow">${esc(p.eyebrow)}</p>` : ''}
-      <h1 class="svcp-title">${esc(p.h1)}</h1>
-      <div class="svcp-lead">${bodyHtml(p.intro)}</div>
-      <div class="svcp-actions">
-        <a class="hero__btn hero__btn--solid" href="/#contactos" data-cta="marcar">Marcar consulta${ARROW}</a>
-        <a class="hero__btn" href="tel:+351289572354">Ligar 289 572 354</a>
+    <div class="svcp-wrap svcp-hero__grid">
+      <div class="svcp-hero__main">
+        <nav class="svcp-crumbs" aria-label="Localização"><a class="link" href="/">Início</a><span aria-hidden="true">/</span><a class="link" href="/#servicos">Áreas de prática</a><span aria-hidden="true">/</span><span aria-current="page">${esc(p.nav_label)}</span></nav>
+        ${p.eyebrow ? `<p class="eyebrow svcp-eyebrow">${esc(p.eyebrow)}</p>` : ''}
+        <h1 class="svcp-title">${esc(p.h1)}</h1>
+        <div class="svcp-lead">${bodyHtml(p.intro)}</div>
+        <div class="svcp-actions">
+          <a class="hero__btn hero__btn--solid" href="/#contactos" data-cta="marcar">Marcar consulta${ARROW}</a>
+          <a class="hero__btn" href="tel:+351289572354">Ligar 289 572 354</a>
+        </div>
       </div>
-      <ul class="hero__trust svcp-trust" aria-label="Garantias"><li>Sigilo profissional</li><li>Online ou presencial</li><li>Albufeira, Algarve</li><li>+15 anos de experiência</li></ul>
+      <aside class="svcp-card" aria-label="Primeira consulta">
+        <p class="eyebrow">Primeira consulta</p>
+        <ul class="svcp-card__list">
+          <li>Presencial em Albufeira ou online, por videochamada</li>
+          <li>Proposta de honorários clara antes de começar</li>
+          <li>Sigilo profissional em todas as fases</li>
+          <li>Mais de 15 anos de experiência</li>
+        </ul>
+        <p class="svcp-card__contact"><a class="link" href="tel:+351289572354">289 572 354</a> <small>(chamada para a rede fixa nacional)</small><br><a class="link" href="mailto:geral@oliveiralegal.com">geral@oliveiralegal.com</a><br><span>Segunda a sexta · 9h00 – 18h00</span></p>
+      </aside>
     </div>
   </section>
 
-  <section class="legal svcp-body">
-    <div class="legal__in">
-${bodyHtml(p.body)}
-    </div>
-  </section>
+  <div class="svcp-wrap svcp-content">
+${sectionsHtml(p.body)}
 
-  ${faq.length ? `<section class="svcp-faq" aria-labelledby="faq-title">
-    <div class="legal__in">
-      <h2 id="faq-title" class="svcp-h2">Perguntas frequentes</h2>
-      <div class="faq__list svcp-faq__list">
+  ${faq.length ? `<section class="svcp-sec" aria-labelledby="faq-title">
+    <div class="svcp-sec__head"><h2 id="faq-title" class="svcp-sec__title">Perguntas frequentes</h2></div>
+    <div class="svcp-sec__body">
+      <div class="faq__list svcp-faq">
 ${faq.map(f => `        <details class="faq__item">
           <summary><span class="faq__q">${esc(f.q)}</span><span class="faq__icon" aria-hidden="true"></span></summary>
-          <div class="faq__a"><p>${inline(f.a)}</p></div>
+          <div class="faq__a svcp-prose"><p>${inline(f.a)}</p></div>
         </details>`).join('\n')}
       </div>
     </div>
   </section>` : ''}
 
-  <section class="svcp-cta" data-tone="dark">
-    <div class="legal__in">
-      <h2 class="svcp-h2">Fale connosco sobre o seu caso</h2>
-      <p>Consultas presenciais no escritório em Albufeira ou online, por videochamada. Respondemos com a brevidade possível.</p>
-      <div class="svcp-actions">
-        <a class="hero__btn svcp-btn-inv" href="/#contactos" data-cta="marcar">Marcar consulta${ARROW}</a>
-        <a class="hero__btn svcp-btn-ghost" href="mailto:geral@oliveiralegal.com">geral@oliveiralegal.com</a>
-      </div>
-      <p class="svcp-addr">Rua Pedro Álvares Cabral, Edf. Caravela, n.º&nbsp;14, 1.º&nbsp;I, 8200-169 Albufeira · <a class="link" href="tel:+351289572354">289 572 354</a> <small>(chamada para a rede fixa nacional)</small> · Segunda a sexta, 9h00 – 18h00</p>
-    </div>
-  </section>
-
-  ${related.length ? `<nav class="svcp-related" aria-label="Outras áreas de prática">
-    <div class="legal__in">
-      <p class="eyebrow">Outras áreas de prática</p>
-      <ul>${related.map(o => `<li><a class="link" href="/servicos/${o.slug}">${esc(o.nav_label)}</a></li>`).join('')}</ul>
+  ${related.length ? `<nav class="svcp-sec svcp-related" aria-labelledby="rel-title">
+    <div class="svcp-sec__head"><h2 id="rel-title" class="svcp-sec__title">Outras áreas de prática</h2></div>
+    <div class="svcp-sec__body">
+      <ul class="svcp-related__list">${related.map(o => `<li><a href="/servicos/${o.slug}"><span>${esc(o.nav_label)}</span>${ARROW}</a></li>`).join('')}</ul>
     </div>
   </nav>` : ''}
+  </div>
+
+  <section class="svcp-cta" data-tone="dark">
+    <div class="svcp-wrap svcp-cta__grid">
+      <h2 class="svcp-cta__title">Fale connosco sobre o seu caso</h2>
+      <div class="svcp-cta__body">
+        <p>Consultas presenciais no escritório em Albufeira ou online, por videochamada. Respondemos com a brevidade possível.</p>
+        <div class="svcp-actions">
+          <a class="hero__btn svcp-btn-inv" href="/#contactos" data-cta="marcar">Marcar consulta${ARROW}</a>
+          <a class="hero__btn svcp-btn-ghost" href="mailto:geral@oliveiralegal.com">geral@oliveiralegal.com</a>
+        </div>
+        <p class="svcp-addr">Rua Pedro Álvares Cabral, Edf. Caravela, n.º&nbsp;14, 1.º&nbsp;I, 8200-169 Albufeira · <a class="link" href="tel:+351289572354">289 572 354</a> <small>(chamada para a rede fixa nacional)</small></p>
+      </div>
+    </div>
+  </section>
 </main>
 <footer class="legal-foot">
-  <div class="legal-foot__in">
+  <div class="svcp-wrap legal-foot__in">
     <span>© ${new Date().getFullYear()} Margarida A. Oliveira · Advogada</span>
     <nav aria-label="Ligações"><a class="link" href="/">Página inicial</a><a class="link" href="/#contactos">Contactos</a></nav>
   </div>
