@@ -1,5 +1,5 @@
 import { createAdminClient, isAdminConfigured } from '@/lib/supabase/admin'
-import { SITE } from '@/lib/site-pages/render'
+import { pathOf, SITE } from '@/lib/site-pages/render'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,7 +9,7 @@ const STATIC = [
 ]
 
 export async function GET() {
-  let pages: { slug: string; updated_at: string }[] = []
+  let pages: { slug: string; kind: string; updated_at: string }[] = []
   if (isAdminConfigured) {
     const { data, error } = await createAdminClient().rpc('site_pages_public_list')
     if (error) console.error('[sitemap]', error)
@@ -17,7 +17,7 @@ export async function GET() {
   }
   const urls = [
     ...STATIC.map(s => ({ loc: `${SITE}${s.path}`, lastmod: s.lastmod })),
-    ...pages.map(p => ({ loc: `${SITE}/servicos/${p.slug}`, lastmod: p.updated_at.slice(0, 10) })),
+    ...pages.map(p => ({ loc: `${SITE}${pathOf(p.kind, p.slug)}`, lastmod: p.updated_at.slice(0, 10) })),
   ]
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

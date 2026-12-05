@@ -7,11 +7,11 @@ import { createClient } from '@/lib/supabase/server'
 import { dbError, num, str, type FormState } from '@/lib/forms'
 import { parseFaq, SLUG } from '@/lib/site-pages/render'
 
-const KINDS = ['servico', 'servico_cidade', 'cidade'] as const
+const KINDS = ['servico', 'servico_cidade', 'cidade', 'guia'] as const
 
 function fields(fd: FormData) {
   return {
-    slug: (str(fd, 'slug') ?? '').toLowerCase().replace(/^\/?(servicos\/)?/, '').replace(/\/$/, ''),
+    slug: (str(fd, 'slug') ?? '').toLowerCase().replace(/^\/?((servicos|guias)\/)?/, '').replace(/\/$/, ''),
     kind: str(fd, 'kind') ?? 'servico',
     city: str(fd, 'city') ?? 'Albufeira',
     nav_label: str(fd, 'nav_label') ?? '',
@@ -24,6 +24,8 @@ function fields(fd: FormData) {
     faq: parseFaq(str(fd, 'faq') ?? ''),
     status: str(fd, 'status') === 'publicada' ? 'publicada' : 'rascunho',
     sort: Math.round(num(fd, 'sort') ?? 0),
+    topic: str(fd, 'topic')?.toLowerCase() ?? null,
+    reviewed_at: str(fd, 'reviewed_at'),
   }
 }
 
@@ -36,6 +38,8 @@ function check(f: ReturnType<typeof fields>): string | null {
   if (f.h1.length < 5) return 'Indique o título principal (H1).'
   if (f.intro.length < 20) return 'Escreva a introdução (pelo menos 20 caracteres).'
   if (f.faq.length > 20) return 'Máximo de 20 perguntas frequentes.'
+  if (f.topic && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f.topic)) return 'Tema inválido: use letras minúsculas sem acentos e hífenes (ex.: imobiliario).'
+  if (f.reviewed_at && !/^\d{4}-\d{2}-\d{2}$/.test(f.reviewed_at)) return 'Data de revisão inválida.'
   return null
 }
 

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { faqText, type FaqItem } from '@/lib/site-pages/render'
+import { faqText, pathOf, type FaqItem } from '@/lib/site-pages/render'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { BackLink, Badge, PageHead } from '@/components/ui'
@@ -28,13 +28,14 @@ export default async function EditSitePage({ params, searchParams }: { params: P
   }
   const v = (k: string, d = '') => (p?.[k] ?? d) as string
   const slug = v('slug')
+  const href = pathOf(v('kind', 'servico'), slug)
 
   return (
     <>
       <BackLink href="/backoffice/site">Páginas do site</BackLink>
       <PageHead eyebrow="Páginas do site" title={isNew ? 'Nova página' : v('nav_label')}
         desc={isNew ? 'Comece como rascunho; publique só depois de rever o texto.' : undefined}
-        actions={!isNew ? <a className="btn btn--sm btn--ghost" href={`/servicos/${slug}`} target="_blank" rel="noopener">{v('status') === 'publicada' ? 'Ver no site' : 'Pré-visualizar'}</a> : undefined} />
+        actions={!isNew ? <a className="btn btn--sm btn--ghost" href={href} target="_blank" rel="noopener">{v('status') === 'publicada' ? 'Ver no site' : 'Pré-visualizar'}</a> : undefined} />
       {sp.guardada && <p className="alert alert--info" role="status">Página criada como rascunho.</p>}
       <div className="cols">
         <div className="card">
@@ -61,14 +62,18 @@ export default async function EditSitePage({ params, searchParams }: { params: P
               <p className="small muted">Uma pergunta por bloco: 1.ª linha = pergunta, linhas seguintes = resposta. Separe as perguntas com uma linha em branco.</p></div>
 
             <h2 style={{ marginTop: '1.5rem' }}>Publicação</h2>
-            <div className="field"><label htmlFor="slug">Endereço: oliveiralegal.com/servicos/…</label>
+            <div className="field"><label htmlFor="slug">Endereço (sem /servicos/ ou /guias/ — depende do tipo)</label>
               <input id="slug" name="slug" required maxLength={120} defaultValue={slug} placeholder="direito-imobiliario" /></div>
             <div className="field"><label htmlFor="nav_label">Nome curto (ligações entre páginas)</label>
               <input id="nav_label" name="nav_label" required maxLength={60} defaultValue={v('nav_label')} placeholder="Direito Imobiliário" /></div>
             <div className="field"><label htmlFor="kind">Tipo</label>
               <select id="kind" name="kind" defaultValue={v('kind', 'servico')}>
-                <option value="servico">Serviço</option><option value="servico_cidade">Serviço + cidade</option><option value="cidade">Cidade</option>
+                <option value="servico">Serviço (/servicos/…)</option><option value="guia">Guia (/guias/…)</option><option value="servico_cidade">Serviço + cidade (/servicos/…)</option><option value="cidade">Cidade (/servicos/…)</option>
               </select></div>
+            <div className="field"><label htmlFor="topic">Tema (liga guias e página de serviço, ex.: imobiliario)</label>
+              <input id="topic" name="topic" maxLength={40} defaultValue={v('topic')} placeholder="imobiliario" /></div>
+            <div className="field"><label htmlFor="reviewed_at">Revisto pela advogada em (mostrado nos guias)</label>
+              <input id="reviewed_at" name="reviewed_at" type="date" defaultValue={v('reviewed_at')} /></div>
             <div className="field"><label htmlFor="city">Cidade</label>
               <input id="city" name="city" maxLength={60} defaultValue={v('city', 'Albufeira')} /></div>
             <div className="field"><label htmlFor="sort">Ordem</label>
@@ -85,7 +90,7 @@ export default async function EditSitePage({ params, searchParams }: { params: P
             <div className="card">
               <h2>Estado</h2>
               <p>{v('status') === 'publicada' ? <Badge tone="ok">Publicada</Badge> : <Badge tone="warn">Rascunho</Badge>}</p>
-              <p className="small muted" style={{ marginTop: '.75rem' }}>Endereço: <a href={`/servicos/${slug}`} target="_blank" rel="noopener">/servicos/{slug}</a></p>
+              <p className="small muted" style={{ marginTop: '.75rem' }}>Endereço: <a href={href} target="_blank" rel="noopener">{href}</a></p>
               <form action={deletePage} style={{ marginTop: '1rem' }}>
                 <input type="hidden" name="id" value={id} />
                 <SubmitButton className="btn btn--sm btn--ghost" confirm="Apagar esta página? Se estiver publicada, deixa de existir no site." confirmLabel="Apagar">Apagar página</SubmitButton>
