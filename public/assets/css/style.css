@@ -669,7 +669,7 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 }
 #stcm-banner,#stcm-modal{border:.0625rem solid var(--rule);border-radius:1.5rem;box-shadow:var(--boxShadow)}
 #stcm-banner p,#stcm-modal p{font:400 .9375rem/1.7 var(--sans);letter-spacing:.005em}
-#stcm-modal h1{font:400 clamp(1.6rem,3vw,2rem)/1.15 Georgia,"Times New Roman",serif;letter-spacing:-.01em}
+#stcm-modal h1,#stcm-modal .stcm-modal-title{font:400 clamp(1.6rem,3vw,2rem)/1.15 Georgia,"Times New Roman",serif;letter-spacing:-.01em}
 #stcm-modal legend{font:italic 400 1.25rem/1.3 var(--serif);color:var(--olive)}
 #stcm-wrapper .stcm-button{padding:.8rem 1.5rem;border:.0625rem solid var(--olive);border-radius:99rem;font:400 .8125rem/1.2 var(--sans);letter-spacing:.04em;transition:background-color .5s var(--ease),color .5s var(--ease)}
 #stcm-wrapper .stcm-button-primary:hover{background:transparent;color:var(--olive)}

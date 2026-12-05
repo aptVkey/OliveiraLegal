@@ -4,3 +4,5 @@ Disallow: /backoffice
 Disallow: /auth
 Disallow: /definir-palavra-passe
 Disallow: /recuperar
+
+Sitemap: https://www.oliveiralegal.com/sitemap.xml

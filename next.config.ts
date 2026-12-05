@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['@react-pdf/renderer'],
   poweredByHeader: false,
   // O site público continua a ser o HTML estático em public/index.html
+  // Uma só morada para a página inicial: /index.html redireciona para /
+  async redirects() {
+    return [{ source: '/index.html', destination: '/', permanent: true }]
+  },
   async rewrites() {
     return { beforeFiles: [{ source: '/', destination: '/index.html' }], afterFiles: [], fallback: [] }
   },
