@@ -269,6 +269,7 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 .about{padding-top:var(--section);background:var(--ivory)}
 .statement{margin-top:clamp(2rem,4vw,3.5rem);font:400 clamp(1.5rem,3.1vw,3.2rem)/1.2 var(--serif);letter-spacing:-.015em;max-width:21em}
 .statement .w{display:inline-block;opacity:.14;will-change:opacity}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .about__grid{display:grid;grid-template-columns:repeat(12,1fr);column-gap:1.5rem;margin-top:clamp(5rem,12vw,11rem);align-items:start}
 .about__media{grid-column:1/7;position:relative;padding-bottom:16%}
 .frame{position:relative;overflow:hidden;background:var(--soft);will-change:transform}

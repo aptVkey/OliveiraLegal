@@ -32,9 +32,13 @@
   // Palavras da declaração (revelação ligada ao scroll)
   let words = [];
   if (statement && !reduce) {
-    const text = statement.textContent.trim().split(/\s+/);
-    statement.setAttribute('aria-label', statement.textContent.trim());
-    statement.innerHTML = text.map(w => `<span class="w" aria-hidden="true">${w}</span>`).join(' ');
+    // O texto completo fica numa cópia só para leitores de ecrã (e agentes de IA);
+    // as palavras animadas ficam escondidas da árvore de acessibilidade.
+    const full = statement.textContent.trim();
+    const sr = document.createElement('span'); sr.className = 'sr-only'; sr.textContent = full;
+    const vis = document.createElement('span'); vis.setAttribute('aria-hidden', 'true');
+    vis.innerHTML = full.split(/\s+/).map(w => `<span class="w">${w}</span>`).join(' ');
+    statement.replaceChildren(sr, vis);
     words = $$('.w', statement);
   }
 
