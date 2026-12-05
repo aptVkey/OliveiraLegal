@@ -20,10 +20,18 @@ const nextConfig: NextConfig = {
   // O site público continua a ser o HTML estático em public/index.html
   // Uma só morada para a página inicial: /index.html redireciona para /
   async redirects() {
-    return [{ source: '/index.html', destination: '/', permanent: true }]
+    return [
+      { source: '/index.html', destination: '/', permanent: true },
+      { source: '/politica-de-privacidade.html', destination: '/politica-de-privacidade', permanent: true },
+      { source: '/aviso-legal.html', destination: '/aviso-legal', permanent: true },
+    ]
   },
   async rewrites() {
-    return { beforeFiles: [{ source: '/', destination: '/index.html' }], afterFiles: [], fallback: [] }
+    return { beforeFiles: [
+      { source: '/', destination: '/index.html' },
+      { source: '/politica-de-privacidade', destination: '/politica-de-privacidade.html' },
+      { source: '/aviso-legal', destination: '/aviso-legal.html' },
+    ], afterFiles: [], fallback: [] }
   },
   async headers() {
     return [

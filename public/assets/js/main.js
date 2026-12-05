@@ -347,7 +347,7 @@
         })
       }).then(r => r.json().catch(() => ({})).then(j => ({ ok: r.ok, j })))
         .then(({ ok, j }) => {
-          if (ok && j.ok) { form.reset(); status.textContent = 'Mensagem enviada. Enviámos-lhe um e-mail de confirmação e responderemos em breve.'; }
+          if (ok && j.ok) { window.olTrack && window.olTrack('generate_lead', { form_name: 'contacto' }); form.reset(); status.textContent = 'Mensagem enviada. Enviámos-lhe um e-mail de confirmação e responderemos em breve.'; }
           else status.textContent = j.error || 'Não foi possível enviar. Tente novamente ou escreva-nos por e-mail.';
         })
         .catch(() => { status.textContent = 'Sem ligação. Tente novamente dentro de instantes.'; })

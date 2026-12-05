@@ -679,3 +679,71 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 #stcm-banner .stcm-preferences-button{font:400 .8125rem/1.2 var(--sans);letter-spacing:.04em}
 #stcm-wrapper a{text-underline-offset:.25em}
 #stcm-wrapper :focus-visible{outline:.125rem solid var(--olive);outline-offset:.1875rem}
+
+/* ── Páginas legais (política de privacidade, aviso legal) ─────────────── */
+.legal-nav{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;padding:1.5rem var(--gutter);border-bottom:.0625rem solid var(--rule)}
+.legal-nav .nav__logo{height:3rem}
+.legal-nav__back{font-size:.8125rem;letter-spacing:.04em}
+.legal{padding:clamp(3rem,7vw,6rem) var(--gutter) clamp(4rem,8vw,7rem)}
+.legal__in{max-width:46rem;margin-inline:auto}
+.legal__title{margin-top:1.25rem;font:400 clamp(2.5rem,6vw,4.5rem)/1.02 var(--serif);letter-spacing:-.02em}
+.legal__lead{margin-top:1.5rem;font:400 clamp(1.125rem,1.6vw,1.3rem)/1.55 var(--serif);max-width:38rem}
+.legal__date{margin-top:1rem;font-size:.75rem;letter-spacing:.06em;opacity:.7}
+.legal h2{margin:3rem 0 1rem;padding-top:1.5rem;border-top:.0625rem solid var(--rule);font:400 clamp(1.375rem,2.2vw,1.75rem)/1.2 var(--serif)}
+.legal p,.legal li{font-size:.9375rem;line-height:1.75}
+.legal p+p{margin-top:.9rem}
+.legal ul{margin:.75rem 0 0;padding-left:1.1rem}
+.legal li+li{margin-top:.5rem}
+.legal a.link{text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:.0625rem}
+.legal a.link::after{display:none}
+.legal code{font-size:.85em;background:var(--soft);padding:.1em .35em;border-radius:.25rem}
+.legal__table{margin-top:1rem;overflow-x:auto;border:.0625rem solid var(--rule);border-radius:.5rem}
+.legal__table:focus-visible{outline:.125rem solid var(--olive);outline-offset:.125rem}
+.legal table{width:100%;min-width:40rem;border-collapse:collapse;font-size:.8125rem;line-height:1.55}
+.legal th,.legal td{padding:.8rem .9rem;text-align:left;vertical-align:top;border-bottom:.0625rem solid var(--rule)}
+.legal tr:last-child td{border-bottom:0}
+.legal th{font-weight:400;font-size:.6875rem;letter-spacing:.12em;text-transform:uppercase;background:var(--soft)}
+.legal__btn{margin-top:.5rem;padding:.85rem 1.4rem;border:.0625rem solid var(--olive);border-radius:99rem;background:var(--olive);color:var(--ivory);font:400 .8125rem/1 var(--sans);letter-spacing:.04em;cursor:pointer;transition:opacity .3s}
+.legal__btn:hover{opacity:.85}
+.legal__fill{background:#f6d77a;color:#3d3a1f;padding:.05em .3em;border-radius:.2rem}
+.legal-foot{background:var(--olive);color:var(--ivory);padding:1.75rem var(--gutter)}
+.legal-foot__in{display:flex;justify-content:space-between;gap:1rem 2rem;flex-wrap:wrap;font-size:.75rem;letter-spacing:.06em}
+.legal-foot nav{display:flex;gap:1.5rem;flex-wrap:wrap}
+@media (max-width:40em){.legal-nav .nav__logo{height:2.4rem}}
+.consent a{text-decoration:underline;text-underline-offset:.2em}
+.consent a::after{display:none}
+
+/* ── Páginas de serviço (/servicos/...) ─────────────────────────────────── */
+.svcp-preview{position:sticky;top:0;z-index:50;margin:0;padding:.6rem var(--gutter);background:#f6d77a;color:#3d3a1f;font-size:.8125rem;text-align:center}
+.legal-nav__brand img.nav__logo{height:3rem;width:auto}
+.svcp-nav-cta{padding:.75rem 1.35rem}
+.svcp-in{max-width:58rem;margin-inline:auto}
+.svcp-hero{padding:clamp(2.5rem,6vw,5.5rem) var(--gutter) clamp(2.5rem,5vw,4rem);border-bottom:.0625rem solid var(--rule)}
+.svcp-crumbs{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:clamp(1.5rem,3vw,2.5rem);font-size:.75rem;letter-spacing:.04em;opacity:.8}
+.svcp-title{margin-top:1.1rem;font:400 clamp(2.3rem,5.6vw,4.6rem)/1.02 var(--serif);letter-spacing:-.022em;max-width:16em}
+.svcp-lead{margin-top:1.5rem;max-width:40rem}
+.svcp-lead p{font:400 clamp(1.1rem,1.6vw,1.3rem)/1.6 var(--serif)}
+.svcp-lead p+p{margin-top:.8rem}
+.svcp-actions{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2rem}
+.svcp-trust{margin-top:2rem}
+.svcp-body{padding-top:clamp(2.5rem,5vw,4rem)}
+.svcp-body h2:first-child{margin-top:0}
+.legal h3{margin:2rem 0 .6rem;font:400 1.2rem/1.3 var(--serif)}
+.svcp-faq{padding:0 var(--gutter) clamp(3.5rem,7vw,6rem)}
+.svcp-h2{font:400 clamp(1.75rem,3.2vw,2.6rem)/1.1 var(--serif);letter-spacing:-.015em;margin-bottom:1.5rem}
+.svcp-faq__list{grid-column:auto}
+.svcp-faq .faq__a{padding-right:0}
+.svcp-cta{background:var(--olive);color:var(--ivory);padding:clamp(3.5rem,7vw,6rem) var(--gutter)}
+.svcp-cta p{font-size:.9375rem;line-height:1.75;max-width:36rem;opacity:.9}
+.svcp-btn-inv{background:var(--ivory);color:var(--olive);border-color:var(--ivory)}
+.svcp-btn-inv:hover{background:transparent!important;color:var(--ivory)!important}
+.svcp-btn-ghost{border-color:var(--rule-inv);color:var(--ivory)}
+.svcp-btn-ghost:hover{background:var(--ivory)!important;color:var(--olive)!important}
+.svcp-addr{margin-top:2rem;font-size:.8125rem!important;opacity:.8!important}
+.svcp-related{padding:clamp(2.5rem,5vw,4rem) var(--gutter);border-bottom:.0625rem solid var(--rule)}
+.svcp-related ul{display:flex;flex-wrap:wrap;gap:.75rem 2rem;margin:1rem 0 0;padding:0;list-style:none}
+.svcp-related a{font:400 1.25rem/1.3 var(--serif)}
+@media (max-width:40em){.svcp-nav-cta{display:none}.legal-nav__brand img.nav__logo{height:2.4rem}}
+.legal ul{list-style:disc}
+.legal li::marker{color:var(--olive)}
+.legal strong{font-weight:600}

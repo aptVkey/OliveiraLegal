@@ -104,6 +104,7 @@
         name: d.get('name'), email: d.get('email'), phone: d.get('phone'), website: d.get('website'),
         consent: d.get('consent') === 'on', token: st.token || null,
       });
+      if (!st.token && window.olTrack) window.olTrack('generate_lead', { form_name: 'marcacao' });
       Object.assign(st, { token: r.token, name: String(d.get('name')).trim(), email: String(d.get('email')).trim(), phone: String(d.get('phone') || '').trim() });
       save();
       const first = !st.unlocked;
@@ -223,6 +224,7 @@
         if (r.status === 'pago') {
           const when = `${longDate(r.startsAt)}, às ${fmt({ hour: '2-digit', minute: '2-digit' }).format(new Date(r.startsAt))}`;
           clear();
+          if (window.olTrack) window.olTrack('marcacao_paga', { reference: r.reference });
           return done('Consulta confirmada.', `${when} · ${MODES[r.mode].label}. Enviámos a confirmação e o convite para o calendário para ${r.email}. Referência ${r.reference}.`);
         }
         if (r.status === 'conflito') { clear(); return done('Pagamento recebido.', 'O horário foi ocupado enquanto o pagamento era processado. Vamos contactá-lo para acertar uma nova data.'); }

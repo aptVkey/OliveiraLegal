@@ -1,0 +1,75 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { redirect } from 'next/navigation'
+import { requireMember } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { dbError, num, str, type FormState } from '@/lib/forms'
+import { parseFaq, SLUG } from '@/lib/site-pages/render'
+
+const KINDS = ['servico', 'servico_cidade', 'cidade'] as const
+
+function fields(fd: FormData) {
+  return {
+    slug: (str(fd, 'slug') ?? '').toLowerCase().replace(/^\/?(servicos\/)?/, '').replace(/\/$/, ''),
+    kind: str(fd, 'kind') ?? 'servico',
+    city: str(fd, 'city') ?? 'Albufeira',
+    nav_label: str(fd, 'nav_label') ?? '',
+    title: str(fd, 'title') ?? '',
+    meta_description: str(fd, 'meta_description') ?? '',
+    eyebrow: str(fd, 'eyebrow'),
+    h1: str(fd, 'h1') ?? '',
+    intro: str(fd, 'intro') ?? '',
+    body: str(fd, 'body') ?? '',
+    faq: parseFaq(str(fd, 'faq') ?? ''),
+    status: str(fd, 'status') === 'publicada' ? 'publicada' : 'rascunho',
+    sort: Math.round(num(fd, 'sort') ?? 0),
+  }
+}
+
+function check(f: ReturnType<typeof fields>): string | null {
+  if (!SLUG.test(f.slug)) return 'Endereço inválido: use letras minúsculas sem acentos, números e hífenes (ex.: direito-imobiliario ou direito-imobiliario/loule).'
+  if (!(KINDS as readonly string[]).includes(f.kind)) return 'Tipo de página inválido.'
+  if (f.nav_label.length < 2) return 'Indique o nome curto da página (usado nas ligações).'
+  if (f.title.length < 10 || f.title.length > 70) return `O título para o Google deve ter entre 10 e 70 caracteres (tem ${f.title.length}).`
+  if (f.meta_description.length < 50 || f.meta_description.length > 170) return `A descrição para o Google deve ter entre 50 e 170 caracteres (tem ${f.meta_description.length}).`
+  if (f.h1.length < 5) return 'Indique o título principal (H1).'
+  if (f.intro.length < 20) return 'Escreva a introdução (pelo menos 20 caracteres).'
+  if (f.faq.length > 20) return 'Máximo de 20 perguntas frequentes.'
+  return null
+}
+
+export async function savePage(_: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireMember()
+  if (me.role !== 'socio') return { error: 'Só um sócio pode editar as páginas do site.' }
+  const id = str(fd, 'id')
+  const f = fields(fd)
+  const problem = check(f)
+  if (problem) return { error: problem }
+  const db = await createClient()
+  if (!id) {
+    const { data, error } = await db.from('site_pages').insert(f).select('id').single()
+    if (error) return { error: error.code === '23505' ? 'Já existe uma página com este endereço.' : dbError(error) }
+    revalidatePath('/backoffice/site')
+    redirect(`/backoffice/site/${data.id}?guardada=1`)
+  }
+  const { error } = await db.from('site_pages').update(f).eq('id', id)
+  if (error) return { error: error.code === '23505' ? 'Já existe uma página com este endereço.' : dbError(error) }
+  revalidatePath('/backoffice/site')
+  revalidatePath(`/backoffice/site/${id}`)
+  return { ok: true, message: f.status === 'publicada'
+    ? 'Guardada e publicada. As alterações aparecem no site em até 5 minutos.'
+    : 'Rascunho guardado. Só a equipa a vê, na pré-visualização.' }
+}
+
+export async function deletePage(fd: FormData) {
+  const me = await requireMember()
+  if (me.role !== 'socio') return
+  const id = str(fd, 'id')
+  if (!id) return
+  const db = await createClient()
+  const { error } = await db.from('site_pages').delete().eq('id', id)
+  if (error) throw new Error(dbError(error))
+  revalidatePath('/backoffice/site')
+  redirect('/backoffice/site?apagada=1')
+}
