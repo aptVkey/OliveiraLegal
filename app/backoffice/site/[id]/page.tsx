@@ -2,33 +2,41 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { faqText, pathOf, type FaqItem } from '@/lib/site-pages/render'
+import { faqText, type FaqItem } from '@/lib/site-pages/render'
+import { isLang, LANG_NAME, pathOf } from '@/lib/site-pages/i18n'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { BackLink, Badge, PageHead } from '@/components/ui'
-import { deletePage, savePage } from '../actions'
+import { createTranslation, deletePage, savePage } from '../actions'
 
 export const metadata: Metadata = { title: 'Editar página do site' }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export default async function EditSitePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ guardada?: string }> }) {
+export default async function EditSitePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ guardada?: string; traducao?: string }> }) {
   const me = await requireMember()
   if (me.role !== 'socio') redirect('/backoffice')
   const { id } = await params
   const sp = await searchParams
   const isNew = id === 'nova'
   let p: Record<string, unknown> | null = null
+  const db = await createClient()
   if (!isNew) {
     if (!UUID.test(id)) notFound()
-    const db = await createClient()
     const { data } = await db.from('site_pages').select('*').eq('id', id).maybeSingle()
     if (!data) notFound()
     p = data
   }
+  // Páginas portuguesas (origem das traduções) e versões desta página noutras línguas
+  const { data: ptPages } = await db.from('site_pages').select('id, nav_label, kind').eq('lang', 'pt').order('kind').order('sort').order('nav_label')
+  const pageLang = isLang(p?.lang) ? p.lang : 'pt'
+  const sourceId = (p?.translation_of as string | null) ?? (pageLang === 'pt' && !isNew ? id : null)
+  const { data: versions } = sourceId
+    ? await db.from('site_pages').select('id, lang, slug, kind, status').or(`id.eq.${sourceId},translation_of.eq.${sourceId}`)
+    : { data: [] as { id: string; lang: string; slug: string; kind: string; status: string }[] }
   const v = (k: string, d = '') => (p?.[k] ?? d) as string
   const slug = v('slug')
-  const href = pathOf(v('kind', 'servico'), slug)
+  const href = pathOf(v('kind', 'servico'), slug, pageLang)
 
   return (
     <>
@@ -37,6 +45,7 @@ export default async function EditSitePage({ params, searchParams }: { params: P
         desc={isNew ? 'Comece como rascunho; publique só depois de rever o texto.' : undefined}
         actions={!isNew ? <a className="btn btn--sm btn--ghost" href={href} target="_blank" rel="noopener">{v('status') === 'publicada' ? 'Ver no site' : 'Pré-visualizar'}</a> : undefined} />
       {sp.guardada && <p className="alert alert--info" role="status">Página criada como rascunho.</p>}
+      {sp.traducao && <p className="alert alert--info" role="status">Versão em {sp.traducao} criada como rascunho, com o texto português para traduzir. Ajuste também o endereço para a língua (ex.: real-estate-law).</p>}
       <div className="cols">
         <div className="card">
           <ActionForm action={savePage} className="form">
@@ -66,6 +75,15 @@ export default async function EditSitePage({ params, searchParams }: { params: P
               <input id="slug" name="slug" required maxLength={120} defaultValue={slug} placeholder="direito-imobiliario" /></div>
             <div className="field"><label htmlFor="nav_label">Nome curto (ligações entre páginas)</label>
               <input id="nav_label" name="nav_label" required maxLength={60} defaultValue={v('nav_label')} placeholder="Direito Imobiliário" /></div>
+            <div className="field"><label htmlFor="lang">Língua</label>
+              <select id="lang" name="lang" defaultValue={pageLang}>
+                <option value="pt">Português (/servicos, /guias)</option><option value="en">English (/en/services, /en/guides)</option><option value="fr">Français (/fr/services, /fr/guides)</option>
+              </select></div>
+            <div className="field"><label htmlFor="translation_of">Tradução de (só para EN e FR)</label>
+              <select id="translation_of" name="translation_of" defaultValue={v('translation_of')}>
+                <option value="">— Nenhuma —</option>
+                {(ptPages ?? []).filter(x => x.id !== id).map(x => <option key={x.id} value={x.id}>{x.nav_label}{x.kind === 'guia' ? ' (guia)' : ''}</option>)}
+              </select></div>
             <div className="field"><label htmlFor="kind">Tipo</label>
               <select id="kind" name="kind" defaultValue={v('kind', 'servico')}>
                 <option value="servico">Serviço (/servicos/…)</option><option value="guia">Guia (/guias/…)</option><option value="servico_cidade">Serviço + cidade (/servicos/…)</option><option value="cidade">Cidade (/servicos/…)</option>
@@ -95,6 +113,29 @@ export default async function EditSitePage({ params, searchParams }: { params: P
                 <input type="hidden" name="id" value={id} />
                 <SubmitButton className="btn btn--sm btn--ghost" confirm="Apagar esta página? Se estiver publicada, deixa de existir no site." confirmLabel="Apagar">Apagar página</SubmitButton>
               </form>
+            </div>
+          )}
+          {!isNew && (
+            <div className="card">
+              <h2>Línguas</h2>
+              <div className="list">
+                {(['pt', 'en', 'fr'] as const).map(l => {
+                  const ver = (versions ?? []).find(x => x.lang === l)
+                  return (
+                    <div className="list__item" key={l}>
+                      <span>{LANG_NAME[l]} {ver && (ver.status === 'publicada' ? <Badge tone="ok">Publicada</Badge> : <Badge tone="warn">Rascunho</Badge>)}</span>
+                      {ver ? (ver.id === id ? <span className="small muted">Esta página</span> : <a className="small" href={`/backoffice/site/${ver.id}`}>Abrir</a>)
+                        : pageLang === 'pt' && l !== 'pt' ? (
+                          <form action={createTranslation}>
+                            <input type="hidden" name="id" value={id} /><input type="hidden" name="lang" value={l} />
+                            <SubmitButton className="btn btn--sm btn--ghost">Criar versão</SubmitButton>
+                          </form>
+                        ) : <span className="small muted">—</span>}
+                    </div>
+                  )
+                })}
+              </div>
+              <p className="small muted" style={{ marginTop: '.75rem' }}>As versões ficam ligadas entre si: o Google mostra a de cada língua e o site tem o seletor PT · EN · FR.</p>
             </div>
           )}
           <div className="card">

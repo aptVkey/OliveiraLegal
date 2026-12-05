@@ -5,7 +5,7 @@ import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { fmtDateTime } from '@/lib/format'
 import { Badge, Empty, PageHead } from '@/components/ui'
-import { pathOf } from '@/lib/site-pages/render'
+import { isLang, pathOf } from '@/lib/site-pages/i18n'
 
 export const metadata: Metadata = { title: 'Páginas do site' }
 
@@ -17,8 +17,8 @@ export default async function SitePages({ searchParams }: { searchParams: Promis
   const sp = await searchParams
   const db = await createClient()
   const { data: pages } = await db.from('site_pages')
-    .select('id, slug, kind, city, nav_label, title, status, updated_at, published_at, topic')
-    .order('kind').order('sort').order('nav_label')
+    .select('id, slug, kind, city, nav_label, title, status, updated_at, published_at, topic, lang')
+    .order('lang').order('kind').order('sort').order('nav_label')
 
   return (
     <>
@@ -31,12 +31,13 @@ export default async function SitePages({ searchParams }: { searchParams: Promis
       ) : (
         <div className="card table-wrap">
           <table className="table">
-            <thead><tr><th>Página</th><th>Endereço</th><th>Tipo</th><th>Estado</th><th>Atualizada</th></tr></thead>
+            <thead><tr><th>Página</th><th>Língua</th><th>Endereço</th><th>Tipo</th><th>Estado</th><th>Atualizada</th></tr></thead>
             <tbody>
               {pages.map(p => (
                 <tr key={p.id}>
                   <td><Link className="row-link" href={`/backoffice/site/${p.id}`}>{p.nav_label}</Link><div className="small muted">{p.title}</div></td>
-                  <td className="small"><a href={pathOf(p.kind, p.slug)} target="_blank" rel="noopener">{pathOf(p.kind, p.slug)}</a></td>
+                  <td className="small">{(p.lang ?? 'pt').toUpperCase()}</td>
+                  <td className="small"><a href={pathOf(p.kind, p.slug, isLang(p.lang) ? p.lang : 'pt')} target="_blank" rel="noopener">{pathOf(p.kind, p.slug, isLang(p.lang) ? p.lang : 'pt')}</a></td>
                   <td className="small">{KIND[p.kind] ?? p.kind}{p.topic && <div className="muted">Tema: {p.topic}</div>}</td>
                   <td>{p.status === 'publicada' ? <Badge tone="ok">Publicada</Badge> : <Badge tone="warn">Rascunho</Badge>}</td>
                   <td className="small">{fmtDateTime(p.updated_at)}</td>

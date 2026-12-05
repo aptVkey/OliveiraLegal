@@ -1,27 +1,36 @@
 import { createAdminClient, isAdminConfigured } from '@/lib/supabase/admin'
-import { pathOf, SITE } from '@/lib/site-pages/render'
+import { SITE } from '@/lib/site-pages/render'
+import { HTML_LANG, isLang, pathOf, type Lang } from '@/lib/site-pages/i18n'
 
 export const dynamic = 'force-dynamic'
 
-// Páginas fixas do site + páginas publicadas no backoffice (Site → Páginas)
-const STATIC = [
-  { path: '/', lastmod: '2026-12-05' },
-]
+type Url = { loc: string; lastmod: string; alts: { lang: string; href: string }[] }
+
+// Páginas iniciais nas três línguas (ligadas entre si por hreflang)
+const HOMES: { lang: Lang; path: string }[] = [{ lang: 'pt', path: '/' }, { lang: 'en', path: '/en' }, { lang: 'fr', path: '/fr' }]
+const HOME_LASTMOD = '2026-12-05'
 
 export async function GET() {
-  let pages: { slug: string; kind: string; updated_at: string }[] = []
+  let pages: { slug: string; kind: string; updated_at: string; lang: string | null; group_id: string | null }[] = []
   if (isAdminConfigured) {
     const { data, error } = await createAdminClient().rpc('site_pages_public_list')
     if (error) console.error('[sitemap]', error)
     pages = (data ?? []) as typeof pages
   }
-  const urls = [
-    ...STATIC.map(s => ({ loc: `${SITE}${s.path}`, lastmod: s.lastmod })),
-    ...pages.map(p => ({ loc: `${SITE}${pathOf(p.kind, p.slug)}`, lastmod: p.updated_at.slice(0, 10) })),
-  ]
+  const homeAlts = HOMES.map(h => ({ lang: HTML_LANG[h.lang], href: `${SITE}${h.path}` }))
+  const urls: Url[] = HOMES.map(h => ({ loc: `${SITE}${h.path}`, lastmod: HOME_LASTMOD, alts: homeAlts }))
+  for (const p of pages) {
+    const lang: Lang = isLang(p.lang) ? p.lang : 'pt'
+    const group = pages.filter(o => p.group_id && o.group_id === p.group_id)
+    urls.push({
+      loc: `${SITE}${pathOf(p.kind, p.slug, lang)}`,
+      lastmod: p.updated_at.slice(0, 10),
+      alts: group.length > 1 ? group.map(o => ({ lang: HTML_LANG[isLang(o.lang) ? o.lang : 'pt'], href: `${SITE}${pathOf(o.kind, o.slug, isLang(o.lang) ? o.lang : 'pt')}` })) : [],
+    })
+  }
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(u => `  <url>\n    <loc>${u.loc}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n  </url>`).join('\n')}
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urls.map(u => `  <url>\n    <loc>${u.loc}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n${u.alts.map(a => `    <xhtml:link rel="alternate" hreflang="${a.lang}" href="${a.href}"/>\n`).join('')}  </url>`).join('\n')}
 </urlset>
 `
   return new Response(xml, { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' } })

@@ -24,6 +24,8 @@ const nextConfig: NextConfig = {
       { source: '/index.html', destination: '/', permanent: true },
       { source: '/politica-de-privacidade.html', destination: '/politica-de-privacidade', permanent: true },
       { source: '/aviso-legal.html', destination: '/aviso-legal', permanent: true },
+      { source: '/en/index.html', destination: '/en', permanent: true },
+      { source: '/fr/index.html', destination: '/fr', permanent: true },
     ]
   },
   async rewrites() {
@@ -31,6 +33,9 @@ const nextConfig: NextConfig = {
       { source: '/', destination: '/index.html' },
       { source: '/politica-de-privacidade', destination: '/politica-de-privacidade.html' },
       { source: '/aviso-legal', destination: '/aviso-legal.html' },
+      // Páginas iniciais em inglês e francês (geradas por scripts/i18n/build-home.py)
+      { source: '/en', destination: '/en/index.html' },
+      { source: '/fr', destination: '/fr/index.html' },
     ], afterFiles: [], fallback: [] }
   },
   async headers() {

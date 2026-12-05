@@ -6,12 +6,13 @@ import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { dbError, num, str, type FormState } from '@/lib/forms'
 import { parseFaq, SLUG } from '@/lib/site-pages/render'
+import { isLang, LANG_NAME } from '@/lib/site-pages/i18n'
 
 const KINDS = ['servico', 'servico_cidade', 'cidade', 'guia'] as const
 
 function fields(fd: FormData) {
   return {
-    slug: (str(fd, 'slug') ?? '').toLowerCase().replace(/^\/?((servicos|guias)\/)?/, '').replace(/\/$/, ''),
+    slug: (str(fd, 'slug') ?? '').toLowerCase().replace(/^\/?((en|fr)\/)?((servicos|guias|services|guides)\/)?/, '').replace(/\/$/, ''),
     kind: str(fd, 'kind') ?? 'servico',
     city: str(fd, 'city') ?? 'Albufeira',
     nav_label: str(fd, 'nav_label') ?? '',
@@ -26,12 +27,15 @@ function fields(fd: FormData) {
     sort: Math.round(num(fd, 'sort') ?? 0),
     topic: str(fd, 'topic')?.toLowerCase() ?? null,
     reviewed_at: str(fd, 'reviewed_at'),
+    lang: str(fd, 'lang') ?? 'pt',
+    translation_of: str(fd, 'lang') && str(fd, 'lang') !== 'pt' ? str(fd, 'translation_of') : null,
   }
 }
 
 function check(f: ReturnType<typeof fields>): string | null {
   if (!SLUG.test(f.slug)) return 'Endereço inválido: use letras minúsculas sem acentos, números e hífenes (ex.: direito-imobiliario ou direito-imobiliario/loule).'
   if (!(KINDS as readonly string[]).includes(f.kind)) return 'Tipo de página inválido.'
+  if (!isLang(f.lang)) return 'Língua inválida.'
   if (f.nav_label.length < 2) return 'Indique o nome curto da página (usado nas ligações).'
   if (f.title.length < 10 || f.title.length > 70) return `O título para o Google deve ter entre 10 e 70 caracteres (tem ${f.title.length}).`
   if (f.meta_description.length < 50 || f.meta_description.length > 170) return `A descrição para o Google deve ter entre 50 e 170 caracteres (tem ${f.meta_description.length}).`
@@ -53,12 +57,12 @@ export async function savePage(_: FormState, fd: FormData): Promise<FormState> {
   const db = await createClient()
   if (!id) {
     const { data, error } = await db.from('site_pages').insert(f).select('id').single()
-    if (error) return { error: error.code === '23505' ? 'Já existe uma página com este endereço.' : dbError(error) }
+    if (error) return { error: error.code === '23505' ? 'Já existe uma página com este endereço nesta língua, ou esta página já tem uma tradução nesta língua.' : dbError(error) }
     revalidatePath('/backoffice/site')
     redirect(`/backoffice/site/${data.id}?guardada=1`)
   }
   const { error } = await db.from('site_pages').update(f).eq('id', id)
-  if (error) return { error: error.code === '23505' ? 'Já existe uma página com este endereço.' : dbError(error) }
+  if (error) return { error: error.code === '23505' ? 'Já existe uma página com este endereço nesta língua, ou esta página já tem uma tradução nesta língua.' : dbError(error) }
   revalidatePath('/backoffice/site')
   revalidatePath(`/backoffice/site/${id}`)
   return { ok: true, message: f.status === 'publicada'
@@ -76,4 +80,25 @@ export async function deletePage(fd: FormData) {
   if (error) throw new Error(dbError(error))
   revalidatePath('/backoffice/site')
   redirect('/backoffice/site?apagada=1')
+}
+
+// Cria (ou abre) a versão noutra língua de uma página portuguesa: copia o conteúdo para traduzir, como rascunho
+export async function createTranslation(fd: FormData) {
+  const me = await requireMember()
+  if (me.role !== 'socio') return
+  const id = str(fd, 'id'), lang = str(fd, 'lang')
+  if (!id || !isLang(lang) || lang === 'pt') return
+  const db = await createClient()
+  const { data: existing } = await db.from('site_pages').select('id').eq('translation_of', id).eq('lang', lang).maybeSingle()
+  if (existing) redirect(`/backoffice/site/${existing.id}`)
+  const { data: src } = await db.from('site_pages').select('*').eq('id', id).eq('lang', 'pt').maybeSingle()
+  if (!src) return
+  const { data, error } = await db.from('site_pages').insert({
+    slug: src.slug, kind: src.kind, city: src.city, nav_label: src.nav_label, title: src.title,
+    meta_description: src.meta_description, eyebrow: src.eyebrow, h1: src.h1, intro: src.intro, body: src.body,
+    faq: src.faq, sort: src.sort, topic: src.topic, status: 'rascunho', lang, translation_of: id,
+  }).select('id').single()
+  if (error) throw new Error(dbError(error))
+  revalidatePath('/backoffice/site')
+  redirect(`/backoffice/site/${data.id}?traducao=${encodeURIComponent(LANG_NAME[lang])}`)
 }

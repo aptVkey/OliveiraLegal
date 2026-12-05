@@ -842,3 +842,14 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 .svcp-head__in{padding-block:1rem}
 .svcp-head__logo{height:4.5rem}
 @media (max-width:40em){.svcp-head__logo{height:3.4rem}}
+/* Seletor de língua (PT · EN · FR) */
+.lang-switch{display:flex;align-items:center;gap:.15rem;font-size:.6875rem;letter-spacing:.1em;line-height:1}
+.lang-switch>*{padding:.35rem .4rem;border-radius:.25rem}
+.lang-switch [aria-current]{font-family:"OL Sans Bold","Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700}
+.lang-switch a{opacity:.7;transition:opacity .3s}
+.lang-switch a:hover{opacity:1}
+.topbar .lang-switch{margin-left:auto}
+.topbar .lang-switch a{display:inline;gap:0}
+.svcp-head .lang-switch{margin-left:1.25rem;color:var(--olive)}
+@media (max-width:64em){.svcp-head .lang-switch{margin-left:auto}.svcp-head__cta{margin-left:1rem}}
+@media (max-width:47.5em){.topbar__contacts{width:auto;flex:1}}

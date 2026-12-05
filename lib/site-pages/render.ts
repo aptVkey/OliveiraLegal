@@ -6,17 +6,21 @@ import 'server-only'
 export const SITE = 'https://www.oliveiralegal.com'
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)?$/
 
+import { anchorOf, HTML_LANG, homeOf, isLang, LANG_NAME, LANGS, OG_LOCALE, pathOf, T, type Lang } from './i18n'
+
 export type FaqItem = { q: string; a: string }
 export type SitePage = {
   slug: string; kind: string; city: string; nav_label: string; title: string; meta_description: string
   eyebrow: string | null; h1: string; intro: string; body: string; faq: FaqItem[]
   published_at: string | null; updated_at: string; topic?: string | null; reviewed_at?: string | null
+  lang?: string | null; group_id?: string | null
 }
-export type PageLink = { slug: string; nav_label: string; kind: string; city: string; topic?: string | null }
+export type PageLink = { slug: string; nav_label: string; kind: string; city: string; topic?: string | null; lang?: string | null; group_id?: string | null }
+export type Alternate = { lang: Lang; href: string }
 
-// Endereço público de cada tipo de página
-export const pathOf = (kind: string, slug: string) => `/${kind === 'guia' ? 'guias' : 'servicos'}/${slug}`
-const fmtDay = (d: string) => new Intl.DateTimeFormat('pt-PT', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Lisbon' }).format(new Date(d.length === 10 ? `${d}T12:00:00Z` : d))
+export { pathOf }
+const langOf = (v: unknown): Lang => (isLang(v) ? v : 'pt')
+const fmtDay = (d: string, locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Lisbon' }).format(new Date(d.length === 10 ? `${d}T12:00:00Z` : d))
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -101,111 +105,126 @@ function gtag(){dataLayer.push(arguments)}
 
 const ARROW = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12H20M13 5L20 12L13 19" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'
 
-export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: boolean } = {}): string {
+export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: boolean; alternates?: Alternate[] } = {}): string {
+  const lang = langOf(p.lang)
+  const t = T[lang]
   const isGuide = p.kind === 'guia'
-  const url = `${SITE}${pathOf(p.kind, p.slug)}`
+  const url = `${SITE}${pathOf(p.kind, p.slug, lang)}`
+  const home = homeOf(lang)
   const faq = (Array.isArray(p.faq) ? p.faq : []).filter(f => f && f.q && f.a)
-  // Página de serviço do mesmo tema (pai dos guias) e guias do mesmo tema
-  const parent = isGuide ? others.find(o => o.kind === 'servico' && p.topic && o.topic === p.topic) : undefined
+  // Só páginas da mesma língua nas ligações internas
+  const same = others.filter(o => langOf(o.lang) === lang)
+  const parent = isGuide ? same.find(o => o.kind === 'servico' && p.topic && o.topic === p.topic) : undefined
   const crumb = isGuide
-    ? { name: parent?.nav_label ?? 'Guias', href: parent ? pathOf(parent.kind, parent.slug) : '/#servicos' }
-    : { name: 'Áreas de prática', href: '/#servicos' }
+    ? { name: parent?.nav_label ?? t.guides, href: parent ? pathOf(parent.kind, parent.slug, lang) : anchorOf(lang, 'servicos') }
+    : { name: t.practiceAreas, href: anchorOf(lang, 'servicos') }
+  // Versões noutras línguas (hreflang) e seletor de língua
+  const alts = (opts.alternates ?? []).filter(a => a.lang !== lang)
+  const all: Alternate[] = [{ lang, href: pathOf(p.kind, p.slug, lang) }, ...alts]
+  const xDefault = all.find(a => a.lang === 'pt') ?? all[0]
+  const switcher = LANGS.map(l => {
+    const target = all.find(a => a.lang === l)?.href ?? homeOf(l)
+    return l === lang
+      ? `<span aria-current="true" title="${LANG_NAME[l]}">${l.toUpperCase()}</span>`
+      : `<a href="${target}" hreflang="${HTML_LANG[l]}" lang="${HTML_LANG[l]}" title="${LANG_NAME[l]}">${l.toUpperCase()}</a>`
+  }).join('')
+
   const ld: object[] = [
     isGuide ? {
       '@context': 'https://schema.org', '@type': 'Article', '@id': `${url}#artigo`,
-      headline: p.h1, description: plain(p.meta_description), url, mainEntityOfPage: url, inLanguage: 'pt-PT',
+      headline: p.h1, description: plain(p.meta_description), url, mainEntityOfPage: url, inLanguage: HTML_LANG[lang],
       image: `${SITE}/assets/brand/og-image.jpg`,
-      author: { '@type': 'Person', '@id': `${SITE}/#margarida`, name: 'Margarida A. Oliveira', jobTitle: 'Advogada' },
+      author: { '@type': 'Person', '@id': `${SITE}/#margarida`, name: 'Margarida A. Oliveira', jobTitle: t.jobTitle },
       publisher: { '@id': `${SITE}/#escritorio` },
       ...(p.published_at ? { datePublished: p.published_at } : {}), dateModified: p.updated_at,
       ...(p.reviewed_at ? { reviewedBy: { '@id': `${SITE}/#margarida` }, lastReviewed: p.reviewed_at } : {}),
     } : {
       '@context': 'https://schema.org', '@type': 'Service', '@id': `${url}#servico`,
-      name: p.nav_label, serviceType: p.nav_label, url, description: plain(p.meta_description),
+      name: p.nav_label, serviceType: p.nav_label, url, description: plain(p.meta_description), inLanguage: HTML_LANG[lang],
       provider: { '@id': `${SITE}/#escritorio` },
       areaServed: [{ '@type': 'City', name: p.city }, { '@type': 'AdministrativeArea', name: 'Algarve' }],
     },
     {
       '@context': 'https://schema.org', '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Início', item: `${SITE}/` },
+        { '@type': 'ListItem', position: 1, name: t.home, item: `${SITE}${home}` },
         { '@type': 'ListItem', position: 2, name: crumb.name, item: `${SITE}${crumb.href}` },
         { '@type': 'ListItem', position: 3, name: p.nav_label, item: url },
       ],
     },
   ]
   if (faq.length) ld.push({
-    '@context': 'https://schema.org', '@type': 'FAQPage',
+    '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: HTML_LANG[lang],
     mainEntity: faq.map(f => ({ '@type': 'Question', name: plain(f.q), acceptedAnswer: { '@type': 'Answer', text: plain(f.a) } })),
   })
   const json = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c')
-  const guides = others.filter(o => o.kind === 'guia' && o.slug !== p.slug && p.topic && o.topic === p.topic)
-  const services = others.filter(o => o.kind === 'servico' && o.slug !== p.slug)
-  const linkList = (items: PageLink[]) => `<ul class="svcp-related__list">${items.map(o => `<li><a href="${pathOf(o.kind, o.slug)}"><span>${esc(o.nav_label)}</span>${ARROW}</a></li>`).join('')}</ul>`
+  const guides = same.filter(o => o.kind === 'guia' && o.slug !== p.slug && p.topic && o.topic === p.topic)
+  const services = same.filter(o => o.kind === 'servico' && o.slug !== p.slug)
+  const linkList = (items: PageLink[]) => `<ul class="svcp-related__list">${items.map(o => `<li><a href="${pathOf(o.kind, o.slug, lang)}"><span>${esc(o.nav_label)}</span>${ARROW}</a></li>`).join('')}</ul>`
+  const book = anchorOf(lang, 'contactos')
 
   return `<!doctype html>
-<html lang="pt-PT">
+<html lang="${HTML_LANG[lang]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(p.title)}</title>
 <meta name="description" content="${esc(plain(p.meta_description))}">
 <link rel="canonical" href="${url}">
+${opts.preview ? '' : [...all.map(a => `<link rel="alternate" hreflang="${HTML_LANG[a.lang]}" href="${SITE}${a.href}">`), `<link rel="alternate" hreflang="x-default" href="${SITE}${xDefault.href}">`].join('\n')}
 <meta name="robots" content="${opts.preview ? 'noindex, nofollow' : 'index, follow, max-image-preview:large'}">
 <meta name="theme-color" content="#F3EFE5">
-<meta property="og:site_name" content="Margarida A. Oliveira · Advogada">
+<meta property="og:site_name" content="Margarida A. Oliveira · ${t.jobTitle}">
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(plain(p.meta_description))}">
 <meta property="og:type" content="${isGuide ? 'article' : 'website'}">
 <meta property="og:url" content="${url}">
-<meta property="og:locale" content="pt_PT">
+<meta property="og:locale" content="${OG_LOCALE[lang]}">
 <meta property="og:image" content="${SITE}/assets/brand/og-image.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/vendor/silktide/silktide-consent-manager.css?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=57">
+<link rel="stylesheet" href="/assets/css/style.css?v=58">
 ${ld.map(o => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 ${CONSENT}
 </head>
 <body class="legal-page svcp-page">
-${opts.preview ? '<p class="svcp-preview">Pré-visualização · esta página ainda não está publicada e só a equipa a vê.</p>' : ''}
-<a class="skip" href="#conteudo">Saltar para o conteúdo</a>
+${opts.preview ? `<p class="svcp-preview">${t.preview}</p>` : ''}
+<a class="skip" href="#conteudo">${t.skip}</a>
 <header class="svcp-head">
   <div class="svcp-wrap svcp-head__in">
-    <a class="svcp-head__brand" href="/" aria-label="Margarida A. Oliveira — página inicial"><img class="svcp-head__logo" src="/assets/brand/logo-site.svg" alt="" width="820" height="236"></a>
-    <nav class="svcp-head__nav" aria-label="Navegação"><a class="link" href="/#servicos">Áreas de prática</a><a class="link" href="/#sobre">Sobre</a><a class="link" href="/#contactos">Contactos</a></nav>
-    <a class="hero__btn hero__btn--solid svcp-head__cta" href="/#contactos" data-cta="marcar">Marcar consulta${ARROW}</a>
+    <a class="svcp-head__brand" href="${home}" aria-label="${t.homeAria}"><img class="svcp-head__logo" src="/assets/brand/logo-site.svg" alt="" width="820" height="236"></a>
+    <nav class="svcp-head__nav" aria-label="${t.navAria}"><a class="link" href="${anchorOf(lang, 'servicos')}">${t.practiceAreas}</a><a class="link" href="${anchorOf(lang, 'sobre')}">${t.about}</a><a class="link" href="${book}">${t.contacts}</a></nav>
+    <nav class="lang-switch" aria-label="${t.langAria}">${switcher}</nav>
+    <a class="hero__btn hero__btn--solid svcp-head__cta" href="${book}" data-cta="marcar">${t.book}${ARROW}</a>
   </div>
 </header>
 <main id="conteudo">
   <section class="svcp-hero">
     <div class="svcp-wrap svcp-hero__grid">
       <div class="svcp-hero__main">
-        <nav class="svcp-crumbs" aria-label="Localização"><a class="link" href="/">Início</a><span aria-hidden="true">/</span><a class="link" href="${crumb.href}">${esc(crumb.name)}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(p.nav_label)}</span></nav>
+        <nav class="svcp-crumbs" aria-label="${t.crumbsAria}"><a class="link" href="${home}">${t.home}</a><span aria-hidden="true">/</span><a class="link" href="${crumb.href}">${esc(crumb.name)}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(p.nav_label)}</span></nav>
         ${p.eyebrow ? `<p class="eyebrow svcp-eyebrow">${esc(p.eyebrow)}</p>` : ''}
         <h1 class="svcp-title">${esc(p.h1)}</h1>
-        ${isGuide && p.reviewed_at ? `<p class="svcp-byline"><img src="/assets/img/margarida-avatar.webp" alt="" width="240" height="240">Revisto por <strong>Margarida A. Oliveira</strong>, advogada · <time datetime="${p.reviewed_at}">${fmtDay(p.reviewed_at)}</time></p>` : ''}
+        ${isGuide && p.reviewed_at ? `<p class="svcp-byline"><img src="/assets/img/margarida-avatar.webp" alt="" width="240" height="240">${t.reviewedBy('Margarida A. Oliveira', `<time datetime="${p.reviewed_at}">${fmtDay(p.reviewed_at, t.dateLocale)}</time>`)}</p>` : ''}
         <div class="svcp-lead">${bodyHtml(p.intro)}</div>
         <div class="svcp-actions">
-          <a class="hero__btn hero__btn--solid" href="/#contactos" data-cta="marcar">Marcar consulta${ARROW}</a>
-          <a class="svcp-call" href="tel:+351289572354">ou ligue <span>289 572 354</span></a>
+          <a class="hero__btn hero__btn--solid" href="${book}" data-cta="marcar">${t.book}${ARROW}</a>
+          <a class="svcp-call" href="tel:+351289572354">${t.orCall} <span>289 572 354</span></a>
         </div>
       </div>
-      <aside class="svcp-card" aria-label="Primeira consulta">
+      <aside class="svcp-card" aria-label="${t.firstConsult}">
         <div class="svcp-card__who">
           <img class="svcp-card__avatar svcp-card__avatar--logo" src="/assets/brand/favicon.svg" alt="" width="256" height="256">
-          <div><p class="svcp-card__name">Margarida A. Oliveira</p><p class="svcp-card__role">Advogada · Albufeira</p></div>
+          <div><p class="svcp-card__name">Margarida A. Oliveira</p><p class="svcp-card__role">${t.role}</p></div>
         </div>
-        <p class="eyebrow svcp-card__eyebrow">Primeira consulta</p>
+        <p class="eyebrow svcp-card__eyebrow">${t.firstConsult}</p>
         <ul class="svcp-card__list">
-          <li>Presencial em Albufeira ou online, por videochamada</li>
-          <li>Proposta de honorários clara antes de começar</li>
-          <li>Sigilo profissional em todas as fases</li>
-          <li>Mais de 15 anos de experiência</li>
+${t.cardList.map(i => `          <li>${i}</li>`).join('\n')}
         </ul>
-        <p class="svcp-card__contact"><a class="link" href="tel:+351289572354">289 572 354</a> <small>(chamada para a rede fixa nacional)</small><br><a class="link" href="mailto:geral@oliveiralegal.com">geral@oliveiralegal.com</a><br><span>Segunda a sexta · 9h00 – 18h00</span></p>
+        <p class="svcp-card__contact"><a class="link" href="tel:+351289572354">289 572 354</a> <small>${t.landline}</small><br><a class="link" href="mailto:geral@oliveiralegal.com">geral@oliveiralegal.com</a><br><span>${t.hours}</span></p>
       </aside>
     </div>
   </section>
@@ -214,7 +233,7 @@ ${opts.preview ? '<p class="svcp-preview">Pré-visualização · esta página ai
 ${sectionsHtml(p.body)}
 
   ${faq.length ? `<section class="svcp-sec" aria-labelledby="faq-title">
-    <div class="svcp-sec__head"><h2 id="faq-title" class="svcp-sec__title">Perguntas frequentes</h2></div>
+    <div class="svcp-sec__head"><h2 id="faq-title" class="svcp-sec__title">${t.faqTitle}</h2></div>
     <div class="svcp-sec__body">
       <div class="faq__list svcp-faq">
 ${faq.map(f => `        <details class="faq__item">
@@ -226,45 +245,45 @@ ${faq.map(f => `        <details class="faq__item">
   </section>` : ''}
 
   ${isGuide && parent ? `<aside class="svcp-sec svcp-related" aria-labelledby="area-title">
-    <div class="svcp-sec__head"><h2 id="area-title" class="svcp-sec__title">Precisa de ajuda com o seu caso?</h2></div>
+    <div class="svcp-sec__head"><h2 id="area-title" class="svcp-sec__title">${t.helpTitle}</h2></div>
     <div class="svcp-sec__body svcp-prose">
-      <p>Este guia dá uma visão geral. Cada caso tem particularidades que só uma análise concreta resolve. Veja como acompanhamos estes assuntos na área de <a href="${pathOf(parent.kind, parent.slug)}">${esc(parent.nav_label)}</a> ou marque uma consulta.</p>
+      <p>${t.helpText(`<a href="${pathOf(parent.kind, parent.slug, lang)}">${esc(parent.nav_label)}</a>`)}</p>
     </div>
   </aside>` : ''}
 
   ${guides.length ? `<nav class="svcp-sec svcp-related" aria-labelledby="guides-title">
-    <div class="svcp-sec__head"><h2 id="guides-title" class="svcp-sec__title">${isGuide ? 'Outros guias' : 'Guias e perguntas frequentes'}</h2></div>
+    <div class="svcp-sec__head"><h2 id="guides-title" class="svcp-sec__title">${isGuide ? t.otherGuides : t.guidesAndFaq}</h2></div>
     <div class="svcp-sec__body">${linkList(guides)}</div>
   </nav>` : ''}
 
   ${!isGuide && services.length ? `<nav class="svcp-sec svcp-related" aria-labelledby="rel-title">
-    <div class="svcp-sec__head"><h2 id="rel-title" class="svcp-sec__title">Outras áreas de prática</h2></div>
+    <div class="svcp-sec__head"><h2 id="rel-title" class="svcp-sec__title">${t.otherAreas}</h2></div>
     <div class="svcp-sec__body">${linkList(services)}</div>
   </nav>` : ''}
   </div>
 
   <section class="svcp-cta" data-tone="dark">
     <div class="svcp-wrap svcp-cta__grid">
-      <h2 class="svcp-cta__title">Fale connosco sobre o seu caso</h2>
+      <h2 class="svcp-cta__title">${t.ctaTitle}</h2>
       <div class="svcp-cta__body">
-        <p>Consultas presenciais no escritório em Albufeira ou online, por videochamada. Respondemos com a brevidade possível.</p>
+        <p>${t.ctaText}</p>
         <div class="svcp-actions">
-          <a class="hero__btn svcp-btn-inv" href="/#contactos" data-cta="marcar">Marcar consulta${ARROW}</a>
+          <a class="hero__btn svcp-btn-inv" href="${book}" data-cta="marcar">${t.book}${ARROW}</a>
           <a class="hero__btn svcp-btn-ghost" href="mailto:geral@oliveiralegal.com">geral@oliveiralegal.com</a>
         </div>
-        <p class="svcp-addr">Rua Pedro Álvares Cabral, Edf. Caravela, n.º&nbsp;14, 1.º&nbsp;I, 8200-169 Albufeira · <a class="link" href="tel:+351289572354">289 572 354</a> <small>(chamada para a rede fixa nacional)</small></p>
+        <p class="svcp-addr">Rua Pedro Álvares Cabral, Edf. Caravela, n.º&nbsp;14, 1.º&nbsp;I, 8200-169 Albufeira, Portugal · <a class="link" href="tel:+351289572354">289 572 354</a> <small>${t.landline}</small></p>
       </div>
     </div>
   </section>
 </main>
 <footer class="legal-foot">
   <div class="svcp-wrap legal-foot__in">
-    <span>© ${new Date().getFullYear()} Margarida A. Oliveira · Advogada</span>
-    <nav aria-label="Ligações"><a class="link" href="/">Página inicial</a><a class="link" href="/#contactos">Contactos</a></nav>
+    <span>© ${new Date().getFullYear()} Margarida A. Oliveira · ${t.jobTitle}</span>
+    <nav aria-label="${t.footerAria}"><a class="link" href="${home}">${t.homePage}</a><a class="link" href="${book}">${t.contacts}</a></nav>
   </div>
 </footer>
 <script src="/assets/vendor/silktide/silktide-consent-manager.js?v=2" defer></script>
-<script src="/assets/js/cookies.js?v=3" defer></script>
+<script src="/assets/js/cookies.js?v=4" defer></script>
 <script src="/assets/js/track.js?v=1" defer></script>
 </body>
 </html>`

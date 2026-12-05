@@ -5,6 +5,17 @@
   'use strict';
 
   const html = document.documentElement;
+  // Textos do JavaScript na língua da página (pt-PT, en, fr)
+  const LANG = (html.lang || 'pt').slice(0, 2);
+  const TXT = ({
+    pt: { open: 'Abrir menu', close: 'Fechar menu', check: 'Por favor, confirme os campos assinalados.', sending: 'A enviar…',
+          sent: 'Mensagem enviada. Enviámos-lhe um e-mail de confirmação e responderemos em breve.', fail: 'Não foi possível enviar. Tente novamente ou escreva-nos por e-mail.', offline: 'Sem ligação. Tente novamente dentro de instantes.' },
+    en: { open: 'Open menu', close: 'Close menu', check: 'Please check the highlighted fields.', sending: 'Sending…',
+          sent: 'Message sent. We will reply as soon as possible.', fail: 'The message could not be sent. Please try again or email us.', offline: 'No connection. Please try again in a moment.' },
+    fr: { open: 'Ouvrir le menu', close: 'Fermer le menu', check: 'Veuillez vérifier les champs signalés.', sending: 'Envoi en cours…',
+          sent: 'Message envoyé. Nous vous répondrons dans les meilleurs délais.', fail: 'Le message n’a pas pu être envoyé. Réessayez ou écrivez-nous par e-mail.', offline: 'Pas de connexion. Réessayez dans un instant.' },
+  })[LANG] || null;
+  const tx = TXT || { open: 'Abrir menu', close: 'Fechar menu', check: 'Por favor, confirme os campos assinalados.', sending: 'A enviar…', sent: 'Mensagem enviada.', fail: 'Não foi possível enviar.', offline: 'Sem ligação.' };
   const $ = (s, c = document) => c.querySelector(s);
   const $$ = (s, c = document) => Array.from(c.querySelectorAll(s));
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -256,13 +267,13 @@
   function closeMenu() {
     if (!html.classList.contains('menu-open')) return;
     html.classList.remove('menu-open');
-    toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'Abrir menu');
+    toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', tx.open);
     menu.setAttribute('aria-hidden', 'true');
   }
   toggle.addEventListener('click', () => {
     if (html.classList.contains('menu-open')) return closeMenu();
     html.classList.add('menu-open'); nav.classList.remove('is-hidden');
-    toggle.setAttribute('aria-expanded', 'true'); toggle.setAttribute('aria-label', 'Fechar menu');
+    toggle.setAttribute('aria-expanded', 'true'); toggle.setAttribute('aria-label', tx.close);
     menu.setAttribute('aria-hidden', 'false');
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
@@ -334,23 +345,23 @@
         const box = inp.closest('.field, .consent'); box && box.classList.toggle('is-invalid', !ok);
         if (!ok && !first) first = inp;
       });
-      if (first) { status.textContent = 'Por favor, confirme os campos assinalados.'; first.focus({ preventScroll: false }); return; }
+      if (first) { status.textContent = tx.check; first.focus({ preventScroll: false }); return; }
       const d = new FormData(form), btn = $('button[type="submit"]', form);
       if (form.dataset.busy) return;
       form.dataset.busy = '1'; btn && (btn.disabled = true);
-      status.textContent = 'A enviar…';
+      status.textContent = tx.sending;
       fetch('/api/contacto', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: d.get('nome'), email: d.get('email'), subject: d.get('assunto'), message: d.get('mensagem'),
-          consent: !!d.get('consentimento'), website: d.get('website') || ''
+          consent: !!d.get('consentimento'), website: d.get('website') || '', lang: LANG
         })
       }).then(r => r.json().catch(() => ({})).then(j => ({ ok: r.ok, j })))
         .then(({ ok, j }) => {
-          if (ok && j.ok) { window.olTrack && window.olTrack('generate_lead', { form_name: 'contacto' }); form.reset(); status.textContent = 'Mensagem enviada. Enviámos-lhe um e-mail de confirmação e responderemos em breve.'; }
-          else status.textContent = j.error || 'Não foi possível enviar. Tente novamente ou escreva-nos por e-mail.';
+          if (ok && j.ok) { window.olTrack && window.olTrack('generate_lead', { form_name: 'contacto' }); form.reset(); status.textContent = tx.sent; }
+          else status.textContent = (LANG === 'pt' && j.error) || tx.fail;
         })
-        .catch(() => { status.textContent = 'Sem ligação. Tente novamente dentro de instantes.'; })
+        .catch(() => { status.textContent = tx.offline; })
         .finally(() => { delete form.dataset.busy; btn && (btn.disabled = false); });
     });
   }
