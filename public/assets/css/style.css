@@ -740,8 +740,7 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 .svcp-card .eyebrow{color:var(--olive)}
 .svcp-card__who{display:flex;align-items:center;gap:1rem;padding-bottom:1.25rem;margin-bottom:1.25rem;border-bottom:.0625rem solid var(--rule)}
 .svcp-card__avatar{flex:none;width:4.25rem;height:4.25rem;border-radius:50%;object-fit:cover;box-shadow:0 0 0 .1875rem var(--ivory),0 0 0 .25rem var(--rule)}
-.svcp-card__photo{position:relative;flex:none;display:block}
-.svcp-card__badge{position:absolute;right:-.2rem;bottom:-.2rem;width:1.6rem;height:1.6rem;border-radius:50%;box-shadow:0 0 0 .15rem var(--soft)}
+.svcp-card__avatar--logo{object-fit:contain}
 .svcp-card__name{font:400 1.2rem/1.25 var(--serif);color:var(--olive)}
 .svcp-card__role{margin-top:.2rem;font-size:.75rem;letter-spacing:.06em;color:var(--ink-soft)}
 .svcp-card__list{margin:1rem 0 0;padding:0;list-style:none;font-size:.875rem;line-height:1.55}
