@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { faqText, type FaqItem } from '@/lib/site-pages/render'
+import { faqText, SITE, type FaqItem } from '@/lib/site-pages/render'
+import { SeoFields } from './seo-fields'
 import { isLang, LANG_NAME, pathOf } from '@/lib/site-pages/i18n'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
@@ -47,62 +48,104 @@ export default async function EditSitePage({ params, searchParams }: { params: P
       {sp.guardada && <p className="alert alert--info" role="status">Página criada como rascunho.</p>}
       {sp.traducao && <p className="alert alert--info" role="status">Versão em {sp.traducao} criada como rascunho, com o texto português para traduzir. Ajuste também o endereço para a língua (ex.: real-estate-law).</p>}
       <div className="cols">
-        <div className="card">
-          <ActionForm action={savePage} className="form">
-            {!isNew && <input type="hidden" name="id" value={id} />}
+        <ActionForm action={savePage} className="sp-form">
+          {!isNew && <input type="hidden" name="id" value={id} />}
+
+          <section className="card">
+            <h2>Conteúdo da página</h2>
+            <div className="sp-fields">
+              <div className="sp-row sp-row--head">
+                <div className="field"><label htmlFor="eyebrow">Linha por cima do título</label>
+                  <input id="eyebrow" name="eyebrow" maxLength={80} defaultValue={v('eyebrow')} placeholder="Guia · Direito Imobiliário" /></div>
+                <div className="field"><label htmlFor="h1">Título principal (H1)</label>
+                  <input id="h1" name="h1" maxLength={120} required defaultValue={v('h1')} /></div>
+              </div>
+              <div className="field"><label htmlFor="intro">Introdução</label>
+                <textarea id="intro" name="intro" rows={4} maxLength={1200} required defaultValue={v('intro')} />
+                <p className="small muted">A resposta direta, em 2 a 4 frases. É o que o Google e os assistentes de IA citam com mais frequência.</p></div>
+              <div className="field"><label htmlFor="body">Texto</label>
+                <textarea id="body" name="body" rows={24} maxLength={20000} defaultValue={v('body')} className="sp-body" />
+                <details className="sp-help">
+                  <summary>Como formatar o texto</summary>
+                  <dl>
+                    <dt><code>## Título</code></dt><dd>nova secção</dd>
+                    <dt><code>### Título</code></dt><dd>subsecção</dd>
+                    <dt><code>- item</code></dt><dd>lista</dd>
+                    <dt><code>1. passo</code></dt><dd>lista numerada</dd>
+                    <dt><code>**texto**</code></dt><dd>negrito</dd>
+                    <dt><code>[texto](/guias/…)</code></dt><dd>ligação</dd>
+                    <dt>linha em branco</dt><dd>novo parágrafo</dd>
+                  </dl>
+                </details></div>
+            </div>
+          </section>
+
+          <section className="card">
+            <h2>Perguntas frequentes</h2>
+            <div className="field"><label htmlFor="faq" className="sr-only">Perguntas frequentes</label>
+              <textarea id="faq" name="faq" rows={10} defaultValue={faqText((p?.faq ?? []) as FaqItem[])} />
+              <p className="small muted">1.ª linha = pergunta; linhas seguintes = resposta. Separe as perguntas com uma linha em branco. Aparecem no fim da página e no Google.</p></div>
+          </section>
+
+          <section className="card">
             <h2>Google</h2>
-            <div className="field"><label htmlFor="title">Título para o Google (10–70 caracteres)</label>
-              <input id="title" name="title" maxLength={70} required defaultValue={v('title')} placeholder="Advogada de Direito Imobiliário em Albufeira | Margarida A. Oliveira" /></div>
-            <div className="field"><label htmlFor="meta_description">Descrição para o Google (50–170 caracteres)</label>
-              <textarea id="meta_description" name="meta_description" maxLength={170} rows={3} required defaultValue={v('meta_description')} /></div>
+            <div className="sp-fields">
+              <SeoFields title={v('title')} description={v('meta_description')} url={`${SITE}${href}`} />
+            </div>
+          </section>
 
-            <h2 style={{ marginTop: '1.5rem' }}>Página</h2>
-            <div className="field"><label htmlFor="eyebrow">Linha pequena por cima do título (opcional)</label>
-              <input id="eyebrow" name="eyebrow" maxLength={80} defaultValue={v('eyebrow')} placeholder="Áreas de prática · Albufeira" /></div>
-            <div className="field"><label htmlFor="h1">Título principal (H1)</label>
-              <input id="h1" name="h1" maxLength={120} required defaultValue={v('h1')} /></div>
-            <div className="field"><label htmlFor="intro">Introdução</label>
-              <textarea id="intro" name="intro" rows={4} maxLength={1200} required defaultValue={v('intro')} /></div>
-            <div className="field"><label htmlFor="body">Conteúdo</label>
-              <textarea id="body" name="body" rows={22} maxLength={20000} defaultValue={v('body')} />
-              <p className="small muted">Linha a começar por <code>## </code> = secção; <code>### </code> = subsecção; <code>- </code> = item de lista; linha em branco = novo parágrafo; <code>**texto**</code> = negrito; <code>[texto](/servicos/...)</code> = ligação.</p></div>
-            <div className="field"><label htmlFor="faq">Perguntas frequentes</label>
-              <textarea id="faq" name="faq" rows={12} defaultValue={faqText((p?.faq ?? []) as FaqItem[])} />
-              <p className="small muted">Uma pergunta por bloco: 1.ª linha = pergunta, linhas seguintes = resposta. Separe as perguntas com uma linha em branco.</p></div>
+          <section className="card">
+            <h2>Endereço e organização</h2>
+            <div className="sp-fields">
+              <div className="sp-row">
+                <div className="field"><label htmlFor="kind">Tipo</label>
+                  <select id="kind" name="kind" defaultValue={v('kind', 'servico')}>
+                    <option value="servico">Serviço</option><option value="guia">Guia</option><option value="servico_cidade">Serviço + cidade</option><option value="cidade">Cidade</option>
+                  </select></div>
+                <div className="field"><label htmlFor="lang">Língua</label>
+                  <select id="lang" name="lang" defaultValue={pageLang}>
+                    <option value="pt">Português</option><option value="en">English</option><option value="fr">Français</option>
+                  </select></div>
+              </div>
+              <div className="field"><label htmlFor="slug">Endereço</label>
+                <div className="input-prefix"><span>{href.slice(0, href.length - slug.length) || '/servicos/'}</span>
+                  <input id="slug" name="slug" required maxLength={120} defaultValue={slug} placeholder="direito-imobiliario" /></div>
+                <p className="small muted">Letras minúsculas sem acentos e hífenes. O início muda com o tipo e a língua (guias em /guias/, inglês em /en/…). Evite mudar depois de publicada.</p></div>
+              <div className="sp-row">
+                <div className="field"><label htmlFor="nav_label">Nome curto</label>
+                  <input id="nav_label" name="nav_label" required maxLength={60} defaultValue={v('nav_label')} placeholder="Direito Imobiliário" />
+                  <p className="small muted">Usado nas ligações entre páginas.</p></div>
+                <div className="field"><label htmlFor="topic">Tema</label>
+                  <input id="topic" name="topic" maxLength={40} defaultValue={v('topic')} placeholder="imobiliario" />
+                  <p className="small muted">Liga os guias à página de serviço.</p></div>
+              </div>
+              {(pageLang !== 'pt' || isNew) && (
+                <div className="field"><label htmlFor="translation_of">Tradução de (só EN e FR)</label>
+                  <select id="translation_of" name="translation_of" defaultValue={v('translation_of')}>
+                    <option value="">— Nenhuma —</option>
+                    {(ptPages ?? []).filter(x => x.id !== id).map(x => <option key={x.id} value={x.id}>{x.nav_label}{x.kind === 'guia' ? ' (guia)' : ''}</option>)}
+                  </select></div>
+              )}
+              <div className="sp-row sp-row--3">
+                <div className="field"><label htmlFor="reviewed_at">Revisto em</label>
+                  <input id="reviewed_at" name="reviewed_at" type="date" defaultValue={v('reviewed_at')} /></div>
+                <div className="field"><label htmlFor="city">Cidade</label>
+                  <input id="city" name="city" maxLength={60} defaultValue={v('city', 'Albufeira')} /></div>
+                <div className="field"><label htmlFor="sort">Ordem</label>
+                  <input id="sort" name="sort" inputMode="numeric" defaultValue={String(p?.sort ?? 0)} /></div>
+              </div>
+              <p className="small muted">«Revisto em» mostra nos guias a linha «Revisto por Margarida A. Oliveira» com esta data.</p>
+            </div>
+          </section>
 
-            <h2 style={{ marginTop: '1.5rem' }}>Publicação</h2>
-            <div className="field"><label htmlFor="slug">Endereço (sem /servicos/ ou /guias/ — depende do tipo)</label>
-              <input id="slug" name="slug" required maxLength={120} defaultValue={slug} placeholder="direito-imobiliario" /></div>
-            <div className="field"><label htmlFor="nav_label">Nome curto (ligações entre páginas)</label>
-              <input id="nav_label" name="nav_label" required maxLength={60} defaultValue={v('nav_label')} placeholder="Direito Imobiliário" /></div>
-            <div className="field"><label htmlFor="lang">Língua</label>
-              <select id="lang" name="lang" defaultValue={pageLang}>
-                <option value="pt">Português (/servicos, /guias)</option><option value="en">English (/en/services, /en/guides)</option><option value="fr">Français (/fr/services, /fr/guides)</option>
-              </select></div>
-            <div className="field"><label htmlFor="translation_of">Tradução de (só para EN e FR)</label>
-              <select id="translation_of" name="translation_of" defaultValue={v('translation_of')}>
-                <option value="">— Nenhuma —</option>
-                {(ptPages ?? []).filter(x => x.id !== id).map(x => <option key={x.id} value={x.id}>{x.nav_label}{x.kind === 'guia' ? ' (guia)' : ''}</option>)}
-              </select></div>
-            <div className="field"><label htmlFor="kind">Tipo</label>
-              <select id="kind" name="kind" defaultValue={v('kind', 'servico')}>
-                <option value="servico">Serviço (/servicos/…)</option><option value="guia">Guia (/guias/…)</option><option value="servico_cidade">Serviço + cidade (/servicos/…)</option><option value="cidade">Cidade (/servicos/…)</option>
-              </select></div>
-            <div className="field"><label htmlFor="topic">Tema (liga guias e página de serviço, ex.: imobiliario)</label>
-              <input id="topic" name="topic" maxLength={40} defaultValue={v('topic')} placeholder="imobiliario" /></div>
-            <div className="field"><label htmlFor="reviewed_at">Revisto pela advogada em (mostrado nos guias)</label>
-              <input id="reviewed_at" name="reviewed_at" type="date" defaultValue={v('reviewed_at')} /></div>
-            <div className="field"><label htmlFor="city">Cidade</label>
-              <input id="city" name="city" maxLength={60} defaultValue={v('city', 'Albufeira')} /></div>
-            <div className="field"><label htmlFor="sort">Ordem</label>
-              <input id="sort" name="sort" inputMode="numeric" defaultValue={String(p?.sort ?? 0)} /></div>
-            <div className="field"><label htmlFor="status">Estado</label>
+          <div className="sp-bar">
+            <div className="field sp-bar__status"><label htmlFor="status">Estado</label>
               <select id="status" name="status" defaultValue={v('status', 'rascunho')}>
-                <option value="rascunho">Rascunho (só a equipa vê)</option><option value="publicada">Publicada (no site e no Google)</option>
+                <option value="rascunho">Rascunho · só a equipa vê</option><option value="publicada">Publicada · no site e no Google</option>
               </select></div>
-            <div className="form__actions"><SubmitButton>{isNew ? 'Criar rascunho' : 'Guardar'}</SubmitButton></div>
-          </ActionForm>
-        </div>
+            <SubmitButton>{isNew ? 'Criar rascunho' : 'Guardar alterações'}</SubmitButton>
+          </div>
+        </ActionForm>
         <div className="stack">
           {!isNew && (
             <div className="card">
