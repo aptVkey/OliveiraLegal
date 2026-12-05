@@ -798,3 +798,43 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 .svcp-byline{display:flex;align-items:center;gap:.6rem;margin-top:1.1rem;font-size:.8125rem;color:var(--ink-soft)}
 .svcp-byline img{width:1.75rem;height:1.75rem;border-radius:50%;object-fit:cover}
 .svcp-byline strong{font-family:"OL Sans Bold","Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:700;color:var(--ink)}
+
+/* ── Páginas de serviço e guias: versão simples e elegante ─────────────── */
+.svcp-hero{padding-block:clamp(2.5rem,5vw,4.5rem) clamp(2.5rem,5vw,4rem)}
+.svcp-hero__grid{grid-template-columns:minmax(0,1.75fr) minmax(16rem,.95fr);gap:clamp(2.5rem,6vw,6rem);align-items:start}
+.svcp-crumbs{margin-bottom:clamp(1.5rem,2.5vw,2.25rem);font-size:.7188rem;letter-spacing:.05em}
+.svcp-title{margin-top:.9rem;font-size:clamp(2.1rem,4vw,3.5rem);line-height:1.08;letter-spacing:-.02em;max-width:15em}
+.svcp-lead{margin-top:1.25rem;max-width:34rem}
+.svcp-actions{align-items:center;gap:1.5rem;margin-top:1.75rem}
+.svcp-call{font-size:.8125rem;letter-spacing:.02em;color:var(--ink-soft)}
+.svcp-call span{color:var(--olive);border-bottom:.0625rem solid var(--rule);padding-bottom:.1rem;transition:border-color .3s}
+.svcp-call:hover span{border-color:var(--olive)}
+.svcp-card{margin-top:2.6rem;padding:1.75rem 0 0 1.75rem;background:none;border:0;border-left:.0625rem solid var(--rule);border-radius:0}
+.svcp-card__who{gap:.85rem;padding-bottom:1.1rem;margin-bottom:1.1rem}
+.svcp-card__avatar{width:2.9rem;height:2.9rem;box-shadow:none}
+.svcp-card__name{font-size:1.1rem}
+.svcp-card__list{margin-top:.75rem;font-size:.8438rem}
+.svcp-card__list li{padding:.4rem 0 .4rem 1.4rem;border-top:0}
+.svcp-card__list li::before{top:.8rem}
+.svcp-card__contact{margin-top:1.1rem;padding-top:1.1rem;font-size:.7813rem;color:var(--ink-soft)}
+.svcp-byline{margin-top:1rem}
+/* Secções: menos linhas, mais espaço */
+.svcp-sec{padding-block:clamp(2.5rem,4.5vw,3.75rem)}
+.svcp-sec__title{font-size:clamp(1.3rem,1.9vw,1.6rem);line-height:1.2;max-width:13em}
+.svcp-prose li{padding:.35rem 0 .35rem 1.4rem;border-bottom:0}
+.svcp-prose li:first-child{padding-top:.35rem}
+.svcp-prose li:first-child::before,.svcp-prose li::before{top:1.15rem}
+.svcp-prose ul,.svcp-prose ol{margin:.25rem 0 0}
+.svcp-prose ol{padding:0;list-style:none;counter-reset:passo}
+.svcp-prose ol li{counter-increment:passo;padding-left:2rem}
+.svcp-prose ol li::before{content:counter(passo,decimal-leading-zero);top:.62rem;width:auto;height:auto;background:none;font:400 .75rem/1 var(--sans);letter-spacing:.08em;color:var(--olive)}
+.svcp-faq{border-top:0}
+.svcp-faq .faq__item:first-child summary{padding-top:0}
+.svcp-related__list{border-top:0;gap:0 2.5rem}
+.svcp-related__list a{padding:.7rem 0;border-bottom:0;font-size:1.05rem}
+.svcp-related__list a span{border-bottom:.0625rem solid transparent;transition:border-color .3s}
+.svcp-related__list a:hover{opacity:1}
+.svcp-related__list a:hover span{border-color:var(--olive)}
+.svcp-byline{display:block;line-height:1.75rem}
+.svcp-byline img{display:inline-block;vertical-align:middle;margin-right:.55rem}
+@media (max-width:52em){.svcp-hero__grid{grid-template-columns:1fr}.svcp-card{margin-top:0;padding:1.5rem 0 0;border-left:0;border-top:.0625rem solid var(--rule)}}

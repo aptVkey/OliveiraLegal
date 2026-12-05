@@ -38,18 +38,23 @@ export function bodyHtml(src: string): string {
     if (!lines.length) continue
     if (lines.length === 1 && lines[0].startsWith('### ')) { out.push(`<h3>${inline(lines[0].slice(4))}</h3>`); continue }
     if (lines.length === 1 && lines[0].startsWith('## ')) { out.push(`<h2>${inline(lines[0].slice(3))}</h2>`); continue }
-    let para: string[] = [], list: string[] = []
-    const flush = () => {
-      if (para.length) out.push(`<p>${para.map(inline).join(' ')}</p>`)
-      if (list.length) out.push(`<ul>${list.map(i => `<li>${inline(i)}</li>`).join('')}</ul>`)
-      para = []; list = []
-    }
+    // Parágrafo, lista simples ("- ") ou lista numerada ("1. ")
+    let para: string[] = [], list: string[] = [], listTag: 'ul' | 'ol' = 'ul'
+    const flushPara = () => { if (para.length) out.push(`<p>${para.map(inline).join(' ')}</p>`); para = [] }
+    const flushList = () => { if (list.length) out.push(`<${listTag}>${list.map(i => `<li>${inline(i)}</li>`).join('')}</${listTag}>`); list = [] }
     for (const l of lines) {
-      if (l.startsWith('## ') || l.startsWith('### ')) { flush(); out.push(l.startsWith('### ') ? `<h3>${inline(l.slice(4))}</h3>` : `<h2>${inline(l.slice(3))}</h2>`) }
-      else if (/^[-•]\s+/.test(l)) { if (para.length) { out.push(`<p>${para.map(inline).join(' ')}</p>`); para = [] } list.push(l.replace(/^[-•]\s+/, '')) }
-      else { if (list.length) { out.push(`<ul>${list.map(i => `<li>${inline(i)}</li>`).join('')}</ul>`); list = [] } para.push(l) }
+      const ul = /^[-•]\s+/.test(l), ol = /^\d+[.)]\s+/.test(l)
+      if (l.startsWith('## ') || l.startsWith('### ')) { flushPara(); flushList(); out.push(l.startsWith('### ') ? `<h3>${inline(l.slice(4))}</h3>` : `<h2>${inline(l.slice(3))}</h2>`) }
+      else if (ul || ol) {
+        flushPara()
+        const tag = ol ? 'ol' : 'ul'
+        if (list.length && tag !== listTag) flushList()
+        listTag = tag
+        list.push(l.replace(/^([-•]|\d+[.)])\s+/, ''))
+      }
+      else { flushList(); para.push(l) }
     }
-    flush()
+    flushPara(); flushList()
   }
   return out.join('\n')
 }
@@ -160,7 +165,7 @@ export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: bo
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/vendor/silktide/silktide-consent-manager.css?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=53">
+<link rel="stylesheet" href="/assets/css/style.css?v=56">
 ${ld.map(o => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 ${CONSENT}
 </head>
@@ -185,7 +190,7 @@ ${opts.preview ? '<p class="svcp-preview">Pré-visualização · esta página ai
         <div class="svcp-lead">${bodyHtml(p.intro)}</div>
         <div class="svcp-actions">
           <a class="hero__btn hero__btn--solid" href="/#contactos" data-cta="marcar">Marcar consulta${ARROW}</a>
-          <a class="hero__btn" href="tel:+351289572354">Ligar 289 572 354</a>
+          <a class="svcp-call" href="tel:+351289572354">ou ligue <span>289 572 354</span></a>
         </div>
       </div>
       <aside class="svcp-card" aria-label="Primeira consulta">
