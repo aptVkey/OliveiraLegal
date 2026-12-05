@@ -160,7 +160,7 @@ export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: bo
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/vendor/silktide/silktide-consent-manager.css?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=50">
+<link rel="stylesheet" href="/assets/css/style.css?v=52">
 ${ld.map(o => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 ${CONSENT}
 </head>
@@ -190,7 +190,7 @@ ${opts.preview ? '<p class="svcp-preview">Pré-visualização · esta página ai
       </div>
       <aside class="svcp-card" aria-label="Primeira consulta">
         <div class="svcp-card__who">
-          <img class="svcp-card__avatar" src="/assets/img/margarida-avatar.webp" alt="Margarida A. Oliveira, advogada" width="240" height="240" decoding="async">
+          <span class="svcp-card__photo"><img class="svcp-card__avatar" src="/assets/img/margarida-avatar.webp" alt="Margarida A. Oliveira, advogada" width="240" height="240" decoding="async"><img class="svcp-card__badge" src="/assets/brand/favicon.svg" alt="" width="256" height="256"></span>
           <div><p class="svcp-card__name">Margarida A. Oliveira</p><p class="svcp-card__role">Advogada · Albufeira</p></div>
         </div>
         <p class="eyebrow svcp-card__eyebrow">Primeira consulta</p>
