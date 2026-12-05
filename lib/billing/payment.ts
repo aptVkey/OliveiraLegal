@@ -1,10 +1,12 @@
 import 'server-only'
 import type Stripe from 'stripe'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { CHECKOUT_BRAND_VERSION, stripe } from '@/lib/booking/server'
+import { CHECKOUT_BRAND_VERSION, stripe, stripeMode } from '@/lib/booking/server'
 import { isOnlinePaymentReady } from './links'
 
 const SESSION = /^cs_(test|live)_[A-Za-z0-9]+$/
+// Sessão criada com as chaves atuais? (ao passar de teste para produção, as sessões de teste guardadas são ignoradas)
+const sameMode = (id: string) => id.startsWith(stripeMode === 'produção' ? 'cs_live_' : 'cs_test_')
 // Estados de um pagamento ainda por concluir (p. ex. referência Multibanco gerada mas por pagar)
 const PENDING: Stripe.PaymentIntent.Status[] = ['requires_action', 'processing']
 const CANCELLABLE: Stripe.PaymentIntent.Status[] = ['requires_action', 'requires_payment_method', 'requires_confirmation', 'requires_capture']
@@ -72,7 +74,7 @@ export async function closeFeeNoteCheckout(noteId: string, keepSession?: string 
   if (!isOnlinePaymentReady) return
   try {
     const id = (await feeNotePaymentState(noteId))?.checkout_session_id
-    if (!id || id === keepSession) return
+    if (!id || id === keepSession || !sameMode(id)) return
     const s = await stripe().checkout.sessions.retrieve(id, { expand: ['payment_intent'] })
     if (s.status === 'open') { await stripe().checkout.sessions.expire(id); return }
     const pi = typeof s.payment_intent === 'object' ? s.payment_intent : null
@@ -88,8 +90,15 @@ export async function closeFeeNoteCheckout(noteId: string, keepSession?: string 
 export async function currentCheckout(sessionId: string | null): Promise<
   { kind: 'aberta'; url: string } | { kind: 'paga'; id: string } | { kind: 'pendente' } | { kind: 'nenhuma' }
 > {
-  if (!sessionId || !SESSION.test(sessionId)) return { kind: 'nenhuma' }
-  const s = await stripe().checkout.sessions.retrieve(sessionId, { expand: ['payment_intent'] })
+  if (!sessionId || !SESSION.test(sessionId) || !sameMode(sessionId)) return { kind: 'nenhuma' }
+  let s: Stripe.Checkout.Session
+  try {
+    s = await stripe().checkout.sessions.retrieve(sessionId, { expand: ['payment_intent'] })
+  } catch (e) {
+    // Sessão que já não existe nesta conta: cria-se uma nova
+    if ((e as { code?: string }).code === 'resource_missing') return { kind: 'nenhuma' }
+    throw e
+  }
   if (s.status === 'open' && s.url) {
     if (s.metadata?.brand === CHECKOUT_BRAND_VERSION) return { kind: 'aberta', url: s.url }
     // Pagamento aberto com o aspeto antigo: fecha-se e o link cria um novo, já com a marca atual
