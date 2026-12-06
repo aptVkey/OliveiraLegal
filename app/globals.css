@@ -808,3 +808,8 @@ button.link{background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .sp-bar__status{flex:1 1 16rem;max-width:22rem}
 .sp-form>.form-msg{position:sticky;bottom:6.5rem;z-index:5;box-shadow:0 6px 20px -10px rgba(60,65,41,.3)}
 @media (max-width:640px){.sp-row,.sp-row--head,.sp-row--3{grid-template-columns:1fr}.sp-bar,.sp-form>.form-msg{position:static}.sp-bar .btn{flex:1 1 100%}}
+
+/* Filtros por lista (ex.: Páginas do site): realça o filtro ativo */
+.toolbar select.filter-select{padding-right:2rem;cursor:pointer}
+.toolbar select.filter-select.is-active{border-color:var(--olive);background:var(--soft);font-weight:500}
+.toolbar select.filter-select.is-pending{opacity:.6}

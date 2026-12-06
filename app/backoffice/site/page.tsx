@@ -5,13 +5,16 @@ import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { fmtDateTime } from '@/lib/format'
 import { Badge, Empty, PageHead } from '@/components/ui'
-import { isLang, pathOf } from '@/lib/site-pages/i18n'
+import { LiveSearch } from '@/components/live-search'
+import { FilterSelect } from '@/components/filter-select'
+import { LANG_NAME, LANGS, isLang, pathOf } from '@/lib/site-pages/i18n'
+import { categoryOptions, filterPages, isFiltered, topicLabel, type PageFilters } from '@/lib/site-pages/admin-filters'
 
 export const metadata: Metadata = { title: 'Páginas do site' }
 
 const KIND: Record<string, string> = { servico: 'Serviço', servico_cidade: 'Serviço + cidade', cidade: 'Cidade', guia: 'Guia' }
 
-export default async function SitePages({ searchParams }: { searchParams: Promise<{ apagada?: string }> }) {
+export default async function SitePages({ searchParams }: { searchParams: Promise<PageFilters & { apagada?: string }> }) {
   const me = await requireMember()
   if (me.role !== 'socio') redirect('/backoffice')
   const sp = await searchParams
@@ -20,25 +23,42 @@ export default async function SitePages({ searchParams }: { searchParams: Promis
     .select('id, slug, kind, city, nav_label, title, status, updated_at, published_at, topic, lang')
     .order('lang').order('kind').order('sort').order('nav_label')
 
+  const all = pages ?? []
+  const categories = categoryOptions(all)
+  const rows = filterPages(all, sp)
+  const filtered = isFiltered(sp)
+
   return (
     <>
       <PageHead eyebrow="Crescimento" title="Páginas do site"
         desc="Páginas de serviço e guias para o Google. Um rascunho só é visível para a equipa; ao publicar, entra no site e no sitemap."
         actions={<Link className="btn btn--sm" href="/backoffice/site/nova">Nova página</Link>} />
       {sp.apagada && <p className="alert alert--info" role="status">Página apagada.</p>}
-      {!pages?.length ? (
+      {all.length > 0 && (
+        <div className="toolbar">
+          <LiveSearch placeholder="Procurar por nome, título ou endereço" />
+          <FilterSelect param="categoria" label="Categoria" allLabel="Todas as categorias" options={categories} />
+          <FilterSelect param="lingua" label="Língua" allLabel="Todas as línguas" options={LANGS.map(l => ({ value: l, label: LANG_NAME[l] }))} />
+          <FilterSelect param="estado" label="Estado" allLabel="Todos os estados" options={[{ value: 'rascunho', label: 'Rascunho' }, { value: 'publicada', label: 'Publicada' }]} />
+          <span className="small muted">{filtered ? `${rows.length} de ${all.length} páginas` : `${all.length} páginas`}</span>
+          {filtered && <Link className="small" href="/backoffice/site">Limpar filtros</Link>}
+        </div>
+      )}
+      {!all.length ? (
         <Empty title="Ainda não há páginas">Crie a primeira página de serviço.</Empty>
+      ) : !rows.length ? (
+        <Empty title="Sem resultados">Nenhuma página corresponde aos filtros. <Link href="/backoffice/site">Limpar filtros</Link></Empty>
       ) : (
         <div className="card table-wrap">
           <table className="table">
             <thead><tr><th>Página</th><th>Língua</th><th>Endereço</th><th>Tipo</th><th>Estado</th><th>Atualizada</th></tr></thead>
             <tbody>
-              {pages.map(p => (
+              {rows.map(p => (
                 <tr key={p.id}>
                   <td><Link className="row-link" href={`/backoffice/site/${p.id}`}>{p.nav_label}</Link><div className="small muted">{p.title}</div></td>
                   <td className="small">{(p.lang ?? 'pt').toUpperCase()}</td>
                   <td className="small"><a href={pathOf(p.kind, p.slug, isLang(p.lang) ? p.lang : 'pt')} target="_blank" rel="noopener">{pathOf(p.kind, p.slug, isLang(p.lang) ? p.lang : 'pt')}</a></td>
-                  <td className="small">{KIND[p.kind] ?? p.kind}{p.topic && <div className="muted">Tema: {p.topic}</div>}</td>
+                  <td className="small">{KIND[p.kind] ?? p.kind}{p.topic && <div className="muted">{topicLabel(p.topic)}</div>}</td>
                   <td>{p.status === 'publicada' ? <Badge tone="ok">Publicada</Badge> : <Badge tone="warn">Rascunho</Badge>}</td>
                   <td className="small">{fmtDateTime(p.updated_at)}</td>
                 </tr>
