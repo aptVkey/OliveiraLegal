@@ -193,8 +193,8 @@ def build(lang: str) -> list[str]:
     # Rodapé: "Rigor, clareza<br>e <em>proximidade.</em>"
     # Localidades: as páginas /advogados/… só existem em português, por isso nas outras línguas fica texto simples
     body = re.sub(r'<p class="details__note">.*?</p>', {
-        'en': '<p class="details__note">Serving the whole municipality of Albufeira: Guia, Paderne, Ferreiras and Olhos de Água.</p>',
-        'fr': '<p class="details__note">Nous intervenons dans toute la commune d’Albufeira : Guia, Paderne, Ferreiras et Olhos de Água.</p>'}[lang], body, count=1, flags=re.S)
+        'en': '<p class="details__note">Serving the whole municipality of Albufeira: Guia, Paderne, Ferreiras and Olhos de Água. We also act for clients in Loulé, Silves, Lagoa, Portimão, Faro and Olhão.</p>',
+        'fr': '<p class="details__note">Nous intervenons dans toute la commune d’Albufeira : Guia, Paderne, Ferreiras et Olhos de Água, ainsi qu’à Loulé, Silves, Lagoa, Portimão, Faro et Olhão.</p>'}[lang], body, count=1, flags=re.S)
     body = body.replace('<br>e <em>proximidade.</em>', {'en': '<br>and a <em>personal touch.</em>', 'fr': '<br>et <em>proximité.</em>'}[lang])
 
     # Textos visíveis

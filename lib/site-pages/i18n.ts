@@ -31,7 +31,7 @@ export const HOME_AREAS: Record<Lang, string[]> = {
   fr: ['droit-immobilier', 'droit-des-affaires-et-des-societes', 'droit-de-la-famille-et-des-successions', 'droit-du-travail', 'contentieux-et-arbitrage', 'droit-penal'],
 }
 // Localidades ligadas a partir da página inicial (/advogados/…): enquanto não houver página publicada, o visitante vai para os contactos
-export const HOME_PLACES: Record<Lang, string[]> = { pt: ['guia', 'paderne', 'ferreiras', 'olhos-de-agua'], en: [], fr: [] }
+export const HOME_PLACES: Record<Lang, string[]> = { pt: ['guia', 'paderne', 'ferreiras', 'olhos-de-agua', 'loule', 'silves', 'lagoa', 'portimao', 'faro', 'olhao'], en: [], fr: [] }
 
 type Dict = {
   home: string; practiceAreas: string; about: string; contacts: string; book: string; skip: string
@@ -53,7 +53,7 @@ export const T: Record<Lang, Dict> = {
     role: 'Advogada · Albufeira', landline: '(chamada para a rede fixa nacional)', hours: 'Segunda a sexta · 9h00 – 18h00',
     faqTitle: 'Perguntas frequentes', helpTitle: 'Precisa de ajuda com o seu caso?',
     helpText: link => `Este guia dá uma visão geral. Cada caso tem particularidades que só uma análise concreta resolve. Veja como acompanhamos estes assuntos na área de ${link} ou marque uma consulta.`,
-    otherGuides: 'Outros guias', guidesAndFaq: 'Guias e perguntas frequentes', otherAreas: 'Outras áreas de prática', otherPlaces: 'Outras localidades do concelho',
+    otherGuides: 'Outros guias', guidesAndFaq: 'Guias e perguntas frequentes', otherAreas: 'Outras áreas de prática', otherPlaces: 'Outras localidades',
     ctaTitle: 'Fale connosco sobre o seu caso', ctaText: 'Consultas presenciais no escritório em Albufeira ou online, por videochamada. Respondemos com a brevidade possível.',
     footerAria: 'Ligações', homePage: 'Página inicial',
     preview: 'Pré-visualização · esta página ainda não está publicada e só a equipa a vê.',
@@ -68,7 +68,7 @@ export const T: Record<Lang, Dict> = {
     role: 'Lawyer · Albufeira', landline: '(call to a Portuguese landline)', hours: 'Monday to Friday · 9am – 6pm',
     faqTitle: 'Frequently asked questions', helpTitle: 'Need help with your case?',
     helpText: link => `This guide gives a general overview. Every case has details that only a specific review can resolve. See how we handle these matters in ${link} or book a consultation.`,
-    otherGuides: 'Other guides', guidesAndFaq: 'Guides and FAQs', otherAreas: 'Other practice areas', otherPlaces: 'Other places in the municipality',
+    otherGuides: 'Other guides', guidesAndFaq: 'Guides and FAQs', otherAreas: 'Other practice areas', otherPlaces: 'Other places',
     ctaTitle: 'Talk to us about your case', ctaText: 'In-person consultations at the office in Albufeira or online, by video call. We reply as soon as possible.',
     footerAria: 'Links', homePage: 'Home page',
     preview: 'Preview · this page is not published yet and only the team can see it.',
@@ -83,7 +83,7 @@ export const T: Record<Lang, Dict> = {
     role: 'Avocate · Albufeira', landline: '(appel vers un fixe portugais)', hours: 'Du lundi au vendredi · 9h00 – 18h00',
     faqTitle: 'Questions fréquentes', helpTitle: 'Besoin d’aide pour votre dossier ?',
     helpText: link => `Ce guide donne une vue d’ensemble. Chaque dossier a ses particularités, que seule une analyse concrète permet de traiter. Découvrez comment nous accompagnons ces questions dans ${link} ou prenez rendez-vous.`,
-    otherGuides: 'Autres guides', guidesAndFaq: 'Guides et questions fréquentes', otherAreas: 'Autres domaines d’intervention', otherPlaces: 'Autres localités de la commune',
+    otherGuides: 'Autres guides', guidesAndFaq: 'Guides et questions fréquentes', otherAreas: 'Autres domaines d’intervention', otherPlaces: 'Autres localités',
     ctaTitle: 'Parlons de votre dossier', ctaText: 'Consultations au cabinet à Albufeira ou en ligne, par visioconférence. Nous vous répondons dans les meilleurs délais.',
     footerAria: 'Liens', homePage: 'Page d’accueil',
     preview: 'Aperçu · cette page n’est pas encore publiée et seule l’équipe peut la voir.',
