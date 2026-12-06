@@ -100,7 +100,7 @@ export default async function EditSitePage({ params, searchParams }: { params: P
               <div className="sp-row">
                 <div className="field"><label htmlFor="kind">Tipo</label>
                   <select id="kind" name="kind" defaultValue={v('kind', 'servico')}>
-                    <option value="servico">Serviço</option><option value="guia">Guia</option><option value="servico_cidade">Serviço + cidade</option><option value="cidade">Cidade</option>
+                    <option value="servico">Serviço</option><option value="guia">Guia</option><option value="servico_cidade">Serviço + cidade</option><option value="cidade">Localidade (/advogados/…)</option>
                   </select></div>
                 <div className="field"><label htmlFor="lang">Língua</label>
                   <select id="lang" name="lang" defaultValue={pageLang}>

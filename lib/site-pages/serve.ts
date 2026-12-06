@@ -2,7 +2,7 @@ import 'server-only'
 import { createAdminClient, isAdminConfigured } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
-import { anchorOf, HOME_AREAS, isLang, pathOf, type Lang } from './i18n'
+import { anchorOf, HOME_AREAS, HOME_PLACES, isLang, pathOf, sectionOf, type Lang, type Section } from './i18n'
 import { renderPage, SLUG, type Alternate, type PageLink, type SitePage } from './render'
 
 const COLS = 'id, slug, kind, city, nav_label, title, meta_description, eyebrow, h1, intro, body, faq, published_at, updated_at, topic, reviewed_at, lang, translation_of'
@@ -10,14 +10,14 @@ const COLS = 'id, slug, kind, city, nav_label, title, meta_description, eyebrow,
 const html = (body: string, cache: string, status = 200) =>
   new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': cache } })
 
-// Cada página só existe no seu endereço: guias em /guias (/en/guides, /fr/guides), restantes em /servicos (/en/services, /fr/services)
-const belongs = (kind: string, section: 'servicos' | 'guias') => (kind === 'guia') === (section === 'guias')
+// Cada página só existe no seu endereço: guias em /guias, localidades em /advogados, restantes em /servicos (e equivalentes em EN e FR)
+const belongs = (kind: string, section: Section) => sectionOf(kind) === section
 
 // Outras versões publicadas da mesma página (hreflang e seletor de língua)
 const alternatesOf = (group: string | null | undefined, list: PageLink[]): Alternate[] =>
   group ? list.filter(o => o.group_id === group && isLang(o.lang)).map(o => ({ lang: o.lang as Lang, href: pathOf(o.kind, o.slug, o.lang as Lang) })) : []
 
-export async function servePage(req: Request, parts: string[], section: 'servicos' | 'guias', lang: Lang = 'pt'): Promise<Response> {
+export async function servePage(req: Request, parts: string[], section: Section, lang: Lang = 'pt'): Promise<Response> {
   const slug = parts.join('/').toLowerCase()
   if (!SLUG.test(slug)) return notFound(lang)
 
@@ -54,6 +54,7 @@ export async function servePage(req: Request, parts: string[], section: 'servico
 
   // 3) Ainda não publicada
   if (section === 'servicos' && HOME_AREAS[lang].includes(slug)) return Response.redirect(new URL(anchorOf(lang, 'contactos'), req.url), 302)
+  if (section === 'advogados' && HOME_PLACES[lang].includes(slug)) return Response.redirect(new URL(anchorOf(lang, 'contactos'), req.url), 302)
   return notFound(lang)
 }
 
@@ -67,7 +68,7 @@ function notFound(lang: Lang) {
   const t = NF[lang]
   return html(`<!doctype html><html lang="${lang === 'pt' ? 'pt-PT' : lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>${t.title} | Margarida A. Oliveira</title>
-<link rel="stylesheet" href="/assets/css/style.css?v=58"></head>
+<link rel="stylesheet" href="/assets/css/style.css?v=59"></head>
 <body class="legal-page"><main class="legal"><div class="legal__in"><p class="eyebrow">404</p>
 <h1 class="legal__title">${t.h1}</h1><p class="legal__lead">${t.lead}</p>
 <p style="margin-top:2rem"><a class="hero__btn hero__btn--solid" href="${t.home}">${t.back}</a></p></div></main></body></html>`, 'public, max-age=0, s-maxage=60', 404)

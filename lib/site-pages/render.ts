@@ -115,9 +115,11 @@ export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: bo
   // Só páginas da mesma língua nas ligações internas
   const same = others.filter(o => langOf(o.lang) === lang)
   const parent = isGuide ? same.find(o => o.kind === 'servico' && p.topic && o.topic === p.topic) : undefined
+  const isPlace = p.kind === 'cidade'
+  // Localidades: Início / Advogados em X (sem nível intermédio)
   const crumb = isGuide
     ? { name: parent?.nav_label ?? t.guides, href: parent ? pathOf(parent.kind, parent.slug, lang) : anchorOf(lang, 'servicos') }
-    : { name: t.practiceAreas, href: anchorOf(lang, 'servicos') }
+    : isPlace ? null : { name: t.practiceAreas, href: anchorOf(lang, 'servicos') }
   // Versões noutras línguas (hreflang) e seletor de língua
   const alts = (opts.alternates ?? []).filter(a => a.lang !== lang)
   const all: Alternate[] = [{ lang, href: pathOf(p.kind, p.slug, lang) }, ...alts]
@@ -142,14 +144,16 @@ export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: bo
       '@context': 'https://schema.org', '@type': 'Service', '@id': `${url}#servico`,
       name: p.nav_label, serviceType: p.nav_label, url, description: plain(p.meta_description), inLanguage: HTML_LANG[lang],
       provider: { '@id': `${SITE}/#escritorio` },
-      areaServed: [{ '@type': 'City', name: p.city }, { '@type': 'AdministrativeArea', name: 'Algarve' }],
+      areaServed: isPlace
+        ? [{ '@type': 'Place', name: p.city }, { '@type': 'City', name: 'Albufeira' }]
+        : [{ '@type': 'City', name: p.city }, { '@type': 'AdministrativeArea', name: 'Algarve' }],
     },
     {
       '@context': 'https://schema.org', '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: t.home, item: `${SITE}${home}` },
-        { '@type': 'ListItem', position: 2, name: crumb.name, item: `${SITE}${crumb.href}` },
-        { '@type': 'ListItem', position: 3, name: p.nav_label, item: url },
+        ...(crumb ? [{ '@type': 'ListItem', position: 2, name: crumb.name, item: `${SITE}${crumb.href}` }] : []),
+        { '@type': 'ListItem', position: crumb ? 3 : 2, name: p.nav_label, item: url },
       ],
     },
   ]
@@ -160,6 +164,7 @@ export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: bo
   const json = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c')
   const guides = same.filter(o => o.kind === 'guia' && o.slug !== p.slug && p.topic && o.topic === p.topic)
   const services = same.filter(o => o.kind === 'servico' && o.slug !== p.slug)
+  const places = isPlace ? same.filter(o => o.kind === 'cidade' && o.slug !== p.slug) : []
   const linkList = (items: PageLink[]) => `<ul class="svcp-related__list">${items.map(o => `<li><a href="${pathOf(o.kind, o.slug, lang)}"><span>${esc(o.nav_label)}</span>${ARROW}</a></li>`).join('')}</ul>`
   const book = anchorOf(lang, 'contactos')
 
@@ -186,7 +191,7 @@ ${opts.preview ? '' : [...all.map(a => `<link rel="alternate" hreflang="${HTML_L
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/vendor/silktide/silktide-consent-manager.css?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=58">
+<link rel="stylesheet" href="/assets/css/style.css?v=59">
 ${ld.map(o => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 ${CONSENT}
 </head>
@@ -205,7 +210,7 @@ ${opts.preview ? `<p class="svcp-preview">${t.preview}</p>` : ''}
   <section class="svcp-hero">
     <div class="svcp-wrap svcp-hero__grid">
       <div class="svcp-hero__main">
-        <nav class="svcp-crumbs" aria-label="${t.crumbsAria}"><a class="link" href="${home}">${t.home}</a><span aria-hidden="true">/</span><a class="link" href="${crumb.href}">${esc(crumb.name)}</a><span aria-hidden="true">/</span><span aria-current="page">${esc(p.nav_label)}</span></nav>
+        <nav class="svcp-crumbs" aria-label="${t.crumbsAria}"><a class="link" href="${home}">${t.home}</a><span aria-hidden="true">/</span>${crumb ? `<a class="link" href="${crumb.href}">${esc(crumb.name)}</a><span aria-hidden="true">/</span>` : ''}<span aria-current="page">${esc(p.nav_label)}</span></nav>
         ${p.eyebrow ? `<p class="eyebrow svcp-eyebrow">${esc(p.eyebrow)}</p>` : ''}
         <h1 class="svcp-title">${esc(p.h1)}</h1>
         ${isGuide && p.reviewed_at ? `<p class="svcp-byline"><img src="/assets/img/margarida-avatar.webp" alt="" width="240" height="240">${t.reviewedBy('Margarida A. Oliveira', `<time datetime="${p.reviewed_at}">${fmtDay(p.reviewed_at, t.dateLocale)}</time>`)}</p>` : ''}
@@ -256,8 +261,13 @@ ${faq.map(f => `        <details class="faq__item">
     <div class="svcp-sec__body">${linkList(guides)}</div>
   </nav>` : ''}
 
+  ${places.length ? `<nav class="svcp-sec svcp-related" aria-labelledby="places-title">
+    <div class="svcp-sec__head"><h2 id="places-title" class="svcp-sec__title">${t.otherPlaces}</h2></div>
+    <div class="svcp-sec__body">${linkList(places)}</div>
+  </nav>` : ''}
+
   ${!isGuide && services.length ? `<nav class="svcp-sec svcp-related" aria-labelledby="rel-title">
-    <div class="svcp-sec__head"><h2 id="rel-title" class="svcp-sec__title">${t.otherAreas}</h2></div>
+    <div class="svcp-sec__head"><h2 id="rel-title" class="svcp-sec__title">${isPlace ? t.practiceAreas : t.otherAreas}</h2></div>
     <div class="svcp-sec__body">${linkList(services)}</div>
   </nav>` : ''}
   </div>
