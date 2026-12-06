@@ -8,25 +8,27 @@ import { Badge, Empty, PageHead } from '@/components/ui'
 import { LiveSearch } from '@/components/live-search'
 import { FilterSelect } from '@/components/filter-select'
 import { LANG_NAME, LANGS, isLang, pathOf } from '@/lib/site-pages/i18n'
+import { Pagination } from '@/components/pagination'
+import { fetchAll, paging, slicePage } from '@/lib/paging'
 import { categoryOptions, filterPages, isFiltered, topicLabel, type PageFilters } from '@/lib/site-pages/admin-filters'
 
 export const metadata: Metadata = { title: 'Páginas do site' }
 
 const KIND: Record<string, string> = { servico: 'Serviço', servico_cidade: 'Serviço + cidade', cidade: 'Cidade', guia: 'Guia' }
 
-export default async function SitePages({ searchParams }: { searchParams: Promise<PageFilters & { apagada?: string }> }) {
+export default async function SitePages({ searchParams }: { searchParams: Promise<PageFilters & { apagada?: string; pagina?: string; por?: string }> }) {
   const me = await requireMember()
   if (me.role !== 'socio') redirect('/backoffice')
   const sp = await searchParams
   const db = await createClient()
-  const { data: pages } = await db.from('site_pages')
+  // Todas as páginas (em blocos de 1000), filtradas e paginadas em memória
+  const all = await fetchAll((from, to) => db.from('site_pages')
     .select('id, slug, kind, city, nav_label, title, status, updated_at, published_at, topic, lang')
-    .order('lang').order('kind').order('sort').order('nav_label')
-
-  const all = pages ?? []
+    .order('lang').order('kind').order('sort').order('nav_label').order('id').range(from, to))
   const categories = categoryOptions(all)
-  const rows = filterPages(all, sp)
+  const matches = filterPages(all, sp)
   const filtered = isFiltered(sp)
+  const { rows, info } = slicePage(matches, paging(sp))
 
   return (
     <>
@@ -40,13 +42,13 @@ export default async function SitePages({ searchParams }: { searchParams: Promis
           <FilterSelect param="categoria" label="Categoria" allLabel="Todas as categorias" options={categories} />
           <FilterSelect param="lingua" label="Língua" allLabel="Todas as línguas" options={LANGS.map(l => ({ value: l, label: LANG_NAME[l] }))} />
           <FilterSelect param="estado" label="Estado" allLabel="Todos os estados" options={[{ value: 'rascunho', label: 'Rascunho' }, { value: 'publicada', label: 'Publicada' }]} />
-          <span className="small muted">{filtered ? `${rows.length} de ${all.length} páginas` : `${all.length} páginas`}</span>
+          <span className="small muted">{filtered ? `${matches.length} de ${all.length} páginas` : `${all.length} páginas`}</span>
           {filtered && <Link className="small" href="/backoffice/site">Limpar filtros</Link>}
         </div>
       )}
       {!all.length ? (
         <Empty title="Ainda não há páginas">Crie a primeira página de serviço.</Empty>
-      ) : !rows.length ? (
+      ) : !matches.length ? (
         <Empty title="Sem resultados">Nenhuma página corresponde aos filtros. <Link href="/backoffice/site">Limpar filtros</Link></Empty>
       ) : (
         <div className="card table-wrap">
@@ -67,6 +69,8 @@ export default async function SitePages({ searchParams }: { searchParams: Promis
           </table>
         </div>
       )}
+      <Pagination info={info} path="/backoffice/site" label="páginas"
+        params={{ q: sp.q?.trim() || undefined, categoria: sp.categoria, lingua: sp.lingua, estado: sp.estado }} />
     </>
   )
 }
