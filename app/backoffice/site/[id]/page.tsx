@@ -116,8 +116,8 @@ export default async function EditSitePage({ params, searchParams }: { params: P
                   <input id="nav_label" name="nav_label" required maxLength={60} defaultValue={v('nav_label')} placeholder="Direito Imobiliário" />
                   <p className="small muted">Usado nas ligações entre páginas.</p></div>
                 <div className="field"><label htmlFor="topic">Tema</label>
-                  <input id="topic" name="topic" maxLength={40} defaultValue={v('topic')} placeholder="imobiliario" />
-                  <p className="small muted">Liga os guias à página de serviço.</p></div>
+                  <input id="topic" name="topic" maxLength={80} defaultValue={v('topic')} placeholder="imobiliario" />
+                  <p className="small muted">Liga os guias à página de serviço. Um subtema depois de / (ex.: familia-e-sucessoes/divorcio-e-filhos) separa as listas de guias.</p></div>
               </div>
               {(pageLang !== 'pt' || isNew) && (
                 <div className="field"><label htmlFor="translation_of">Tradução de (só EN e FR)</label>

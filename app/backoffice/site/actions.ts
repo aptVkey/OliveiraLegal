@@ -42,7 +42,7 @@ function check(f: ReturnType<typeof fields>): string | null {
   if (f.h1.length < 5) return 'Indique o título principal (H1).'
   if (f.intro.length < 20) return 'Escreva a introdução (pelo menos 20 caracteres).'
   if (f.faq.length > 20) return 'Máximo de 20 perguntas frequentes.'
-  if (f.topic && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(f.topic)) return 'Tema inválido: use letras minúsculas sem acentos e hífenes (ex.: imobiliario).'
+  if (f.topic && !/^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)?$/.test(f.topic)) return 'Tema inválido: use letras minúsculas sem acentos e hífenes, e opcionalmente um subtema depois de / (ex.: imobiliario ou familia-e-sucessoes/divorcio-e-filhos).'
   if (f.reviewed_at && !/^\d{4}-\d{2}-\d{2}$/.test(f.reviewed_at)) return 'Data de revisão inválida.'
   return null
 }

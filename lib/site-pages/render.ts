@@ -114,7 +114,9 @@ export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: bo
   const faq = (Array.isArray(p.faq) ? p.faq : []).filter(f => f && f.q && f.a)
   // Só páginas da mesma língua nas ligações internas
   const same = others.filter(o => langOf(o.lang) === lang)
-  const parent = isGuide ? same.find(o => o.kind === 'servico' && p.topic && o.topic === p.topic) : undefined
+  // Tema e subtema (ex.: "familia-e-sucessoes/divorcio-e-filhos"): o tema liga à página de serviço; o subtema agrupa os guias
+  const root = (topic?: string | null) => (topic ? topic.split('/')[0] : null)
+  const parent = isGuide ? same.find(o => o.kind === 'servico' && p.topic && o.topic === root(p.topic)) : undefined
   const isPlace = p.kind === 'cidade'
   // Localidades: Início / Advogados em X (sem nível intermédio)
   const crumb = isGuide
@@ -162,7 +164,8 @@ export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: bo
     mainEntity: faq.map(f => ({ '@type': 'Question', name: plain(f.q), acceptedAnswer: { '@type': 'Answer', text: plain(f.a) } })),
   })
   const json = (o: object) => JSON.stringify(o).replace(/</g, '\\u003c')
-  const guides = same.filter(o => o.kind === 'guia' && o.slug !== p.slug && p.topic && o.topic === p.topic)
+  // Num guia: os guias do mesmo (sub)tema; na página de serviço: todos os guias do tema, incluindo os subtemas
+  const guides = same.filter(o => o.kind === 'guia' && o.slug !== p.slug && p.topic && (isGuide ? o.topic === p.topic : root(o.topic) === p.topic))
   const services = same.filter(o => o.kind === 'servico' && o.slug !== p.slug)
   const places = isPlace ? same.filter(o => o.kind === 'cidade' && o.slug !== p.slug) : []
   const linkList = (items: PageLink[]) => `<ul class="svcp-related__list">${items.map(o => `<li><a href="${pathOf(o.kind, o.slug, lang)}"><span>${esc(o.nav_label)}</span>${ARROW}</a></li>`).join('')}</ul>`
