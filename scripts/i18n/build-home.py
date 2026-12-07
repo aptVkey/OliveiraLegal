@@ -27,7 +27,7 @@ TEXT = {
   'Segunda a sexta · 9h00 – 18h00': 'Monday to Friday · 9am – 6pm',
   'Serviços': 'Services', 'Sobre': 'About', 'Contactos': 'Contact', 'Marcar consulta': 'Book a consultation',
   'Advogada · Albufeira': 'Lawyer · Albufeira', 'Advogada em Albufeira': 'Lawyer in Albufeira',
-  'Aconselhamento': 'Legal advice', 'jurídico com rigor,': 'with rigour,', 'clareza e': 'clarity and a', 'proximidade.': 'personal touch.',
+  'Aconselhamento': 'Legal advice', 'jurídico com rigor,': 'with rigour, clarity', 'clareza e': 'and a', 'proximidade.': 'personal touch.',
   'Acompanhamos pessoas e empresas em cada decisão que importa, com a atenção de quem conhece cada caso pelo nome.': 'We support individuals and businesses in every decision that matters, with the attention of someone who knows each case by name.',
   'Falar connosco': 'Talk to us', 'Sigilo profissional': 'Professional confidentiality', 'Online ou presencial': 'Online or in person',
   'Albufeira, Algarve': 'Albufeira, Algarve', '+15 anos de experiência': '15+ years of experience', 'Advocacia em Albufeira': 'Law practice in Albufeira',
