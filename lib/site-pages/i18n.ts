@@ -21,6 +21,9 @@ const SECTION: Record<Lang, Record<Section, string>> = {
 }
 export const sectionOf = (kind: string): Section => (kind === 'guia' ? 'guias' : kind === 'cidade' ? 'advogados' : 'servicos')
 export const pathOf = (kind: string, slug: string, lang: Lang = 'pt') => `${prefix(lang)}/${SECTION[lang][sectionOf(kind)]}/${slug}`
+// Página «Sobre» da advogada em cada língua
+export const ABOUT_PATH: Record<Lang, string> = { pt: '/sobre', en: '/en/about', fr: '/fr/a-propos' }
+export const aboutOf = (lang: Lang) => ABOUT_PATH[lang]
 // Âncora da página inicial na língua certa (ex.: /en#contactos)
 export const anchorOf = (lang: Lang, id: string) => `${lang === 'pt' ? '/' : homeOf(lang)}#${id}`
 

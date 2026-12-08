@@ -1,6 +1,6 @@
 import { createAdminClient, isAdminConfigured } from '@/lib/supabase/admin'
 import { SITE } from '@/lib/site-pages/render'
-import { HTML_LANG, isLang, pathOf, type Lang } from '@/lib/site-pages/i18n'
+import { ABOUT_PATH, HTML_LANG, isLang, LANGS, pathOf, type Lang } from '@/lib/site-pages/i18n'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,6 +9,7 @@ type Url = { loc: string; lastmod: string; alts: { lang: string; href: string }[
 // Páginas iniciais nas três línguas (ligadas entre si por hreflang)
 const HOMES: { lang: Lang; path: string }[] = [{ lang: 'pt', path: '/' }, { lang: 'en', path: '/en' }, { lang: 'fr', path: '/fr' }]
 const HOME_LASTMOD = '2026-12-05'
+const ABOUT_LASTMOD = '2026-12-08'
 
 export async function GET() {
   let pages: { slug: string; kind: string; updated_at: string; lang: string | null; group_id: string | null }[] = []
@@ -19,6 +20,9 @@ export async function GET() {
   }
   const homeAlts = HOMES.map(h => ({ lang: HTML_LANG[h.lang], href: `${SITE}${h.path}` }))
   const urls: Url[] = HOMES.map(h => ({ loc: `${SITE}${h.path}`, lastmod: HOME_LASTMOD, alts: homeAlts }))
+  // Página «Sobre» nas três línguas
+  const aboutAlts = LANGS.map(l => ({ lang: HTML_LANG[l], href: `${SITE}${ABOUT_PATH[l]}` }))
+  for (const l of LANGS) urls.push({ loc: `${SITE}${ABOUT_PATH[l]}`, lastmod: ABOUT_LASTMOD, alts: aboutAlts })
   for (const p of pages) {
     const lang: Lang = isLang(p.lang) ? p.lang : 'pt'
     const group = pages.filter(o => p.group_id && o.group_id === p.group_id)

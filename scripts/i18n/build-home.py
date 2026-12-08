@@ -25,7 +25,7 @@ TEXT = {
   '(chamada para a rede móvel nacional)': '(call to a Portuguese mobile)',
   '(chamada para a rede fixa nacional)': '(call to a Portuguese landline)',
   'Segunda a sexta · 9h00 – 18h00': 'Monday to Friday · 9am – 6pm',
-  'Serviços': 'Services', 'Sobre': 'About', 'Contactos': 'Contact', 'Marcar consulta': 'Book a consultation',
+  'Serviços': 'Services', 'Sobre': 'About', 'Conhecer o percurso': 'Her background', 'Contactos': 'Contact', 'Marcar consulta': 'Book a consultation',
   'Advogada · Albufeira': 'Lawyer · Albufeira', 'Advogada em Albufeira': 'Lawyer in Albufeira',
   'Aconselhamento': 'Legal advice', 'jurídico com rigor,': 'with rigour, clarity', 'clareza e': 'and a', 'proximidade.': 'personal touch.',
   'Acompanhamos pessoas e empresas em cada decisão que importa, com a atenção de quem conhece cada caso pelo nome.': 'We support individuals and businesses in every decision that matters, with the attention of someone who knows each case by name.',
@@ -76,7 +76,7 @@ TEXT = {
   '(chamada para a rede móvel nacional)': '(appel vers un mobile portugais)',
   '(chamada para a rede fixa nacional)': '(appel vers un fixe portugais)',
   'Segunda a sexta · 9h00 – 18h00': 'Du lundi au vendredi · 9h00 – 18h00',
-  'Serviços': 'Domaines', 'Sobre': 'À propos', 'Contactos': 'Contact', 'Marcar consulta': 'Prendre rendez-vous',
+  'Serviços': 'Domaines', 'Sobre': 'À propos', 'Conhecer o percurso': 'Découvrir son parcours', 'Contactos': 'Contact', 'Marcar consulta': 'Prendre rendez-vous',
   'Advogada · Albufeira': 'Avocate · Albufeira', 'Advogada em Albufeira': 'Avocate à Albufeira',
   'Aconselhamento': 'Un conseil', 'jurídico com rigor,': 'juridique rigoureux,', 'clareza e': 'clair et', 'proximidade.': 'proche de vous.',
   'Acompanhamos pessoas e empresas em cada decisão que importa, com a atenção de quem conhece cada caso pelo nome.': 'Nous accompagnons particuliers et entreprises dans chaque décision importante, avec l’attention de qui connaît chaque dossier par son nom.',
@@ -185,6 +185,9 @@ def build(lang: str) -> list[str]:
     # Opções do formulário: o valor enviado continua em português (as leads ficam com a área certa)
     for pt in ['Direito Imobiliário', 'Comercial e Societário', 'Família e Sucessões', 'Direito do Trabalho', 'Contencioso e Arbitragem', 'Penal e Penitenciário', 'Outro assunto']:
         body = body.replace(f'<option>{pt}</option>', f'<option value="{pt}">{pt}</option>')
+
+    # Página «Sobre» na língua
+    body = body.replace('href="/sobre"', {'en': 'href="/en/about"', 'fr': 'href="/fr/a-propos"'}[lang])
 
     # Áreas de prática: ligações para as páginas na língua
     for pt, tr in AREAS.items():

@@ -6,7 +6,7 @@ import 'server-only'
 export const SITE = 'https://www.oliveiralegal.com'
 export const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)?$/
 
-import { anchorOf, HTML_LANG, homeOf, isLang, LANG_NAME, LANGS, OG_LOCALE, pathOf, T, type Lang } from './i18n'
+import { aboutOf, anchorOf, HTML_LANG, homeOf, isLang, LANG_NAME, LANGS, OG_LOCALE, pathOf, T, type Lang } from './i18n'
 
 export type FaqItem = { q: string; a: string }
 export type SitePage = {
@@ -22,7 +22,7 @@ export { pathOf }
 const langOf = (v: unknown): Lang => (isLang(v) ? v : 'pt')
 const fmtDay = (d: string, locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Lisbon' }).format(new Date(d.length === 10 ? `${d}T12:00:00Z` : d))
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 // Texto simples → HTML: **negrito**, [texto](/ligacao) (só ligações internas, https ou e-mail/telefone)
 function inline(s: string): string {
@@ -89,7 +89,7 @@ export const faqText = (faq: FaqItem[]) => faq.map(f => `${f.q}\n${f.a}`).join('
 
 const plain = (s: string) => s.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
 
-const CONSENT = `<script>
+export const CONSENT = `<script>
 /* Google Consent Mode v2 — tudo negado por defeito; o gestor de cookies atualiza conforme a escolha */
 window.dataLayer=window.dataLayer||[];
 function gtag(){dataLayer.push(arguments)}
@@ -103,7 +103,7 @@ function gtag(){dataLayer.push(arguments)}
 <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PMW4M3RW"></script>
 <script>gtag('js', new Date());</script>`
 
-const ARROW = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12H20M13 5L20 12L13 19" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'
+export const ARROW = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12H20M13 5L20 12L13 19" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'
 
 export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: boolean; alternates?: Alternate[] } = {}): string {
   const lang = langOf(p.lang)
@@ -204,7 +204,7 @@ ${opts.preview ? `<p class="svcp-preview">${t.preview}</p>` : ''}
 <header class="svcp-head">
   <div class="svcp-wrap svcp-head__in">
     <a class="svcp-head__brand" href="${home}" aria-label="${t.homeAria}"><img class="svcp-head__logo" src="/assets/brand/logo-site.svg" alt="" width="820" height="236"></a>
-    <nav class="svcp-head__nav" aria-label="${t.navAria}"><a class="link" href="${anchorOf(lang, 'servicos')}">${t.practiceAreas}</a><a class="link" href="${anchorOf(lang, 'sobre')}">${t.about}</a><a class="link" href="${book}">${t.contacts}</a></nav>
+    <nav class="svcp-head__nav" aria-label="${t.navAria}"><a class="link" href="${anchorOf(lang, 'servicos')}">${t.practiceAreas}</a><a class="link" href="${aboutOf(lang)}">${t.about}</a><a class="link" href="${book}">${t.contacts}</a></nav>
     <nav class="lang-switch" aria-label="${t.langAria}">${switcher}</nav>
     <a class="hero__btn hero__btn--solid svcp-head__cta" href="${book}" data-cta="marcar">${t.book}${ARROW}</a>
   </div>
