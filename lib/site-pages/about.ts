@@ -206,7 +206,7 @@ export function renderAbout(lang: Lang, services: PageLink[]): string {
     {
       '@context': 'https://schema.org', '@type': 'ProfilePage', '@id': `${url}#pagina`, url, name: c.title, inLanguage: HTML_LANG[lang],
       mainEntity: {
-        '@type': 'Person', '@id': `${SITE}/#margarida`, name: 'Margarida A. Oliveira', jobTitle: t.jobTitle,
+        '@type': 'Person', '@id': `${SITE}/#margarida`, name: 'Margarida A. Oliveira', jobTitle: t.jobTitle, sameAs: ['https://www.linkedin.com/in/margarida-a-oliveira-a43a022b5/'],
         image: `${SITE}/assets/img/advogada-900.webp`, worksFor: { '@id': `${SITE}/#escritorio` },
         alumniOf: { '@type': 'CollegeOrUniversity', name: 'Universidade Católica Portuguesa' },
         memberOf: { '@type': 'Organization', name: 'Ordem dos Advogados', url: 'https://portal.oa.pt' },

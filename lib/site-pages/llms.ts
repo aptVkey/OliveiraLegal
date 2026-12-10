@@ -7,7 +7,7 @@ import { ABOUT_PATH, isLang, pathOf, type Lang } from './i18n'
 export type LlmsRow = { slug: string; kind: string; lang: string | null; title: string; meta_description: string | null; topic: string | null }
 
 const clean = (s: string | null | undefined) =>
-  (s ?? '').replace(/\s*[|·]\s*Margarida A\. Oliveira.*$/, '').replace(/\s+/g, ' ').trim()
+  (s ?? '').replace(/\s*\|.*$/, '').replace(/\s*·\s*Margarida A\. Oliveira.*$/, '').replace(/\s+/g, ' ').trim()
 const link = (r: LlmsRow, withDesc: boolean) => {
   const lang: Lang = isLang(r.lang) ? r.lang : 'pt'
   const desc = withDesc ? clean(r.meta_description) : ''
@@ -31,6 +31,7 @@ Os guias explicam a lei portuguesa em termos gerais e não substituem uma consul
 
 - [Página inicial](${SITE}/): áreas de prática, perguntas frequentes e formulário de contacto
 - [Sobre Margarida A. Oliveira](${SITE}${ABOUT_PATH.pt}): percurso, formação, inscrição na Ordem e forma de trabalhar
+- [LinkedIn](https://www.linkedin.com/in/margarida-a-oliveira-a43a022b5/) · [Google Maps](https://share.google/DmufxaSFqhO32FxLx)
 - [English: home](${SITE}/en) · [About](${SITE}${ABOUT_PATH.en})
 - [Français : accueil](${SITE}/fr) · [À propos](${SITE}${ABOUT_PATH.fr})
 `
