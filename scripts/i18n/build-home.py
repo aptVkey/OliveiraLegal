@@ -239,6 +239,7 @@ def build(lang: str) -> list[str]:
                 node['inLanguage'] = hd['html']
             if node.get('@type') == 'Person':
                 node['jobTitle'] = {'en': 'Lawyer', 'fr': 'Avocate'}[lang]
+                node['url'] = SITE + {'en': '/en/about', 'fr': '/fr/a-propos'}[lang]
         return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False) + '</script>'
     head = re.sub(r'<script type="application/ld\+json">(\{"@context": "https://schema.org", "@graph".*?)</script>', ld_fix, head, count=1, flags=re.S)
 
