@@ -31,7 +31,7 @@ Os guias explicam a lei portuguesa em termos gerais e não substituem uma consul
 
 - [Página inicial](${SITE}/): áreas de prática, perguntas frequentes e formulário de contacto
 - [Sobre Margarida A. Oliveira](${SITE}${ABOUT_PATH.pt}): percurso, formação, inscrição na Ordem e forma de trabalhar
-- [LinkedIn](https://www.linkedin.com/in/margarida-a-oliveira-a43a022b5/) · [Google Maps](https://share.google/DmufxaSFqhO32FxLx)
+- [LinkedIn](https://www.linkedin.com/in/margarida-a-oliveira-a43a022b5/) · [Google Maps](https://maps.google.com/?cid=12841964359839193768)
 - [English: home](${SITE}/en) · [About](${SITE}${ABOUT_PATH.en})
 - [Français : accueil](${SITE}/fr) · [À propos](${SITE}${ABOUT_PATH.fr})
 `
