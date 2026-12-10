@@ -15,12 +15,12 @@ export function SeoFields({ title, description, url }: { title: string; descript
   return (
     <>
       <div className="field">
-        <div className="sp-label"><label htmlFor="title">Título para o Google</label><Counter n={t.length} min={10} max={70} /></div>
-        <input id="title" name="title" maxLength={70} required value={t} onChange={e => setT(e.target.value)} placeholder="Advogada de Direito Imobiliário em Albufeira | Margarida A. Oliveira" />
+        <div className="sp-label"><label htmlFor="title">Título para o Google</label><Counter n={t.length} min={10} max={65} /></div>
+        <input id="title" name="title" maxLength={65} required value={t} onChange={e => setT(e.target.value)} placeholder="Advogada de Direito Imobiliário em Albufeira | M. A. Oliveira" />
       </div>
       <div className="field">
-        <div className="sp-label"><label htmlFor="meta_description">Descrição para o Google</label><Counter n={d.length} min={50} max={170} /></div>
-        <textarea id="meta_description" name="meta_description" maxLength={170} rows={3} required value={d} onChange={e => setD(e.target.value)} />
+        <div className="sp-label"><label htmlFor="meta_description">Descrição para o Google</label><Counter n={d.length} min={50} max={160} /></div>
+        <textarea id="meta_description" name="meta_description" maxLength={160} rows={3} required value={d} onChange={e => setD(e.target.value)} />
       </div>
       <div className="sp-serp" aria-label="Pré-visualização no Google">
         <p className="sp-serp__url">{crumbs[0]}{crumbs.length > 1 && <span> › {crumbs.slice(1).join(' › ')}</span>}</p>
