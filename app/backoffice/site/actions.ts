@@ -29,6 +29,8 @@ function fields(fd: FormData) {
     sort: Math.round(num(fd, 'sort') ?? 0),
     topic: str(fd, 'topic')?.toLowerCase() ?? null,
     reviewed_at: str(fd, 'reviewed_at'),
+    legal_basis: str(fd, 'legal_basis'),
+    review_notes: str(fd, 'review_notes'),
     lang: str(fd, 'lang') ?? 'pt',
     translation_of: str(fd, 'lang') && str(fd, 'lang') !== 'pt' ? str(fd, 'translation_of') : null,
   }
@@ -46,6 +48,8 @@ function check(f: ReturnType<typeof fields>): string | null {
   if (f.faq.length > 20) return 'Máximo de 20 perguntas frequentes.'
   if (f.topic && !/^[a-z0-9]+(-[a-z0-9]+)*(\/[a-z0-9]+(-[a-z0-9]+)*)?$/.test(f.topic)) return 'Tema inválido: use letras minúsculas sem acentos e hífenes, e opcionalmente um subtema depois de / (ex.: imobiliario ou familia-e-sucessoes/divorcio-e-filhos).'
   if (f.reviewed_at && !/^\d{4}-\d{2}-\d{2}$/.test(f.reviewed_at)) return 'Data de revisão inválida.'
+  if ((f.legal_basis?.length ?? 0) > 6000) return 'A base legal tem no máximo 6000 caracteres.'
+  if ((f.review_notes?.length ?? 0) > 6000) return 'As notas de revisão têm no máximo 6000 caracteres.'
   return null
 }
 
@@ -54,6 +58,9 @@ export async function savePage(_: FormState, fd: FormData): Promise<FormState> {
   if (me.role !== 'socio') return { error: 'Só um sócio pode editar as páginas do site.' }
   const id = str(fd, 'id')
   const f = fields(fd)
+  // «Aprovar revisão»: grava com a data de hoje; a base legal passa a aparecer no site
+  const approve = str(fd, 'intent') === 'aprovar'
+  if (approve) f.reviewed_at = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Lisbon' }).format(new Date())
   const problem = check(f)
   if (problem) return { error: problem }
   const db = await createClient()
@@ -72,6 +79,9 @@ export async function savePage(_: FormState, fd: FormData): Promise<FormState> {
   revalidatePath(`/backoffice/site/${id}`)
   const urls = [...(f.status === 'publicada' ? [pageUrl(f)] : []), ...(before?.status === 'publicada' ? [pageUrl(before)] : [])]
   after(() => notifyIndexNow(urls))
+  if (approve) return { ok: true, message: f.status === 'publicada'
+    ? 'Revisão aprovada. A página mostra «Revisto por Margarida A. Oliveira» e a base legal em até 5 minutos.'
+    : 'Revisão aprovada. A base legal e a data de revisão aparecem quando a página for publicada.' }
   return { ok: true, message: f.status === 'publicada'
     ? 'Guardada e publicada. As alterações aparecem no site em até 5 minutos.'
     : 'Rascunho guardado. Só a equipa a vê, na pré-visualização.' }

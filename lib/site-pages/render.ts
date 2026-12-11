@@ -14,6 +14,8 @@ export type SitePage = {
   eyebrow: string | null; h1: string; intro: string; body: string; faq: FaqItem[]
   published_at: string | null; updated_at: string; topic?: string | null; reviewed_at?: string | null
   lang?: string | null; group_id?: string | null
+  // Base legal: o site só a recebe depois da revisão (função site_page_public, migração 0071); a pré-visualização mostra a proposta
+  legal_basis?: string | null
 }
 export type PageLink = { slug: string; nav_label: string; kind: string; city: string; topic?: string | null; lang?: string | null; group_id?: string | null }
 export type Alternate = { lang: Lang; href: string }
@@ -239,6 +241,11 @@ ${t.cardList.map(i => `          <li>${i}</li>`).join('\n')}
 
   <div class="svcp-wrap svcp-content">
 ${sectionsHtml(p.body)}
+
+  ${p.legal_basis?.trim() ? `<section class="svcp-sec svcp-legal" aria-labelledby="legal-title">
+    <div class="svcp-sec__head"><h2 id="legal-title" class="svcp-sec__title">${t.legalTitle}</h2></div>
+    <div class="svcp-sec__body svcp-prose">${bodyHtml(p.legal_basis)}</div>
+  </section>` : ''}
 
   ${faq.length ? `<section class="svcp-sec" aria-labelledby="faq-title">
     <div class="svcp-sec__head"><h2 id="faq-title" class="svcp-sec__title">${t.faqTitle}</h2></div>

@@ -788,6 +788,9 @@ button.link{background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .sp-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.1rem 1.25rem}
 .sp-row--head{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
 .sp-row--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.sp-review__head{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.25rem}
+.sp-review__head h2{margin:0}
+.sp-review__approve{align-self:end}
 .sp-row .field .small{margin-top:-.1rem}
 .sp-label{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
 .sp-count{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}

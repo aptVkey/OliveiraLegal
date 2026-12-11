@@ -5,7 +5,7 @@ import { isSupabaseConfigured } from '@/lib/supabase/config'
 import { anchorOf, HOME_AREAS, HOME_PLACES, isLang, pathOf, sectionOf, type Lang, type Section } from './i18n'
 import { renderPage, SLUG, type Alternate, type PageLink, type SitePage } from './render'
 
-const COLS = 'id, slug, kind, city, nav_label, title, meta_description, eyebrow, h1, intro, body, faq, published_at, updated_at, topic, reviewed_at, lang, translation_of'
+const COLS = 'id, slug, kind, city, nav_label, title, meta_description, eyebrow, h1, intro, body, faq, published_at, updated_at, topic, reviewed_at, lang, translation_of, legal_basis'
 
 const html = (body: string, cache: string, status = 200) =>
   new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': cache } })

@@ -10,7 +10,8 @@ import { FilterSelect } from '@/components/filter-select'
 import { LANG_NAME, LANGS, isLang, pathOf } from '@/lib/site-pages/i18n'
 import { Pagination } from '@/components/pagination'
 import { fetchAll, paging, slicePage } from '@/lib/paging'
-import { categoryOptions, filterPages, isFiltered, topicLabel, type PageFilters } from '@/lib/site-pages/admin-filters'
+import { categoryOptions, filterPages, isFiltered, REVIEW_OPTIONS, reviewState, topicLabel, type PageFilters } from '@/lib/site-pages/admin-filters'
+import { fmtDate } from '@/lib/format'
 
 export const metadata: Metadata = { title: 'Páginas do site' }
 
@@ -23,7 +24,7 @@ export default async function SitePages({ searchParams }: { searchParams: Promis
   const db = await createClient()
   // Todas as páginas (em blocos de 1000), filtradas e paginadas em memória
   const all = await fetchAll((from, to) => db.from('site_pages')
-    .select('id, slug, kind, city, nav_label, title, status, updated_at, published_at, topic, lang')
+    .select('id, slug, kind, city, nav_label, title, status, updated_at, published_at, topic, lang, reviewed_at, legal_basis')
     .order('lang').order('kind').order('sort').order('nav_label').order('id').range(from, to))
   const categories = categoryOptions(all)
   const matches = filterPages(all, sp)
@@ -42,6 +43,7 @@ export default async function SitePages({ searchParams }: { searchParams: Promis
           <FilterSelect param="categoria" label="Categoria" allLabel="Todas as categorias" options={categories} />
           <FilterSelect param="lingua" label="Língua" allLabel="Todas as línguas" options={LANGS.map(l => ({ value: l, label: LANG_NAME[l] }))} />
           <FilterSelect param="estado" label="Estado" allLabel="Todos os estados" options={[{ value: 'rascunho', label: 'Rascunho' }, { value: 'publicada', label: 'Publicada' }]} />
+          <FilterSelect param="revisao" label="Revisão" allLabel="Toda a revisão" options={REVIEW_OPTIONS} />
           <span className="small muted">{filtered ? `${matches.length} de ${all.length} páginas` : `${all.length} páginas`}</span>
           {filtered && <Link className="small" href="/backoffice/site">Limpar filtros</Link>}
         </div>
@@ -53,7 +55,7 @@ export default async function SitePages({ searchParams }: { searchParams: Promis
       ) : (
         <div className="card table-wrap">
           <table className="table">
-            <thead><tr><th>Página</th><th>Língua</th><th>Endereço</th><th>Tipo</th><th>Estado</th><th>Atualizada</th></tr></thead>
+            <thead><tr><th>Página</th><th>Língua</th><th>Endereço</th><th>Tipo</th><th>Estado</th><th>Revisão</th><th>Atualizada</th></tr></thead>
             <tbody>
               {rows.map(p => (
                 <tr key={p.id}>
@@ -62,6 +64,8 @@ export default async function SitePages({ searchParams }: { searchParams: Promis
                   <td className="small"><a href={pathOf(p.kind, p.slug, isLang(p.lang) ? p.lang : 'pt')} target="_blank" rel="noopener">{pathOf(p.kind, p.slug, isLang(p.lang) ? p.lang : 'pt')}</a></td>
                   <td className="small">{KIND[p.kind] ?? p.kind}{p.topic && <div className="muted">{topicLabel(p.topic)}</div>}</td>
                   <td>{p.status === 'publicada' ? <Badge tone="ok">Publicada</Badge> : <Badge tone="warn">Rascunho</Badge>}</td>
+                  <td className="small">{reviewState(p) === 'revistas' ? <span className="muted">{fmtDate(p.reviewed_at)}</span>
+                    : reviewState(p) === 'por-aprovar' ? <Link href={`/backoffice/site/${p.id}#revisao`}><Badge tone="warn">Por aprovar</Badge></Link> : <span className="muted">—</span>}</td>
                   <td className="small">{fmtDateTime(p.updated_at)}</td>
                 </tr>
               ))}
@@ -70,7 +74,7 @@ export default async function SitePages({ searchParams }: { searchParams: Promis
         </div>
       )}
       <Pagination info={info} path="/backoffice/site" label="páginas"
-        params={{ q: sp.q?.trim() || undefined, categoria: sp.categoria, lingua: sp.lingua, estado: sp.estado }} />
+        params={{ q: sp.q?.trim() || undefined, categoria: sp.categoria, lingua: sp.lingua, estado: sp.estado, revisao: sp.revisao }} />
     </>
   )
 }

@@ -40,7 +40,7 @@ type Dict = {
   home: string; practiceAreas: string; about: string; contacts: string; book: string; skip: string
   homeAria: string; navAria: string; crumbsAria: string; guides: string; orCall: string
   firstConsult: string; cardList: string[]; role: string; landline: string; hours: string
-  faqTitle: string; helpTitle: string; helpText: (link: string) => string
+  faqTitle: string; legalTitle: string; helpTitle: string; helpText: (link: string) => string
   otherGuides: string; guidesAndFaq: string; otherAreas: string; otherPlaces: string
   ctaTitle: string; ctaText: string; footerAria: string; homePage: string
   preview: string; reviewedBy: (name: string, date: string) => string; jobTitle: string; dateLocale: string; langAria: string
@@ -54,7 +54,7 @@ export const T: Record<Lang, Dict> = {
     firstConsult: 'Primeira consulta',
     cardList: ['Presencial em Albufeira ou online, por videochamada', 'Proposta de honorários clara antes de começar', 'Sigilo profissional em todas as fases', 'Mais de 15 anos de experiência'],
     role: 'Advogada · Albufeira', landline: '(chamada para a rede fixa nacional)', hours: 'Segunda a sexta · 9h00 – 18h00',
-    faqTitle: 'Perguntas frequentes', helpTitle: 'Precisa de ajuda com o seu caso?',
+    faqTitle: 'Perguntas frequentes', legalTitle: 'Base legal', helpTitle: 'Precisa de ajuda com o seu caso?',
     helpText: link => `Este guia dá uma visão geral. Cada caso tem particularidades que só uma análise concreta resolve. Veja como acompanhamos estes assuntos na área de ${link} ou marque uma consulta.`,
     otherGuides: 'Outros guias', guidesAndFaq: 'Guias e perguntas frequentes', otherAreas: 'Outras áreas de prática', otherPlaces: 'Outras localidades',
     ctaTitle: 'Fale connosco sobre o seu caso', ctaText: 'Consultas presenciais no escritório em Albufeira ou online, por videochamada. Respondemos com a brevidade possível.',
@@ -69,7 +69,7 @@ export const T: Record<Lang, Dict> = {
     firstConsult: 'First consultation',
     cardList: ['In person in Albufeira or online, by video call', 'A clear fee proposal before any work starts', 'Professional confidentiality at every stage', 'Over 15 years of experience'],
     role: 'Lawyer · Albufeira', landline: '(call to a Portuguese landline)', hours: 'Monday to Friday · 9am – 6pm',
-    faqTitle: 'Frequently asked questions', helpTitle: 'Need help with your case?',
+    faqTitle: 'Frequently asked questions', legalTitle: 'Legal basis', helpTitle: 'Need help with your case?',
     helpText: link => `This guide gives a general overview. Every case has details that only a specific review can resolve. See how we handle these matters in ${link} or book a consultation.`,
     otherGuides: 'Other guides', guidesAndFaq: 'Guides and FAQs', otherAreas: 'Other practice areas', otherPlaces: 'Other places',
     ctaTitle: 'Talk to us about your case', ctaText: 'In-person consultations at the office in Albufeira or online, by video call. We reply as soon as possible.',
@@ -84,7 +84,7 @@ export const T: Record<Lang, Dict> = {
     firstConsult: 'Première consultation',
     cardList: ['Au cabinet à Albufeira ou en ligne, par visioconférence', 'Une proposition d’honoraires claire avant de commencer', 'Secret professionnel à chaque étape', 'Plus de 15 ans d’expérience'],
     role: 'Avocate · Albufeira', landline: '(appel vers un fixe portugais)', hours: 'Du lundi au vendredi · 9h00 – 18h00',
-    faqTitle: 'Questions fréquentes', helpTitle: 'Besoin d’aide pour votre dossier ?',
+    faqTitle: 'Questions fréquentes', legalTitle: 'Base légale', helpTitle: 'Besoin d’aide pour votre dossier ?',
     helpText: link => `Ce guide donne une vue d’ensemble. Chaque dossier a ses particularités, que seule une analyse concrète permet de traiter. Découvrez comment nous accompagnons ces questions dans ${link} ou prenez rendez-vous.`,
     otherGuides: 'Autres guides', guidesAndFaq: 'Guides et questions fréquentes', otherAreas: 'Autres domaines d’intervention', otherPlaces: 'Autres localités',
     ctaTitle: 'Parlons de votre dossier', ctaText: 'Consultations au cabinet à Albufeira ou en ligne, par visioconférence. Nous vous répondons dans les meilleurs délais.',

@@ -8,6 +8,7 @@ import { isLang, LANG_NAME, pathOf } from '@/lib/site-pages/i18n'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { BackLink, Badge, PageHead } from '@/components/ui'
+import { fmtDate } from '@/lib/format'
 import { createTranslation, deletePage, savePage } from '../actions'
 
 export const metadata: Metadata = { title: 'Editar página do site' }
@@ -80,6 +81,31 @@ export default async function EditSitePage({ params, searchParams }: { params: P
             </div>
           </section>
 
+          <section className="card" id="revisao">
+            <div className="sp-review__head">
+              <h2>Revisão jurídica</h2>
+              {v('reviewed_at') ? <Badge tone="ok">Revista em {fmtDate(v('reviewed_at'))}</Badge>
+                : v('legal_basis') ? <Badge tone="warn">Base legal por aprovar</Badge> : <Badge tone="off">Por rever</Badge>}
+            </div>
+            <div className="sp-fields">
+              <div className="field"><label htmlFor="legal_basis">Base legal</label>
+                <textarea id="legal_basis" name="legal_basis" rows={8} maxLength={6000} defaultValue={v('legal_basis')} />
+                <p className="small muted">Uma linha por diploma: <code>- [Diploma, artigo](endereço): o que regula.</code> Aparece no fim da página, só depois de a revisão ser aprovada.</p></div>
+              <div className="field"><label htmlFor="review_notes">Pontos a confirmar</label>
+                <textarea id="review_notes" name="review_notes" rows={6} maxLength={6000} defaultValue={v('review_notes')} />
+                <p className="small muted">Notas internas: nunca aparecem no site. Corrija o texto da página ou a base legal e apague os pontos resolvidos.</p></div>
+              <div className="sp-row">
+                <div className="field"><label htmlFor="reviewed_at">Revisto em</label>
+                  <input id="reviewed_at" name="reviewed_at" type="date" defaultValue={v('reviewed_at')} />
+                  <p className="small muted">Nos guias, mostra «Revisto por Margarida A. Oliveira» com esta data.</p></div>
+                <div className="field sp-review__approve">
+                  <SubmitButton name="intent" value="aprovar" className="btn btn--sm" confirmLabel="Aprovar"
+                    confirm="Aprovar a revisão com a data de hoje? Se a página estiver publicada, a base legal e a linha «Revisto por» passam a aparecer no site.">Aprovar revisão</SubmitButton>
+                  <p className="small muted">Grava as alterações e marca a página como revista hoje.</p></div>
+              </div>
+            </div>
+          </section>
+
           <section className="card">
             <h2>Perguntas frequentes</h2>
             <div className="field"><label htmlFor="faq" className="sr-only">Perguntas frequentes</label>
@@ -126,15 +152,12 @@ export default async function EditSitePage({ params, searchParams }: { params: P
                     {(ptPages ?? []).filter(x => x.id !== id).map(x => <option key={x.id} value={x.id}>{x.nav_label}{x.kind === 'guia' ? ' (guia)' : ''}</option>)}
                   </select></div>
               )}
-              <div className="sp-row sp-row--3">
-                <div className="field"><label htmlFor="reviewed_at">Revisto em</label>
-                  <input id="reviewed_at" name="reviewed_at" type="date" defaultValue={v('reviewed_at')} /></div>
+              <div className="sp-row">
                 <div className="field"><label htmlFor="city">Cidade</label>
                   <input id="city" name="city" maxLength={60} defaultValue={v('city', 'Albufeira')} /></div>
                 <div className="field"><label htmlFor="sort">Ordem</label>
                   <input id="sort" name="sort" inputMode="numeric" defaultValue={String(p?.sort ?? 0)} /></div>
               </div>
-              <p className="small muted">«Revisto em» mostra nos guias a linha «Revisto por Margarida A. Oliveira» com esta data.</p>
             </div>
           </section>
 
