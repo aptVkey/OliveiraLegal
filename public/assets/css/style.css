@@ -854,3 +854,10 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 .svcp-head .lang-switch{margin-left:1.25rem;color:var(--olive)}
 @media (max-width:64em){.svcp-head .lang-switch{margin-left:auto}.svcp-head__cta{margin-left:1rem}}
 @media (max-width:47.5em){.topbar__contacts{width:auto;flex:1}}
+/* Rodapé das páginas do site: localidades e áreas (ligações para todas as páginas) */
+.legal-foot__map{display:grid;grid-template-columns:2fr 1fr;gap:2rem 3rem;padding-block:.5rem 2rem;margin-bottom:1.5rem;border-bottom:1px solid rgba(243,239,229,.18)}
+.legal-foot__h{margin:0 0 .9rem;font-size:.6875rem;letter-spacing:.16em;text-transform:uppercase;color:rgba(243,239,229,.72)}
+.legal-foot__map nav{display:block}
+.legal-foot__map ul{list-style:none;align-items:baseline;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.55rem 1.4rem;font-size:.8125rem;letter-spacing:.02em}
+.legal-foot__map a{color:var(--ivory)}
+@media (max-width:48rem){.legal-foot__map{grid-template-columns:1fr}}

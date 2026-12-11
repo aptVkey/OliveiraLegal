@@ -34,7 +34,9 @@ export const HOME_AREAS: Record<Lang, string[]> = {
   fr: ['droit-immobilier', 'droit-des-affaires-et-des-societes', 'droit-de-la-famille-et-des-successions', 'droit-du-travail', 'contentieux-et-arbitrage', 'droit-penal'],
 }
 // Localidades ligadas a partir da página inicial (/advogados/…): enquanto não houver página publicada, o visitante vai para os contactos
-export const HOME_PLACES: Record<Lang, string[]> = { pt: ['guia', 'paderne', 'ferreiras', 'olhos-de-agua', 'loule', 'silves', 'lagoa', 'portimao', 'faro', 'olhao'], en: [], fr: [] }
+// Localidades ligadas a partir das páginas iniciais: enquanto não estiverem publicadas, o endereço leva aos contactos (em vez de 404)
+const PLACES = ['albufeira', 'guia', 'paderne', 'ferreiras', 'olhos-de-agua', 'loule', 'silves', 'lagoa', 'portimao', 'lagos', 'faro', 'olhao', 'sao-bras-de-alportel', 'tavira', 'vila-real-de-santo-antonio']
+export const HOME_PLACES: Record<Lang, string[]> = { pt: PLACES, en: PLACES, fr: PLACES }
 
 type Dict = {
   home: string; practiceAreas: string; about: string; contacts: string; book: string; skip: string
@@ -42,7 +44,7 @@ type Dict = {
   firstConsult: string; cardList: string[]; role: string; landline: string; hours: string
   faqTitle: string; legalTitle: string; helpTitle: string; helpText: (link: string) => string
   otherGuides: string; guidesAndFaq: string; otherAreas: string; otherPlaces: string
-  ctaTitle: string; ctaText: string; footerAria: string; homePage: string
+  ctaTitle: string; ctaText: string; footerAria: string; homePage: string; footPlaces: string
   preview: string; reviewedBy: (name: string, date: string) => string; jobTitle: string; dateLocale: string; langAria: string
 }
 
@@ -58,7 +60,7 @@ export const T: Record<Lang, Dict> = {
     helpText: link => `Este guia dá uma visão geral. Cada caso tem particularidades que só uma análise concreta resolve. Veja como acompanhamos estes assuntos na área de ${link} ou marque uma consulta.`,
     otherGuides: 'Outros guias', guidesAndFaq: 'Guias e perguntas frequentes', otherAreas: 'Outras áreas de prática', otherPlaces: 'Outras localidades',
     ctaTitle: 'Fale connosco sobre o seu caso', ctaText: 'Consultas presenciais no escritório em Albufeira ou online, por videochamada. Respondemos com a brevidade possível.',
-    footerAria: 'Ligações', homePage: 'Página inicial',
+    footerAria: 'Ligações', homePage: 'Página inicial', footPlaces: 'Advogados no Algarve',
     preview: 'Pré-visualização · esta página ainda não está publicada e só a equipa a vê.',
     reviewedBy: (n, d) => `Revisto por <strong>${n}</strong>, advogada · ${d}`, jobTitle: 'Advogada', dateLocale: 'pt-PT', langAria: 'Língua',
   },
@@ -73,7 +75,7 @@ export const T: Record<Lang, Dict> = {
     helpText: link => `This guide gives a general overview. Every case has details that only a specific review can resolve. See how we handle these matters in ${link} or book a consultation.`,
     otherGuides: 'Other guides', guidesAndFaq: 'Guides and FAQs', otherAreas: 'Other practice areas', otherPlaces: 'Other places',
     ctaTitle: 'Talk to us about your case', ctaText: 'In-person consultations at the office in Albufeira or online, by video call. We reply as soon as possible.',
-    footerAria: 'Links', homePage: 'Home page',
+    footerAria: 'Links', homePage: 'Home page', footPlaces: 'Lawyers in the Algarve',
     preview: 'Preview · this page is not published yet and only the team can see it.',
     reviewedBy: (n, d) => `Reviewed by <strong>${n}</strong>, lawyer · ${d}`, jobTitle: 'Lawyer', dateLocale: 'en-GB', langAria: 'Language',
   },
@@ -88,7 +90,7 @@ export const T: Record<Lang, Dict> = {
     helpText: link => `Ce guide donne une vue d’ensemble. Chaque dossier a ses particularités, que seule une analyse concrète permet de traiter. Découvrez comment nous accompagnons ces questions dans ${link} ou prenez rendez-vous.`,
     otherGuides: 'Autres guides', guidesAndFaq: 'Guides et questions fréquentes', otherAreas: 'Autres domaines d’intervention', otherPlaces: 'Autres localités',
     ctaTitle: 'Parlons de votre dossier', ctaText: 'Consultations au cabinet à Albufeira ou en ligne, par visioconférence. Nous vous répondons dans les meilleurs délais.',
-    footerAria: 'Liens', homePage: 'Page d’accueil',
+    footerAria: 'Liens', homePage: 'Page d’accueil', footPlaces: 'Avocats en Algarve',
     preview: 'Aperçu · cette page n’est pas encore publiée et seule l’équipe peut la voir.',
     reviewedBy: (n, d) => `Relu par <strong>${n}</strong>, avocate · ${d}`, jobTitle: 'Avocate', dateLocale: 'fr-FR', langAria: 'Langue',
   },

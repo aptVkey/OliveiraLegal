@@ -107,6 +107,26 @@ function gtag(){dataLayer.push(arguments)}
 
 export const ARROW = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12H20M13 5L20 12L13 19" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'
 
+// Rodapé das páginas do site: todas as localidades e áreas publicadas na língua, para que qualquer página
+// fique a um clique das outras (ajuda o Google a encontrar e indexar todas)
+export function footerHtml(lang: Lang, list: PageLink[]): string {
+  const t = T[lang]
+  const same = list.filter(o => langOf(o.lang) === lang)
+  const links = (items: PageLink[]) => items.map(o => `<li><a class="link" href="${pathOf(o.kind, o.slug, lang)}">${esc(o.kind === 'cidade' ? o.city : o.nav_label)}</a></li>`).join('')
+  const places = same.filter(o => o.kind === 'cidade')
+  const areas = same.filter(o => o.kind === 'servico')
+  return `<footer class="legal-foot">
+  ${places.length || areas.length ? `<div class="svcp-wrap legal-foot__map">
+    ${places.length ? `<nav aria-labelledby="foot-places"><p id="foot-places" class="legal-foot__h">${t.footPlaces}</p><ul>${links(places)}</ul></nav>` : ''}
+    ${areas.length ? `<nav aria-labelledby="foot-areas"><p id="foot-areas" class="legal-foot__h">${t.practiceAreas}</p><ul>${links(areas)}</ul></nav>` : ''}
+  </div>` : ''}
+  <div class="svcp-wrap legal-foot__in">
+    <span>© ${new Date().getFullYear()} Margarida A. Oliveira · ${t.jobTitle}</span>
+    <nav aria-label="${t.footerAria}"><a class="link" href="${homeOf(lang)}">${t.homePage}</a><a class="link" href="${aboutOf(lang)}">${t.about}</a><a class="link" href="${anchorOf(lang, 'contactos')}">${t.contacts}</a></nav>
+  </div>
+</footer>`
+}
+
 export function renderPage(p: SitePage, others: PageLink[], opts: { preview?: boolean; alternates?: Alternate[] } = {}): string {
   const lang = langOf(p.lang)
   const t = T[lang]
@@ -196,7 +216,7 @@ ${opts.preview ? '' : [...all.map(a => `<link rel="alternate" hreflang="${HTML_L
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/vendor/silktide/silktide-consent-manager.css?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=59">
+<link rel="stylesheet" href="/assets/css/style.css?v=60">
 ${ld.map(o => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 ${CONSENT}
 </head>
@@ -296,12 +316,7 @@ ${faq.map(f => `        <details class="faq__item">
     </div>
   </section>
 </main>
-<footer class="legal-foot">
-  <div class="svcp-wrap legal-foot__in">
-    <span>© ${new Date().getFullYear()} Margarida A. Oliveira · ${t.jobTitle}</span>
-    <nav aria-label="${t.footerAria}"><a class="link" href="${home}">${t.homePage}</a><a class="link" href="${book}">${t.contacts}</a></nav>
-  </div>
-</footer>
+${footerHtml(lang, same)}
 <script src="/assets/vendor/silktide/silktide-consent-manager.js?v=2" defer></script>
 <script src="/assets/js/cookies.js?v=4" defer></script>
 <script src="/assets/js/track.js?v=1" defer></script>

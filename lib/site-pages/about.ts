@@ -1,7 +1,7 @@
 import 'server-only'
 import { createAdminClient, isAdminConfigured } from '@/lib/supabase/admin'
 import { ABOUT_PATH, anchorOf, HTML_LANG, homeOf, isLang, LANG_NAME, LANGS, OG_LOCALE, pathOf, T, type Lang } from './i18n'
-import { ARROW, CONSENT, esc, SITE, type PageLink } from './render'
+import { ARROW, CONSENT, esc, footerHtml, SITE, type PageLink } from './render'
 
 // Página «Sobre» da Dra. Margarida A. Oliveira (/sobre, /en/about, /fr/a-propos).
 // Conteúdo fixo no código: percurso (LinkedIn), inscrição (Ordem dos Advogados) e temas das opiniões no Google,
@@ -181,18 +181,19 @@ const STYLE = `<style>
 </style>`
 
 export async function serveAbout(lang: Lang): Promise<Response> {
-  let services: PageLink[] = []
+  let all: PageLink[] = []
   if (isAdminConfigured) {
     const { data, error } = await createAdminClient().rpc('site_pages_public_list')
     if (error) console.error('[sobre]', error)
-    services = ((data ?? []) as PageLink[]).filter(o => o.kind === 'servico' && (isLang(o.lang) ? o.lang : 'pt') === lang)
+    all = (data ?? []) as PageLink[]
   }
-  return new Response(renderAbout(lang, services), {
+  const services = all.filter(o => o.kind === 'servico' && (isLang(o.lang) ? o.lang : 'pt') === lang)
+  return new Response(renderAbout(lang, services, all), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400' },
   })
 }
 
-export function renderAbout(lang: Lang, services: PageLink[]): string {
+export function renderAbout(lang: Lang, services: PageLink[], all: PageLink[] = services): string {
   const c = C[lang]
   const t = T[lang]
   const home = homeOf(lang)
@@ -251,7 +252,7 @@ ${LANGS.map(l => `<link rel="alternate" hreflang="${HTML_LANG[l]}" href="${SITE}
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/vendor/silktide/silktide-consent-manager.css?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=59">
+<link rel="stylesheet" href="/assets/css/style.css?v=60">
 ${STYLE}
 ${ld.map(o => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 ${CONSENT}
@@ -332,12 +333,7 @@ ${CONSENT}
     </div>
   </section>
 </main>
-<footer class="legal-foot">
-  <div class="svcp-wrap legal-foot__in">
-    <span>© ${new Date().getFullYear()} Margarida A. Oliveira · ${t.jobTitle}</span>
-    <nav aria-label="${t.footerAria}"><a class="link" href="${home}">${t.homePage}</a><a class="link" href="${book}">${t.contacts}</a></nav>
-  </div>
-</footer>
+${footerHtml(lang, all)}
 <script src="/assets/vendor/silktide/silktide-consent-manager.js?v=2" defer></script>
 <script src="/assets/js/cookies.js?v=4" defer></script>
 <script src="/assets/js/track.js?v=1" defer></script>
