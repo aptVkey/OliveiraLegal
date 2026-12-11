@@ -861,3 +861,12 @@ main{position:relative;z-index:2;background:var(--ivory);overflow-x:clip}
 .legal-foot__map ul{list-style:none;align-items:baseline;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.55rem 1.4rem;font-size:.8125rem;letter-spacing:.02em}
 .legal-foot__map a{color:var(--ivory)}
 @media (max-width:48rem){.legal-foot__map{grid-template-columns:1fr}}
+/* Botão de WhatsApp (assets/js/whatsapp.js): canto inferior direito, cores da marca; fica por baixo do menu e do aviso de cookies */
+.wa-btn{position:fixed;right:max(1.25rem,env(safe-area-inset-right));bottom:max(1.25rem,env(safe-area-inset-bottom));z-index:80;display:grid;place-items:center;width:3.5rem;height:3.5rem;border-radius:50%;background:var(--olive,#626A43);color:var(--ivory,#F3EFE5);box-shadow:0 .5rem 1.5rem rgba(54,53,47,.22),0 0 0 1px rgba(243,239,229,.25) inset;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s,background-color .35s}
+.wa-btn:hover{transform:translateY(-2px);box-shadow:0 .75rem 2rem rgba(54,53,47,.28),0 0 0 1px rgba(243,239,229,.35) inset}
+.wa-btn:focus-visible{outline:2px solid var(--olive,#626A43);outline-offset:3px}
+.wa-btn::after{content:attr(data-tip);position:absolute;right:calc(100% + .75rem);top:50%;transform:translate(.25rem,-50%);opacity:0;pointer-events:none;white-space:nowrap;padding:.45rem .8rem;border-radius:999px;background:var(--ink,#36352F);color:var(--ivory,#F3EFE5);font-size:.6875rem;letter-spacing:.12em;text-transform:uppercase;transition:opacity .25s,transform .25s}
+.wa-btn:hover::after,.wa-btn:focus-visible::after{opacity:1;transform:translate(0,-50%)}
+@media (max-width:48rem){.wa-btn{width:3.25rem;height:3.25rem}.wa-btn::after{display:none}}
+@media print{.wa-btn{display:none}}
+@media (prefers-reduced-motion:reduce){.wa-btn{transition:none}.wa-btn:hover{transform:none}}

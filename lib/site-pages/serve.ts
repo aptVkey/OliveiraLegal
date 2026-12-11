@@ -68,7 +68,7 @@ function notFound(lang: Lang) {
   const t = NF[lang]
   return html(`<!doctype html><html lang="${lang === 'pt' ? 'pt-PT' : lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex"><title>${t.title} | Margarida A. Oliveira</title>
-<link rel="stylesheet" href="/assets/css/style.css?v=59"></head>
+<link rel="stylesheet" href="/assets/css/style.css?v=61"></head>
 <body class="legal-page"><main class="legal"><div class="legal__in"><p class="eyebrow">404</p>
 <h1 class="legal__title">${t.h1}</h1><p class="legal__lead">${t.lead}</p>
 <p style="margin-top:2rem"><a class="hero__btn hero__btn--solid" href="${t.home}">${t.back}</a></p></div></main></body></html>`, 'public, max-age=0, s-maxage=60', 404)

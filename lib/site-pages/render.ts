@@ -216,7 +216,7 @@ ${opts.preview ? '' : [...all.map(a => `<link rel="alternate" hreflang="${HTML_L
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/assets/vendor/silktide/silktide-consent-manager.css?v=2">
-<link rel="stylesheet" href="/assets/css/style.css?v=60">
+<link rel="stylesheet" href="/assets/css/style.css?v=61">
 ${ld.map(o => `<script type="application/ld+json">${json(o)}</script>`).join('\n')}
 ${CONSENT}
 </head>
@@ -319,7 +319,8 @@ ${faq.map(f => `        <details class="faq__item">
 ${footerHtml(lang, same)}
 <script src="/assets/vendor/silktide/silktide-consent-manager.js?v=2" defer></script>
 <script src="/assets/js/cookies.js?v=4" defer></script>
-<script src="/assets/js/track.js?v=1" defer></script>
+<script src="/assets/js/track.js?v=2" defer></script>
+<script src="/assets/js/whatsapp.js?v=1" defer></script>
 </body>
 </html>`
 }
