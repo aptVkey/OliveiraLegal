@@ -145,15 +145,15 @@ ATTR = {
 # ── Cabeçalho (título, descrição, partilhas) ─────────────────────────────
 HEAD = {
  'en': {
-  'title': 'Lawyer in Albufeira, Algarve · Law Office | Margarida A. Oliveira',
+  'title': 'Lawyer in Albufeira, Algarve | Margarida A. Oliveira',
   'description': 'Law office in Albufeira, Algarve. A lawyer with 15+ years of experience in real estate, family, employment, corporate and criminal law. In person or online.',
   'og_description': 'Law office in Albufeira, Algarve. Legal advice with rigour, clarity and a personal touch, in person or online.',
   'og_alt': 'Margarida A. Oliveira, lawyer in Albufeira', 'site_name': 'Margarida A. Oliveira · Lawyer', 'locale': 'en_GB', 'html': 'en',
   'ld_description': 'Law office in Albufeira, Algarve. Legal advice and representation in real estate, corporate and commercial, family and inheritance, employment, litigation and arbitration, and criminal law.',
  },
  'fr': {
-  'title': 'Avocate à Albufeira, Algarve · Cabinet d’avocat | Margarida A. Oliveira',
-  'description': 'Cabinet d’avocat à Albufeira, Algarve. Plus de 15 ans d’expérience en droit immobilier, de la famille, du travail, des affaires et pénal. Au cabinet ou en ligne.',
+  'title': 'Avocate à Albufeira, Algarve | Margarida A. Oliveira',
+  'description': 'Cabinet d’avocat à Albufeira, Algarve. Plus de 15 ans d’expérience en droit immobilier, de la famille, du travail, des affaires et pénal. Sur place ou en ligne.',
   'og_description': 'Cabinet d’avocat à Albufeira, Algarve. Un conseil juridique rigoureux, clair et proche de vous, au cabinet ou en ligne.',
   'og_alt': 'Margarida A. Oliveira, avocate à Albufeira', 'site_name': 'Margarida A. Oliveira · Avocate', 'locale': 'fr_FR', 'html': 'fr',
   'ld_description': 'Cabinet d’avocat à Albufeira, Algarve. Conseil et représentation en droit immobilier, droit des affaires et des sociétés, famille et successions, droit du travail, contentieux et arbitrage, et droit pénal.',
