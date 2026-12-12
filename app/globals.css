@@ -631,6 +631,11 @@ button.link{background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .pnote__id h1{margin:.25rem 0;font:400 clamp(1.15rem,4.6vw,2rem)/1.1 var(--serif);color:var(--ivory);white-space:nowrap}
 .pnote__main{max-width:68rem;margin:0 auto;padding:1.75rem 1rem 3rem}
 .pnote__main > .alert{margin-bottom:1rem}
+.pnote__done{display:flex;gap:1rem;align-items:flex-start;margin-bottom:1.25rem;padding:1.25rem 1.5rem;background:var(--paper);border:1px solid var(--olive);border-radius:20px}
+.pnote__done-mark{flex:none;display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;background:var(--olive);color:var(--ivory)}
+.pnote__done h2{margin:.1rem 0 .35rem;font:400 1.35rem/1.2 var(--serif);color:var(--olive-deep)}
+.pnote__done p{margin:0 0 .35rem;font-size:.9rem}
+.pnote__done p:last-child{margin-bottom:0}
 .pnote__grid{display:grid;grid-template-columns:minmax(0,1fr) 19rem;gap:1.25rem;align-items:start}
 .pnote__doc,.pnote__total{background:var(--paper);border:1px solid var(--rule);border-radius:20px;padding:1.5rem}
 .pnote__parties{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem}

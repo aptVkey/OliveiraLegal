@@ -19,13 +19,13 @@ const back = (token: string, q: string) => Response.redirect(`${SITE}/nota/${tok
 export async function GET(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
   if (!TOKEN.test(token)) return new Response('Não encontrado', { status: 404 })
-  if (!isOnlinePaymentReady) return back(token, 'pagamento=indisponivel')
   const db = createAdminClient()
   const data = await loadPublicFeeNote(db, token)
   if (!data) return new Response('Não encontrado', { status: 404 })
   const { note } = data
+  // Nota já paga: o link deixa de abrir pagamentos e mostra a página da nota com «Esta nota já está paga»
   if (note.paidAt) return back(token, 'pago=1')
-  if (note.status === 'anulada' || note.total <= 0) return back(token, 'pagamento=indisponivel')
+  if (note.status === 'anulada' || note.total <= 0 || !isOnlinePaymentReady) return back(token, 'pagamento=indisponivel')
 
   // Robôs que verificam links nos e-mails não contam nem abrem pagamentos
   if (/bot|crawl|spider|preview|scan|headless|python|curl|wget/i.test(req.headers.get('user-agent') ?? '')) return back(token, 'o=link')

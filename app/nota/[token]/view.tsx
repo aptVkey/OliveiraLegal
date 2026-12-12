@@ -24,11 +24,24 @@ export function PublicNote({ note, tpl, token, origin, canPay, sp }: {
       </header>
 
       <main className="pnote__main">
-        {cancelled && <p className="alert alert--error">Esta nota de honorários foi anulada.</p>}
-        {note.paidAt && <p className="alert alert--info" role="status">Pagamento recebido a {fmtDate(note.paidAt)}. Obrigado.</p>}
+        {cancelled && <p className="alert alert--error" role="status">Esta nota de honorários foi anulada e não pode ser paga.</p>}
+        {note.paidAt && (
+          <section className="pnote__done" role="status" aria-labelledby="pnote-done">
+            <span className="pnote__done-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            </span>
+            <div>
+              <h2 id="pnote-done">Esta nota já está paga</h2>
+              <p>Pagamento de {eur(note.paidAmount ?? note.total)} recebido a {fmtDate(note.paidAt)}{note.paidMethod === 'stripe' || !note.paidMethod ? ' (pagamento online)' : ''}. Obrigado.</p>
+              <p>Enviaremos o recibo nos próximos dias{note.client.email ? ', para o seu e-mail' : ''}.</p>
+              <p className="small muted">O link de pagamento já não está ativo e não é necessário pagar novamente.</p>
+            </div>
+          </section>
+        )}
         {justPaid && <p className="alert alert--info" role="status">Pagamento concluído. A confirmação pode demorar alguns instantes a aparecer aqui.</p>}
         {sp.pagamento === 'pendente' && !note.paidAt && <p className="alert alert--info" role="status">Já existe um pagamento desta nota a aguardar confirmação (por exemplo, uma referência Multibanco). Assim que for pago, a nota fica marcada como paga.</p>}
-        {sp.pagamento === 'erro' && <p className="alert alert--error">Não foi possível abrir o pagamento. Tente novamente dentro de instantes.</p>}
+        {sp.pagamento === 'indisponivel' && !note.paidAt && !cancelled && <p className="alert alert--info" role="status">O pagamento online não está disponível neste momento. Pode pagar por transferência bancária, com os dados indicados na nota.</p>}
+        {sp.pagamento === 'erro' && !note.paidAt && <p className="alert alert--error">Não foi possível abrir o pagamento. Tente novamente dentro de instantes.</p>}
 
         <div className="pnote__grid">
           <div className="pnote__doc">
