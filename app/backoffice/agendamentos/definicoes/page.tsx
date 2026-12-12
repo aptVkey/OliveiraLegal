@@ -1,14 +1,16 @@
 import type { Metadata } from 'next'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
-import { fmtDate, todayISO } from '@/lib/format'
+import Link from 'next/link'
+import { fmtDate } from '@/lib/format'
+import { lisbonDay, lisbonTime } from '@/lib/calendar/time'
 import { isAdminConfigured } from '@/lib/supabase/admin'
 import { isStripeConfigured, isWebhookConfigured, stripeMode } from '@/lib/booking/server'
 import { isEmailConfigured } from '@/lib/booking/email'
 import { ActionForm } from '@/components/action-form'
 import { SubmitButton } from '@/components/submit-button'
 import { BackLink, Badge, PageHead } from '@/components/ui'
-import { addBlocked, addHours, removeBlocked, removeHours, saveBookingSettings } from '../actions'
+import { addHours, removeHours, saveAgendaOwner, saveBookingSettings } from '../actions'
 import { WEEKDAYS } from '../labels'
 
 export const metadata: Metadata = { title: 'Definições da agenda' }
@@ -17,11 +19,16 @@ export default async function DefinicoesAgenda() {
   const me = await requireMember()
   const isSocio = me.role === 'socio'
   const db = await createClient()
-  const [{ data: s }, { data: hours }, { data: blocked }] = await Promise.all([
+  const [{ data: s }, { data: hours }, { data: members }] = await Promise.all([
     db.from('booking_settings').select('*').eq('id', 1).maybeSingle(),
     db.from('booking_hours').select('id, weekday, start_time, end_time').order('weekday').order('start_time'),
-    db.from('booking_blocked').select('day, reason').gte('day', todayISO()).order('day'),
+    db.from('profiles').select('id, full_name').eq('active', true).order('full_name'),
   ])
+  // Próximos bloqueios e marcações da agenda do site
+  const { data: blocks } = s?.owner_id
+    ? await db.from('calendar_events').select('id, title, starts_at, ends_at, all_day').eq('owner_id', s.owner_id)
+        .gt('ends_at', new Date().toISOString()).order('starts_at').limit(12)
+    : { data: [] as { id: string; title: string; starts_at: string; ends_at: string; all_day: boolean }[] }
   const eur = (c?: number | null) => (c == null ? '' : (c / 100).toFixed(2).replace('.', ','))
   const hhmm = (t: string) => t.slice(0, 5)
   const dis = !isSocio
@@ -37,7 +44,7 @@ export default async function DefinicoesAgenda() {
     <>
       <BackLink href="/backoffice/agendamentos">Agendamentos</BackLink>
       <PageHead eyebrow="Agendamentos" title="Definições da agenda"
-        desc="Preços, formato, horário e dias sem marcações. As alterações aparecem no site de imediato." />
+        desc="Preços, formato, horário e agenda do site. As alterações aparecem no site de imediato." />
       <div className="cols">
         <div className="stack">
           <div className="card">
@@ -107,27 +114,28 @@ export default async function DefinicoesAgenda() {
           </div>
 
           <div className="card">
-            <h2>Dias sem marcações</h2>
-            <div className="list">
-              {!(blocked ?? []).length && <p className="small muted">Nenhum dia bloqueado.</p>}
-              {(blocked ?? []).map(b => (
-                <div className="list__item" key={b.day}>
-                  <span>{fmtDate(b.day)}{b.reason ? <span className="muted"> · {b.reason}</span> : null}</span>
-                  {isSocio && (
-                    <form action={removeBlocked}><input type="hidden" name="day" value={b.day} />
-                      <button className="link small" type="submit" style={{ background: 'none', border: 0, cursor: 'pointer' }}>Remover</button></form>
-                  )}
+            <h2>Agenda e bloqueios</h2>
+            <p className="small muted" style={{ marginTop: 0 }}>
+              As vagas do site seguem o calendário desta pessoa: os seus bloqueios, marcações e eventos «ocupado» do Google Calendar deixam de aparecer como disponíveis.
+            </p>
+            <ActionForm action={saveAgendaOwner} className="inline-form">
+              <div className="field field--grow"><label htmlFor="owner_id">Agenda das consultas do site</label>
+                <select id="owner_id" name="owner_id" defaultValue={s?.owner_id ?? ''} disabled={dis} required>
+                  <option value="" disabled>Escolher…</option>
+                  {(members ?? []).map(m => <option key={m.id} value={m.id}>{m.full_name || '—'}</option>)}
+                </select></div>
+              {isSocio && <SubmitButton className="btn btn--sm">Guardar</SubmitButton>}
+            </ActionForm>
+            <div className="list" style={{ marginTop: '1rem' }}>
+              {!(blocks ?? []).length && <p className="small muted">Sem bloqueios marcados.</p>}
+              {(blocks ?? []).map(b => (
+                <div className="list__item" key={b.id}>
+                  <span>{b.all_day ? fmtDate(lisbonDay(b.starts_at)) : `${fmtDate(lisbonDay(b.starts_at))}, ${lisbonTime(b.starts_at)}–${lisbonTime(b.ends_at)}`}
+                    <span className="muted"> · {b.title}</span></span>
                 </div>
               ))}
             </div>
-            {isSocio && (
-              <ActionForm action={addBlocked} className="inline-form" resetOnSuccess>
-                <div className="field" style={{ marginTop: '1rem' }}><label htmlFor="day">De</label><input id="day" name="day" type="date" min={todayISO()} required /></div>
-                <div className="field"><label htmlFor="until">Até (opcional)</label><input id="until" name="until" type="date" min={todayISO()} /></div>
-                <div className="field field--grow"><label htmlFor="reason">Motivo</label><input id="reason" name="reason" maxLength={120} placeholder="Férias, feriado…" /></div>
-                <SubmitButton className="btn btn--sm">Bloquear</SubmitButton>
-              </ActionForm>
-            )}
+            <p style={{ marginTop: '1rem' }}><Link className="btn btn--sm btn--ghost" href="/backoffice/calendario">Bloquear horários no Calendário</Link></p>
           </div>
         </div>
       </div>

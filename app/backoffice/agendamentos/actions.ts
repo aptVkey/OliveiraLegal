@@ -10,10 +10,10 @@ import { bookingDb, isStripeConfigured } from '@/lib/booking/server'
 import { refundPayment } from '@/lib/booking/refund'
 import { money } from '@/lib/booking/format'
 import { isAdminConfigured } from '@/lib/supabase/admin'
+import { pushAgendaOwner, pushSoon } from '@/lib/calendar/google'
 
 const PATH = '/backoffice/agendamentos'
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
-const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 async function socio() {
   const me = await requireMember()
@@ -73,27 +73,20 @@ export async function removeHours(fd: FormData) {
   revalidatePath(`${PATH}/definicoes`)
 }
 
-export async function addBlocked(_: FormState, fd: FormData): Promise<FormState> {
-  if (!(await socio())) return { error: 'Só um sócio pode bloquear dias.' }
-  const from = str(fd, 'day'), to = str(fd, 'until') ?? from, reason = str(fd, 'reason')
-  if (!from || !DAY.test(from) || !to || !DAY.test(to) || to < from) return { error: 'Indique datas válidas.' }
-  const rows: { day: string; reason: string | null }[] = []
-  for (let d = new Date(`${from}T12:00:00Z`); d.toISOString().slice(0, 10) <= to && rows.length < 120; d.setUTCDate(d.getUTCDate() + 1))
-    rows.push({ day: d.toISOString().slice(0, 10), reason })
+// De quem é a agenda das consultas do site (os bloqueios e o Google desta pessoa retiram vagas)
+export async function saveAgendaOwner(_: FormState, fd: FormData): Promise<FormState> {
+  if (!(await socio())) return { error: 'Só um sócio pode alterar a agenda.' }
+  const owner = str(fd, 'owner_id')
+  if (!owner || !/^[0-9a-f-]{36}$/i.test(owner)) return { error: 'Escolha a pessoa.' }
   const db = await createClient()
-  const { error } = await db.from('booking_blocked').upsert(rows)
+  const { data: before } = await db.from('booking_settings').select('owner_id').eq('id', 1).maybeSingle()
+  const { error } = await db.from('booking_settings').update({ owner_id: owner }).eq('id', 1)
   if (error) return { error: dbError(error) }
-  revalidatePath(`${PATH}/definicoes`)
-  return { ok: true, message: rows.length > 1 ? `${rows.length} dias bloqueados.` : 'Dia bloqueado.' }
-}
-
-export async function removeBlocked(fd: FormData) {
-  if (!(await socio())) return
-  const day = str(fd, 'day'); if (!day || !DAY.test(day)) return
-  const db = await createClient()
-  const { error } = await db.from('booking_blocked').delete().eq('day', day)
-  if (error) throw new Error(dbError(error))
-  revalidatePath(`${PATH}/definicoes`)
+  // As consultas pagas passam para o Google da nova pessoa (e saem do da anterior)
+  await pushSoon([before?.owner_id, owner]).catch(e => console.error('[google consultas]', e))
+  revalidatePath(PATH, 'layout')
+  revalidatePath('/backoffice/calendario')
+  return { ok: true, message: 'Agenda do site atualizada.' }
 }
 
 // Cancela a consulta; se estava paga, devolve o valor ao cliente (Stripe) e avisa-o por e-mail.
@@ -128,6 +121,7 @@ export async function cancelBooking(_: FormState, fd: FormData): Promise<FormSta
   if (refundId) await admin.rpc('booking_record_refund', { p_id: id, p_refund: refundId })
 
   revalidatePath(PATH)
+  await pushAgendaOwner() // a consulta sai do Google
   const mail = await deliverCancellationEmails(id)
   // O resultado vai para a página (a linha desaparece de "Próximas" e a mensagem local perder-se-ia)
   const q = new URLSearchParams({ ver: 'canceladas', cancelada: b.reference, reembolso: refundId ? '1' : paid ? 'manual' : '0', email: mail.ok ? '1' : '0' })

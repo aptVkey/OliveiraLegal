@@ -379,6 +379,37 @@ a.cal__ev:hover{background:rgba(98,106,67,.18)}
 .cal__dot{width:.6rem;height:.6rem;border-radius:3px;background:var(--olive)}
 .cal__dot--online{background:#8C9466}
 .cal__dot--pendente{background:#B07D28}
+.cal__ev--marcacao{border-left-color:#4E5A6B;background:rgba(78,90,107,.1)}
+a.cal__ev--marcacao:hover{background:rgba(78,90,107,.18)}
+.cal__ev--bloqueio{border-left-color:#8A8577;background:repeating-linear-gradient(135deg,rgba(138,133,119,.12) 0 6px,rgba(138,133,119,.04) 6px 12px)}
+a.cal__ev--bloqueio:hover{background:rgba(138,133,119,.2)}
+.cal__ev--google{border-left-color:#5B7FA6;background:rgba(91,127,166,.1)}
+a.cal__ev--google:hover{background:rgba(91,127,166,.18)}
+.cal__ev--livre{border-left-style:dashed;opacity:.75}
+.cal__dot--marcacao{background:#4E5A6B}
+.cal__dot--bloqueio{background:#8A8577}
+.cal__dot--google{background:#5B7FA6}
+a.cal__day--add{transition:background .2s,color .2s}
+a.cal__day--add:hover,a.cal__day--add:focus-visible{background:rgba(98,106,67,.14);color:var(--olive)}
+.cal__cell.is-today a.cal__day--add:hover{background:var(--olive-deep);color:var(--ivory)}
+.gcal{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:1.1rem 1.35rem;margin-bottom:1.25rem}
+.gcal__icon{width:2.25rem;height:2.25rem;flex:none;padding:.45rem;border-radius:50%;background:rgba(91,127,166,.12);color:#5B7FA6}
+.gcal__text{flex:1 1 18rem;min-width:0}
+.gcal__text h2{margin:0 0 .2rem;font-size:1.05rem}
+.gcal__text p{margin:0}
+.gcal__err{color:var(--danger)}
+.gcal__actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.ev-form{display:flex;flex-direction:column;gap:1rem}
+.ev-form__kind{display:inline-flex;align-self:flex-start;padding:.25rem;border:1px solid var(--rule);border-radius:999px;background:var(--paper)}
+.ev-form__kind label{padding:.4rem 1.1rem;border-radius:999px;font-size:.8125rem;color:var(--muted);cursor:pointer}
+.ev-form__kind label.is-on{background:var(--olive);color:var(--ivory)}
+.ev-form__kind input{position:absolute;opacity:0;pointer-events:none}
+.ev-form__kind label:has(input:focus-visible){outline:2px solid var(--olive);outline-offset:2px}
+.ev-form__row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.75rem}
+.ev-form .opt{text-transform:none;letter-spacing:0}
+.ev-form__hint{margin:0}
+.ev-form__actions{display:flex;justify-content:flex-end;gap:.6rem}
+.ev-form__delete{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--rule)}
 /* Telemóvel: lista dos dias com consultas, em vez da grelha */
 @media (max-width:760px){
   .cal{padding:1.1rem}

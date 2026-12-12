@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { requireMember } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { MODE_LABEL, money, shortDateTime } from '@/lib/booking/format'
@@ -10,7 +11,6 @@ import { SubmitButton } from '@/components/submit-button'
 import { Badge, Empty, PageHead } from '@/components/ui'
 import { cancelBooking, resendBookingEmails, resendCancellationEmail } from './actions'
 import { BOOKING_STATUS } from './labels'
-import { BookingCalendar } from './calendar'
 
 export const metadata: Metadata = { title: 'Agendamentos' }
 
@@ -19,7 +19,6 @@ const VIEWS = {
   pendentes: { label: 'Por concluir', status: ['rascunho', 'pendente', 'expirado'] },
   passadas: { label: 'Realizadas', status: ['pago'] },
   canceladas: { label: 'Canceladas', status: ['cancelado'] },
-  calendario: { label: 'Calendário', status: [] },
 } as const
 type View = keyof typeof VIEWS
 
@@ -33,6 +32,8 @@ type Row = {
 export default async function Agendamentos({ searchParams }: { searchParams: Promise<{ ver?: string; mes?: string; cancelada?: string; reembolso?: string; email?: string; valor?: string }> }) {
   const me = await requireMember()
   const { ver, mes, cancelada, reembolso, email, valor } = await searchParams
+  // O calendário passou para a página própria
+  if (ver === 'calendario') redirect(`/backoffice/calendario${mes && /^\d{4}-\d{2}$/.test(mes) ? `?mes=${mes}` : ''}`)
   const view: View = ver && ver in VIEWS ? (ver as View) : 'proximas'
   const db = await createClient()
   const now = new Date().toISOString()
@@ -46,7 +47,7 @@ export default async function Agendamentos({ searchParams }: { searchParams: Pro
   else q = q.order('created_at', { ascending: false })
 
   const [{ data }, { data: settings }, { count: upcoming }, { data: monthPaid }, { count: abandoned }] = await Promise.all([
-    view === 'calendario' ? Promise.resolve({ data: [] }) : q,
+    q,
     db.from('booking_settings').select('enabled').eq('id', 1).maybeSingle(),
     db.from('bookings').select('id', { count: 'exact', head: true }).in('status', ['pago', 'conflito']).gte('starts_at', now),
     db.from('bookings').select('amount_cents').in('status', ['pago', 'conflito']).gte('paid_at', monthStart),
@@ -62,7 +63,10 @@ export default async function Agendamentos({ searchParams }: { searchParams: Pro
         eyebrow="Crescimento"
         title="Agendamentos"
         desc={live ? 'A marcação online está ativa no site.' : 'A marcação online não está visível no site.'}
-        actions={<Link className="btn btn--sm btn--ghost" href="/backoffice/agendamentos/definicoes">{me.role === 'socio' ? 'Configurar agenda' : 'Ver definições'}</Link>}
+        actions={<>
+          <Link className="btn btn--sm btn--ghost" href="/backoffice/calendario">Ver calendário</Link>
+          <Link className="btn btn--sm btn--ghost" href="/backoffice/agendamentos/definicoes">{me.role === 'socio' ? 'Configurar agenda' : 'Ver definições'}</Link>
+        </>}
       />
 
       {cancelada && (
@@ -99,9 +103,7 @@ export default async function Agendamentos({ searchParams }: { searchParams: Pro
         </nav>
       </div>
 
-      {view === 'calendario' ? (
-        <BookingCalendar mes={mes} />
-      ) : !rows.length ? (
+      {!rows.length ? (
         <Empty title={view === 'proximas' ? 'Sem consultas marcadas' : 'Nada por aqui'}>
           {view === 'proximas' ? 'As consultas pagas no site aparecem aqui e na lead correspondente.' : ''}
         </Empty>

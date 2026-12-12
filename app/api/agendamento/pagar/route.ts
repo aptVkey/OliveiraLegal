@@ -1,5 +1,6 @@
 import { bookingDb, isBookingReady, json, publicError, sameOrigin, siteUrl, stripe, UUID, checkoutBranding } from '@/lib/booking/server'
 import { MODE_LABEL, hour, longDate } from '@/lib/booking/format'
+import { isGoogleConfigured, syncIfStale } from '@/lib/calendar/google'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,6 +22,11 @@ export async function POST(req: Request) {
   if (Number.isNaN(Date.parse(startsAt))) return json({ error: 'Escolha o dia e a hora.' }, 400)
 
   const db = bookingDb()
+  // Confirma no Google da agenda do site que o horário continua livre (no máximo 4 s de espera)
+  if (isGoogleConfigured) {
+    const { data: owner } = await db.rpc('calendar_agenda_owner')
+    await Promise.race([syncIfStale(owner as string | null, 60_000), new Promise(r => setTimeout(r, 4000))])
+  }
   const { data, error } = await db.rpc('booking_checkout', {
     p_token: token, p_starts_at: startsAt, p_mode: mode, p_area: area, p_topic: topic || null,
   })

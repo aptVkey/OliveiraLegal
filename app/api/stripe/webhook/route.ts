@@ -2,6 +2,7 @@ import type Stripe from 'stripe'
 import { bookingDb, isBookingReady, json, stripe, webhookSecret } from '@/lib/booking/server'
 import { deliverBookingEmails } from '@/lib/booking/deliver'
 import { recordFeeNoteStripePayment } from '@/lib/billing/payment'
+import { pushAgendaOwner } from '@/lib/calendar/google'
 
 export const dynamic = 'force-dynamic'
 
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
       if (paid) {
         const r = await deliverBookingEmails(paid.id)
         if (!r.ok) console.error('[webhook] e-mails por enviar', paid.id, r.reason)
+        await pushAgendaOwner() // a consulta aparece no Google Calendar da agenda do site
       }
       break
     }
